@@ -1,0 +1,626 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-sans: "Manrope", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+:root {
+  --theme-accent: #0284c7;
+  --theme-accent-hover: #0369a1;
+  --theme-accent-light: #e0f2fe;
+  --theme-accent-dark: #0b4f6c;
+  --theme-aqua: #06b6d4;
+  --bb-50: #f0f9ff;
+  --bb-100: #e0f2fe;
+  --bb-200: #bae6fd;
+  --bb-400: #38bdf8;
+  --bb-500: #0ea5e9;
+  --bb-600: #0284c7;
+  --bb-700: #0369a1;
+  --bb-800: #075985;
+  --bb-900: #0c4a6e;
+  --bb-deep: #0b4f6c;
+  --bb-deep-hover: #073b4c;
+  --bb-surface: #f4fafc;
+  --bb-dark-text: #22d3ee;
+  --bb-on-accent: #ffffff;
+}
+
+html[data-theme="ocean"], .theme-ocean {
+  --theme-accent: #0284c7;
+  --theme-accent-hover: #0369a1;
+  --theme-accent-light: #e0f2fe;
+  --theme-accent-dark: #0b4f6c;
+  --bb-50: #f0f9ff;
+  --bb-100: #e0f2fe;
+  --bb-200: #bae6fd;
+  --bb-400: #38bdf8;
+  --bb-500: #0ea5e9;
+  --bb-600: #0284c7;
+  --bb-700: #0369a1;
+  --bb-800: #075985;
+  --bb-900: #0c4a6e;
+  --bb-deep: #0b4f6c;
+  --bb-deep-hover: #073b4c;
+  --bb-surface: #f4fafc;
+  --bb-dark-text: #22d3ee;
+  --bb-on-accent: #ffffff;
+}
+
+html[data-theme="gold"], .theme-gold {
+  --theme-accent: #d97706;
+  --theme-accent-hover: #b45309;
+  --theme-accent-light: #fef3c7;
+  --theme-accent-dark: #92400e;
+  --bb-50: #fffbeb;
+  --bb-100: #fef3c7;
+  --bb-200: #fde68a;
+  --bb-400: #fbbf24;
+  --bb-500: #f59e0b;
+  --bb-600: #d97706;
+  --bb-700: #b45309;
+  --bb-800: #92400e;
+  --bb-900: #78350f;
+  --bb-deep: #b45309;
+  --bb-deep-hover: #92400e;
+  --bb-surface: #fffdf7;
+  --bb-dark-text: #fbbf24;
+  --bb-on-accent: #ffffff;
+}
+
+html[data-theme="emerald"], .theme-emerald {
+  --theme-accent: #059669;
+  --theme-accent-hover: #047857;
+  --theme-accent-light: #d1fae5;
+  --theme-accent-dark: #065f46;
+  --bb-50: #ecfdf5;
+  --bb-100: #d1fae5;
+  --bb-200: #a7f3d0;
+  --bb-400: #34d399;
+  --bb-500: #10b981;
+  --bb-600: #059669;
+  --bb-700: #047857;
+  --bb-800: #065f46;
+  --bb-900: #064e3b;
+  --bb-deep: #047857;
+  --bb-deep-hover: #065f46;
+  --bb-surface: #f4fbf8;
+  --bb-dark-text: #34d399;
+  --bb-on-accent: #ffffff;
+}
+
+html[data-theme="sapphire"], .theme-sapphire {
+  --theme-accent: #2563eb;
+  --theme-accent-hover: #1d4ed8;
+  --theme-accent-light: #dbeafe;
+  --theme-accent-dark: #1e40af;
+  --bb-50: #eff6ff;
+  --bb-100: #dbeafe;
+  --bb-200: #bfdbfe;
+  --bb-400: #60a5fa;
+  --bb-500: #3b82f6;
+  --bb-600: #2563eb;
+  --bb-700: #1d4ed8;
+  --bb-800: #1e40af;
+  --bb-900: #1e3a8a;
+  --bb-deep: #1d4ed8;
+  --bb-deep-hover: #1e40af;
+  --bb-surface: #f4f8ff;
+  --bb-dark-text: #60a5fa;
+  --bb-on-accent: #ffffff;
+}
+
+html[data-theme="amber"], .theme-amber {
+  --theme-accent: #ea580c;
+  --theme-accent-hover: #c2410c;
+  --theme-accent-light: #ffedd5;
+  --theme-accent-dark: #9a3412;
+  --bb-50: #fff7ed;
+  --bb-100: #ffedd5;
+  --bb-200: #fed7aa;
+  --bb-400: #fb923c;
+  --bb-500: #f97316;
+  --bb-600: #ea580c;
+  --bb-700: #c2410c;
+  --bb-800: #9a3412;
+  --bb-900: #7c2d12;
+  --bb-deep: #c2410c;
+  --bb-deep-hover: #9a3412;
+  --bb-surface: #fff8f4;
+  --bb-dark-text: #fb923c;
+  --bb-on-accent: #ffffff;
+}
+
+/* Unified amber-* accent mapping for all themes (skips swatches & carrier badges) */
+html[data-theme] .text-amber-400:not([data-theme-swatch]):not([data-carrier-badge]),
+html[data-theme] .text-amber-500:not([data-theme-swatch]):not([data-carrier-badge]),
+html[data-theme] .text-amber-600:not([data-theme-swatch]):not([data-carrier-badge]),
+html[data-theme] .text-amber-700:not([data-theme-swatch]):not([data-carrier-badge]) {
+  color: var(--bb-600) !important;
+}
+html.dark[data-theme] .dark\:text-amber-400:not([data-theme-swatch]):not([data-carrier-badge]),
+html.dark[data-theme] .dark\:text-amber-500:not([data-theme-swatch]):not([data-carrier-badge]),
+html.dark[data-theme] .text-amber-400:not([data-theme-swatch]):not([data-carrier-badge]),
+html.dark[data-theme] .text-amber-500:not([data-theme-swatch]):not([data-carrier-badge]) {
+  color: var(--bb-dark-text) !important;
+}
+html[data-theme] .bg-amber-400:not([data-theme-swatch]):not([data-carrier-badge]),
+html[data-theme] .bg-amber-500:not([data-theme-swatch]):not([data-carrier-badge]),
+html[data-theme] .bg-amber-600:not([data-theme-swatch]):not([data-carrier-badge]) {
+  background-color: var(--bb-600) !important;
+  color: var(--bb-on-accent) !important;
+}
+html[data-theme] .hover\:bg-amber-500:not([data-theme-swatch]):not([data-carrier-badge]):hover,
+html[data-theme] .hover\:bg-amber-600:not([data-theme-swatch]):not([data-carrier-badge]):hover {
+  background-color: var(--bb-700) !important;
+}
+html[data-theme] .border-amber-400:not([data-theme-swatch]):not([data-carrier-badge]),
+html[data-theme] .border-amber-500:not([data-theme-swatch]):not([data-carrier-badge]) {
+  border-color: var(--bb-600) !important;
+}
+html:not(.dark)[data-theme] .bg-amber-50:not([data-theme-swatch]):not([data-carrier-badge]),
+html:not(.dark)[data-theme] .bg-amber-100:not([data-theme-swatch]):not([data-carrier-badge]) {
+  background-color: var(--bb-100) !important;
+}
+html:not(.dark)[data-theme] .border-amber-200:not([data-theme-swatch]):not([data-carrier-badge]) {
+  border-color: var(--bb-200) !important;
+}
+html:not(.dark)[data-theme] .text-amber-800:not([data-theme-swatch]):not([data-carrier-badge]),
+html:not(.dark)[data-theme] .text-amber-900:not([data-theme-swatch]):not([data-carrier-badge]) {
+  color: var(--bb-900) !important;
+}
+html[data-theme] .focus\:ring-amber-500:focus {
+  --tw-ring-color: var(--bb-500) !important;
+}
+
+/* Remap primary Sea-Blue / Aqua storefront classes when an alternate theme is active */
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .bg-\[\#F4FAFC\] {
+  background-color: var(--bb-surface) !important;
+}
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .bg-\[\#F4FAFC\]\/70,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .bg-\[\#F4FAFC\]\/90 {
+  background-color: var(--bb-surface) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]) .bg-sky-700:not([data-carrier-badge]):not([data-theme-swatch]),
+html[data-theme]:not([data-theme="ocean"]) .bg-sky-600:not([data-carrier-badge]):not([data-theme-swatch]) {
+  background-color: var(--bb-600) !important;
+}
+html[data-theme]:not([data-theme="ocean"]) .bg-\[\#0B4F6C\]:not([data-carrier-badge]):not([data-theme-swatch]) {
+  background-color: var(--bb-deep) !important;
+}
+html[data-theme]:not([data-theme="ocean"]) .hover\:bg-sky-800:not([data-carrier-badge]):hover,
+html[data-theme]:not([data-theme="ocean"]) .hover\:bg-sky-700:not([data-carrier-badge]):hover,
+html[data-theme]:not([data-theme="ocean"]) .hover\:bg-\[\#073B4C\]:not([data-carrier-badge]):hover {
+  background-color: var(--bb-deep-hover) !important;
+}
+html.dark[data-theme]:not([data-theme="ocean"]) .dark\:bg-cyan-500:not([data-carrier-badge]),
+html.dark[data-theme]:not([data-theme="ocean"]) .dark\:bg-sky-600:not([data-carrier-badge]) {
+  background-color: var(--bb-500) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .bg-sky-50:not([data-carrier-badge]),
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .bg-sky-50\/90:not([data-carrier-badge]),
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .hover\:bg-sky-50:not([data-carrier-badge]):hover {
+  background-color: var(--bb-50) !important;
+}
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .bg-sky-100:not([data-carrier-badge]),
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .bg-cyan-100:not([data-carrier-badge]) {
+  background-color: var(--bb-100) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]) .text-sky-600:not([data-carrier-badge]):not([data-theme-swatch]),
+html[data-theme]:not([data-theme="ocean"]) .text-sky-700:not([data-carrier-badge]):not([data-theme-swatch]),
+html[data-theme]:not([data-theme="ocean"]) .text-sky-800:not([data-carrier-badge]):not([data-theme-swatch]),
+html[data-theme]:not([data-theme="ocean"]) .text-sky-900:not([data-carrier-badge]):not([data-theme-swatch]),
+html[data-theme]:not([data-theme="ocean"]) .text-cyan-700:not([data-carrier-badge]):not([data-theme-swatch]),
+html[data-theme]:not([data-theme="ocean"]) .hover\:text-sky-700:hover,
+html[data-theme]:not([data-theme="ocean"]) .hover\:text-sky-900:hover {
+  color: var(--bb-700) !important;
+}
+html.dark[data-theme]:not([data-theme="ocean"]) .dark\:text-cyan-400:not([data-carrier-badge]),
+html.dark[data-theme]:not([data-theme="ocean"]) .dark\:text-cyan-300:not([data-carrier-badge]),
+html.dark[data-theme]:not([data-theme="ocean"]) .dark\:text-cyan-200:not([data-carrier-badge]),
+html.dark[data-theme]:not([data-theme="ocean"]) .dark\:hover\:text-cyan-400:hover {
+  color: var(--bb-dark-text) !important;
+}
+
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .border-sky-100,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .border-sky-200,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .border-sky-200\/80,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .border-sky-200\/75,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .border-sky-200\/70,
+html[data-theme]:not([data-theme="ocean"]):not(.dark) .border-sky-300 {
+  border-color: var(--bb-200) !important;
+}
+html[data-theme]:not([data-theme="ocean"]) .border-sky-500,
+html[data-theme]:not([data-theme="ocean"]) .border-sky-600,
+html[data-theme]:not([data-theme="ocean"]) .hover\:border-sky-400:hover,
+html[data-theme]:not([data-theme="ocean"]) .hover\:border-sky-500:hover {
+  border-color: var(--bb-500) !important;
+}
+html[data-theme]:not([data-theme="ocean"]) .focus\:ring-sky-600:focus,
+html[data-theme]:not([data-theme="ocean"]) .focus\:ring-sky-500:focus {
+  --tw-ring-color: var(--bb-500) !important;
+}
+
+/* Hero gradient headline & ambient wash adapt to active theme */
+html[data-theme]:not([data-theme="ocean"]) .bg-clip-text.bg-gradient-to-r {
+  background-image: linear-gradient(to right, var(--bb-deep), var(--bb-600), var(--bb-400)) !important;
+}
+html.dark[data-theme]:not([data-theme="ocean"]) .bg-clip-text.bg-gradient-to-r {
+  background-image: linear-gradient(to right, var(--bb-dark-text), var(--bb-400), var(--bb-500)) !important;
+}
+html[data-theme]:not([data-theme="ocean"]) .from-sky-500\/10 {
+  --tw-gradient-from: color-mix(in srgb, var(--bb-500) 12%, transparent) !important;
+  --tw-gradient-via: color-mix(in srgb, var(--bb-400) 6%, transparent) !important;
+}
+html[data-theme]:not([data-theme="ocean"]) .bg-cyan-400\/15 {
+  background-color: color-mix(in srgb, var(--bb-400) 16%, transparent) !important;
+}
+html[data-theme] .accent-sky-700 {
+  accent-color: var(--bb-600) !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  max-width: 100%;
+  overflow-x: clip;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  line-height: 1.6;
+}
+
+#root {
+  min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars while preserving horizontal scroll fluidity */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Accessibility: High-contrast keyboard focus rings & screen-reader skip link */
+:focus-visible {
+  outline: 2px solid var(--bb-500);
+  outline-offset: 2px;
+}
+
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: var(--bb-deep);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+}
+
+.skip-to-content:focus {
+  left: 0.75rem;
+}
+
+/* Smooth GPU-composited celebratory float animation */
+@keyframes celebration-float {
+  0% {
+    transform: translate3d(0, 24px, 0) scale(0.6) rotate(-12deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(var(--drift-x, 18px), -95px, 0) scale(1.08) rotate(14deg);
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(calc(var(--drift-x, 18px) * -0.8), -230px, 0) scale(0.92) rotate(-18deg);
+    opacity: 0;
+  }
+}
+
+.animate-celebration-float {
+  animation: celebration-float var(--float-duration, 4.2s) cubic-bezier(0.22, 1, 0.36, 1) var(--float-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Rising translucent ocean bubbles (GPU transform + opacity only, starting from very bottom) */
+@keyframes bb-bubble-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.65);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(var(--bubble-drift, 16px), -55vh, 0) scale(1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(calc(var(--bubble-drift, 16px) * -0.7), -114vh, 0) scale(1.12);
+    opacity: 0;
+  }
+}
+
+@keyframes bb-bubble-local {
+  0% {
+    transform: translate3d(0, 20px, 0) scale(0.75);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.65;
+  }
+  65% {
+    transform: translate3d(var(--bubble-drift, 10px), -140px, 0) scale(1.04);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(calc(var(--bubble-drift, 10px) * -0.5), -260px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes bb-wave-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-25%, 2px, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Full-page Sea Wave Wash every 5-minute mark: gushes smoothly all the way up, then draws all the way down */
+@keyframes bb-sea-wash-rise {
+  0% {
+    transform: translate3d(0, 102%, 0);
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  44% {
+    transform: translate3d(0, -6%, 0);
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  }
+  52% {
+    transform: translate3d(0, -7%, 0);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0.45);
+  }
+  100% {
+    transform: translate3d(0, 104%, 0);
+  }
+}
+
+@keyframes bb-sea-crest-flow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-38%, 0, 0);
+  }
+}
+
+@keyframes bb-sea-crest-reverse {
+  0% {
+    transform: translate3d(-38%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Delivery truck moving smoothly along a horizontal route line */
+@keyframes bb-truck-drive {
+  0% {
+    transform: translate3d(-12%, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(92%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes bb-sheen-sweep {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.38;
+  }
+  38% {
+    transform: translate3d(240%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes bb-sonar-pulse {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.bb-bubble-splash {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgba(186, 230, 253, 0.45);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.45), rgba(56, 189, 248, 0.08) 70%, transparent);
+  animation: bb-bubble-rise var(--bubble-duration, 7s) ease-in-out var(--bubble-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.bb-bubble-global {
+  position: absolute;
+  bottom: -36px;
+  border-radius: 9999px;
+  border: 1px solid rgba(14, 165, 233, 0.28);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.65), rgba(56, 189, 248, 0.1) 68%, transparent);
+  animation: bb-bubble-rise var(--bubble-duration, 10s) linear var(--bubble-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.dark .bb-bubble-global {
+  border-color: rgba(103, 232, 249, 0.24);
+  background: radial-gradient(circle at 30% 30%, rgba(165, 243, 252, 0.32), rgba(14, 165, 233, 0.06) 68%, transparent);
+}
+
+.bb-bubble-hero {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgba(14, 165, 233, 0.25);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.55), rgba(56, 189, 248, 0.1) 68%, transparent);
+  animation: bb-bubble-local var(--bubble-duration, 6.5s) ease-in-out var(--bubble-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.dark .bb-bubble-hero {
+  border-color: rgba(103, 232, 249, 0.22);
+  background: radial-gradient(circle at 30% 30%, rgba(165, 243, 252, 0.35), rgba(14, 165, 233, 0.06) 68%, transparent);
+}
+
+.bb-bubble-card {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgba(186, 230, 253, 0.35);
+  background: radial-gradient(circle at 32% 32%, rgba(255, 255, 255, 0.4), rgba(34, 211, 238, 0.05) 75%, transparent);
+  animation: bb-bubble-local var(--bubble-duration, 6s) ease-in-out var(--bubble-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.bb-wave-slow {
+  animation: bb-wave-drift 18s linear infinite;
+  will-change: transform;
+}
+
+.bb-wave-fast {
+  animation: bb-wave-drift 11s linear infinite reverse;
+  will-change: transform;
+}
+
+.bb-sea-wash-body {
+  animation: bb-sea-wash-rise 7.2s both;
+  will-change: transform;
+}
+
+.bb-sea-crest-flow {
+  animation: bb-sea-crest-flow 7.2s linear forwards;
+  will-change: transform;
+}
+
+.bb-sea-crest-reverse {
+  animation: bb-sea-crest-reverse 7.2s linear forwards;
+  will-change: transform;
+}
+
+.bb-truck-lane {
+  animation: bb-truck-drive var(--truck-duration, 4.5s) linear infinite;
+  will-change: transform, opacity;
+}
+
+.bb-card-sheen {
+  animation: bb-sheen-sweep 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.bb-sonar-ring {
+  animation: bb-sonar-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.bb-sonar-ring-delayed {
+  animation: bb-sonar-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.7s infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-celebration-float,
+  .bb-bubble-splash,
+  .bb-bubble-global,
+  .bb-bubble-hero,
+  .bb-bubble-card,
+  .bb-wave-slow,
+  .bb-wave-fast,
+  .bb-sea-wash-body,
+  .bb-sea-crest-flow,
+  .bb-sea-crest-reverse,
+  .bb-truck-lane,
+  .bb-card-sheen,
+  .bb-sonar-ring,
+  .bb-sonar-ring-delayed {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

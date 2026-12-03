@@ -1,0 +1,81 @@
+{
+  "mtnEnabled": true,
+  "telecelEnabled": true,
+  "atEnabled": true,
+  "mashupEnabled": true,
+  "mashupOpen": true,
+  "whatsappSupportNumber": "+233598812715",
+  "backupSupportNumbers": [
+    "+233240000000"
+  ],
+  "maintenanceMode": false,
+  "promosVisible": false,
+  "promoBannerHeadline": "",
+  "paystackConfigured": true,
+  "datamartConfigured": true,
+  "geminiConfigured": true,
+  "founderContent": {
+    "founderName": "Prince Opoku",
+    "alias": "Prixon",
+    "roleTitle": "Founder · BundleBay Ghana",
+    "heroHeadline": "Prixon — the One and Only Prince Opoku.",
+    "heroSubheadline": "Young mind. Big ideas. Building beyond boundaries.",
+    "heroQuote": "A young genius with a builder's mindset.",
+    "aboutBundleBayTitle": "What BundleBay Stands For",
+    "aboutBundleBayBody": "BundleBay is Ghana's straightforward mobile data marketplace for MTN, Telecel, and AT bundles — built around upfront pricing, Paystack MoMo verification, number-eligibility checks, and live cross-device order tracking with zero guesswork.",
+    "storyTitle": "Built from Curiosity, Focus & Real-World Utility",
+    "storyBody1": "Prince Opoku — known as Prixon — is a 15-year-old third-year high school student in Ghana and the founder behind BundleBay. Rather than waiting years to start creating, Prince chose to turn everyday friction in buying mobile data into a focused engineering project.",
+    "storyBody2": "A young genius with a builder's mindset. That mindset drives every part of BundleBay: clean structure, dependable payments, transparent delivery timelines, and customer tools that respect people's time.",
+    "mindsetTitle": "Systems First, Execution Over Hype",
+    "mindsetBody": "Great products do not begin with loud promises—they begin by noticing what slows people down and methodically removing each obstacle. From verifying MTN numbers before checkout to separating verified payment accounting from carrier delivery, every detail is engineered to earn lasting trust.",
+    "missionTitle": "Reliable Access Across Every Ghanaian Network",
+    "missionBody": "BundleBay exists to give students, creators, remote workers, and households straightforward access to MTN, Telecel, and AT bundles with honest ETAs, price-drop alerts, live order tracking, and structured support tickets whenever help is needed.",
+    "founderNote": "Thank you for trusting BundleBay with your everyday connectivity. Every bundle you order, every alert you set, and every feedback message you send pushes me to keep building sharper, faster, and fairer digital tools from right here in Ghana.",
+    "milestones": [
+      {
+        "phase": "Phase 01 · Early Curiosity",
+        "title": "Discovering How Everyday Digital Tools Work",
+        "description": "Exploring web systems, interfaces, and practical software problem-solving from first principles."
+      },
+      {
+        "phase": "Phase 02 · Recognizing a Local Gap",
+        "title": "Making Mobile Data Simpler & More Transparent",
+        "description": "Observing how friends, students, and everyday buyers needed fairer bundle pricing and clearer order tracking."
+      },
+      {
+        "phase": "Phase 03 · Building BundleBay",
+        "title": "Engineering a Trusted Ghanaian Data Storefront",
+        "description": "Designing BundleBay with verified MoMo checkout, upfront ETA clarity, wallet top-ups, and dedicated customer tracking."
+      },
+      {
+        "phase": "Phase 04 · Looking Ahead",
+        "title": "Expanding Reliability & Smart Customer Tools",
+        "description": "Continuously refining carrier automation, agent storefronts, price alerts, and responsive support across Ghana."
+      }
+    ]
+  },
+  "speedNotices": [
+    {
+      "network": "MTN",
+      "headline": "MTN High-Speed Priority — Flexi Dispatch",
+      "subtext": "Average top-up time within 1-4 hours across Ghana",
+      "speedEta": "1-4 hours",
+      "enabled": true
+    },
+    {
+      "network": "Telecel",
+      "headline": "Telecel on the fast lane — new orders within ~10 mins.",
+      "subtext": "Live carrier dispatch queue active",
+      "speedEta": "~10 mins",
+      "enabled": true
+    },
+    {
+      "network": "AT",
+      "headline": "AT Big Time Direct Dispatch Active",
+      "subtext": "All Big Time non-expiry bundles delivered within 5 mins",
+      "speedEta": "5 mins",
+      "enabled": true
+    }
+  ],
+  "maintenanceMessage": "Scheduled carrier maintenance in progress. Web checkout will resume shortly — existing orders continue normally."
+}

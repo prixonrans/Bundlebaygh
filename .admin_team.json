@@ -1,0 +1,59 @@
+{
+  "admins": [
+    {
+      "uid": "adm_super_01",
+      "email": "admin@bundlebay.com.gh",
+      "displayName": "Super Admin",
+      "phone": "+233598812715",
+      "role": "super_admin",
+      "isEmailVerified": true,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "mfaEnabled": true,
+      "status": "active",
+      "permissions": {
+        "canViewOrders": true,
+        "canManageOrders": true,
+        "canCancelOrders": true,
+        "canViewCustomers": true,
+        "canManageCustomers": true,
+        "canManageProducts": true,
+        "canViewTransactions": true,
+        "canReviewFailed": true,
+        "canManageSupport": true,
+        "canViewAnalytics": true,
+        "canManageNotifications": true,
+        "canManageSettings": true,
+        "canManageAdmins": true
+      },
+      "lastLoginAt": "2026-11-14T00:34:38.564Z"
+    },
+    {
+      "uid": "adm_ops_02",
+      "email": "manager@bundlebay.com.gh",
+      "displayName": "Operations Admin",
+      "phone": "+233541112233",
+      "role": "admin",
+      "isEmailVerified": true,
+      "createdAt": "2026-02-01T00:00:00.000Z",
+      "mfaEnabled": true,
+      "status": "active",
+      "lastLoginAt": "2026-11-13T14:43:01.790Z",
+      "permissions": {
+        "canViewOrders": true,
+        "canManageOrders": true,
+        "canCancelOrders": false,
+        "canViewCustomers": true,
+        "canManageCustomers": false,
+        "canManageProducts": true,
+        "canViewTransactions": true,
+        "canReviewFailed": true,
+        "canManageSupport": true,
+        "canViewAnalytics": true,
+        "canManageNotifications": false,
+        "canManageSettings": false,
+        "canManageAdmins": false
+      }
+    }
+  ],
+  "invitations": []
+}

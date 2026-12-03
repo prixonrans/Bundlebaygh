@@ -1,0 +1,390 @@
+# BUNDLEBAY V2
+## Premium Production-Ready Marketplace
+### Google AI Studio Development Specification
+
+You are building BundleBay, a complete Ghanaian mobile data marketplace.
+
+You are working inside Google AI Studio. Generate a complete, maintainable, production-oriented application with a premium user interface and a secure backend.
+
+This is an implementation task, not a design exercise.
+
+## A. PROJECT IDENTITY
+
+Brand: BundleBay
+Market: Ghana
+Currency: GHS
+Customer support WhatsApp: +233598812715
+Development environment: Google AI Studio
+Design direction: Premium, modern, polished marketplace.
+
+The application should feel like a professionally funded technology startup, not a generic template.
+
+Use a refined color palette, excellent typography, smooth transitions, subtle shadows, attractive product cards and thoughtful mobile navigation.
+
+Do not overcrowd the homepage.
+
+## B. REQUIRED ARCHITECTURE
+
+Frontend:
+- React
+- TypeScript
+- Tailwind CSS
+- Responsive component system
+
+Backend:
+- Firebase Cloud Functions
+- Firebase Admin SDK
+- Secure server-side integration services
+
+Database:
+- Cloud Firestore
+
+Authentication:
+- Firebase Authentication
+- Email verification
+- Password recovery
+- Persistent sessions
+- MFA support for administrators
+
+External services:
+- Paystack for payment processing
+- DataMartGH for data fulfilment
+- Server-side AI provider for customer support
+
+Hosting:
+- Production-compatible Firebase Hosting or equivalent.
+
+Keep frontend and backend code logically separated.
+Do not expose secrets in client-side code.
+
+## C. ADMINISTRATOR HIERARCHY
+
+Implement a multi-administrator system.
+
+There must be two administrator roles:
+1. SUPER ADMIN
+2. ADMIN
+
+The first Super Admin is created through a trusted server-side provisioning process.
+
+The Super Admin must be able to:
+- Invite additional administrators.
+- Revoke administrator access.
+- Promote authorized administrators where appropriate.
+- Assign permissions.
+- View all orders.
+- View all transactions.
+- Manage the product catalogue.
+- View customer records.
+- Inspect fulfilment problems.
+- Review operational logs.
+- Manage customer support.
+- Access analytics.
+- Configure approved system settings.
+- Cancel wrong orders. A code must be entered to approve cancellation in case it was accidentally clicked.
+
+Regular administrators should receive only explicitly assigned permissions.
+
+The Super Admin cannot be created through public registration.
+
+Use Firebase custom claims and server-side authorization.
+Never trust a role stored only in a client-editable Firestore document.
+Require MFA for administrative accounts.
+
+Create an initial administrator provisioning script that is run from a trusted environment. Do not hardcode the Super Admin password or credentials.
+
+### Private admin access
+
+Create a dedicated route:
+/control-centre
+
+Do not display this route in public navigation.
+Require authentication and server-side authorization.
+If an unauthorized user discovers the route, show an access-denied page.
+All administrative operations must independently verify authorization.
+Maintain an immutable-style audit log for administrative actions.
+
+## D. PREMIUM CUSTOMER EXPERIENCE
+
+Homepage:
+- Premium BundleBay branding.
+- Prominent search.
+- Network selection.
+- Featured data bundles.
+- Popular plans.
+- Clear prices.
+- Customer support access.
+- Sign-in and account access.
+- Gold and white default color, with more color options in settings.
+
+Create a dashboard button in the upper-left corner.
+The dashboard must slide open and close smoothly.
+
+Dashboard sections:
+- Profile
+- Data Bundles
+- My Orders
+- Transaction History
+- Notifications
+- WhatsApp Support
+- Settings
+- Logout
+
+The dashboard must work properly on mobile devices.
+
+## E. AUTHENTICATION AND ACCOUNTS
+
+Implement:
+- Registration.
+- Login.
+- Logout.
+- Email verification.
+- Password recovery.
+- Session persistence.
+- User profile management.
+- Account security.
+- Secure account recovery.
+
+Use Firebase Authentication.
+Assign every user a unique Firebase UID.
+Customers must only access their own records.
+
+## F. DATA MARKETPLACE
+
+Supported networks:
+- MTN
+- Telecel
+- AT
+
+Add a setting for admins to close all options of a network in case they are out of stock.
+
+Support additional networks when actually available through the fulfilment provider.
+
+Create:
+- Network-specific catalogues.
+- Search and filtering.
+- Bundle-size selection.
+- Price display.
+- Recipient phone number input.
+- Ghanaian phone validation.
+- Purchase summary.
+- Confirmation screen.
+- New number verification. This is done through the API at the original location of the API.
+
+Retrieve actual available products and prices from the configured backend source.
+Never invent products or prices.
+If the catalogue cannot be retrieved, show an informative unavailable state.
+
+## G. REAL TRANSACTION ENGINE
+
+Implement the following transaction lifecycle:
+
+awaiting_payment
+payment_processing
+payment_verified
+fulfillment_pending
+processing
+completed
+failed
+refunded
+manual_review
+
+A button click must never create a completed purchase.
+A successful payment must not automatically imply successful delivery.
+Payment verification must be performed independently by the backend.
+
+Use Paystack's official API and documented webhook signature verification.
+Use DataMartGH's actual API documentation.
+
+Implement:
+- Idempotency.
+- Duplicate webhook protection.
+- Duplicate order prevention.
+- Amount verification.
+- Currency verification.
+- Provider transaction references.
+- Fulfilment confirmation.
+- Controlled retries.
+- Payment reconciliation.
+- Refund workflows.
+- Error handling.
+- Audit logging.
+
+Never retry an uncertain fulfilment operation without checking the original provider transaction first.
+
+If payment succeeds but fulfilment fails, preserve the payment record and move the order into an appropriate recovery state.
+Never fabricate a delivery confirmation.
+
+## H. AI CUSTOMER SUPPORT
+
+Create an integrated BundleBay AI assistant.
+
+The assistant should:
+- Answer customer questions.
+- Explain purchasing.
+- Check authenticated orders.
+- Explain transaction statuses.
+- Estimate delivery time.
+- Explain delayed deliveries.
+- Help customers navigate BundleBay.
+- Escalate unresolved cases to WhatsApp support.
+- Not answer unrelated questions.
+
+Order information must be retrieved through secure backend functions.
+
+AI must never:
+- Access another user's orders unless given a number or ID and the backend verifies ownership or otherwise explicitly authorizes access.
+- Invent transaction records.
+- Invent delivery estimates.
+- Mark orders as completed.
+- Claim payments are successful without verification.
+- Trigger unauthorized purchases or refunds.
+
+Use actual DataMartGH ETA information when available.
+If no reliable ETA exists, communicate that honestly.
+
+## I. ORDER TRACKING
+
+Create a complete order-tracking interface.
+
+Show:
+- Order ID. Format: BB-XXXX-XXXX. Each order gets a special ID.
+- Network.
+- Bundle size.
+- Recipient number.
+- Price.
+- Payment status.
+- Delivery status.
+- Creation timestamp.
+- Last update.
+- Provider-supported ETA where available.
+
+Use secure Firestore listeners for real-time updates.
+
+## J. TRANSACTION HISTORY
+
+Show:
+- Payment reference.
+- Order ID.
+- Amount spent on web.
+- Currency.
+- Date.
+- Payment method used for each purchase.
+- Verification status.
+- Refund information.
+
+Only display backend-verified transaction records.
+
+## K. WHATSAPP SUPPORT
+
+Use:
+https://wa.me/233598812715
+
+This can be edited in the admin section. New numbers can be added only by Super Admin.
+
+Provide support access from the dashboard, homepage and order assistance screens.
+
+## L. FIRESTORE STRUCTURE
+
+Create appropriate collections:
+- users
+- orders
+- transactions
+- products
+- notifications
+- support_conversations
+- admin_logs
+- admin_invitations
+- system_configuration
+
+Implement restrictive Firestore Security Rules.
+Sensitive operations must use Firebase Admin SDK through trusted backend functions.
+
+Do not allow customers to modify payment statuses, fulfilment statuses, administrator privileges or verified transaction amounts.
+
+## M. INTERNAL SERVICE PRIVACY
+
+The public-facing application must be branded exclusively as BundleBay.
+
+Do not expose DataMartGH, Paystack integration architecture, API endpoints, API keys or internal supplier implementation details in customer-facing pages.
+
+Maintain honest customer-facing payment and delivery statuses.
+Internal supplier identities may be stored in backend records for operational and reconciliation purposes.
+
+## N. CONFIGURATION AND INTEGRATION
+
+Create secure configuration for:
+- PAYSTACK_SECRET_KEY
+- PAYSTACK_PUBLIC_KEY
+- DATAMART_API_KEY
+- DATAMART_BASE_URL
+- FIREBASE_PROJECT_ID
+- AI_PROVIDER_API_KEY
+
+These are illustrative configuration names. Follow the actual provider documentation and credential requirements.
+
+Never put private keys into frontend environment variables.
+Use a secure secret manager for production credentials.
+Do not guess undocumented endpoints or request formats.
+
+When credentials are missing:
+- Build the integration services.
+- Identify missing configuration.
+- Disable live purchasing.
+- Display a clear operational error.
+- Never simulate success.
+
+## O. QUALITY ASSURANCE
+
+Test:
+- Authentication.
+- Password recovery.
+- Product retrieval.
+- Phone validation.
+- Payment initialization.
+- Failed payment.
+- Successful payment verification.
+- Invalid webhooks.
+- Duplicate webhooks.
+- Delayed fulfilment.
+- Failed fulfilment.
+- Successful delivery.
+- Refund processing.
+- User data isolation.
+- Administrator authorization.
+- Administrator invitations.
+- AI order lookup.
+- AI ETA responses.
+- Mobile responsiveness.
+
+Provide automated backend tests.
+
+## P. DELIVERY REQUIREMENTS
+
+Generate the complete application.
+
+Include:
+- Frontend source code.
+- Backend source code.
+- Firestore configuration.
+- Firestore Security Rules.
+- Firebase Cloud Functions.
+- Authentication implementation.
+- Paystack integration.
+- DataMartGH integration.
+- AI support integration.
+- Administrator provisioning.
+- Deployment instructions.
+- Environment-variable template.
+- Testing instructions.
+
+Do not stop after generating a homepage.
+Do not leave decorative controls pretending to be functional.
+Do not simulate real transactions.
+Do not claim production readiness until the integrations, security rules and end-to-end transaction tests have actually passed.
+
+The goal is a real, secure and scalable marketplace that can serve actual customers in Ghana.
+
+Build BundleBay as a complete product.
+
+Built with ❤️ by Prince Opoku.

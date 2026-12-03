@@ -1,0 +1,538 @@
+[
+  {
+    "id": "VER-1796291460866-2J31",
+    "checkedAt": "2026-12-03T09:51:00.866Z",
+    "phone": "0240000000",
+    "normalized": "0240000000",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "rejected",
+    "reason": "Number is barred from receiving MTN Up2U flexi data."
+  },
+  {
+    "id": "VER-1796291460862-O56Y",
+    "checkedAt": "2026-12-03T09:51:00.862Z",
+    "phone": "024-BAD-NUM",
+    "normalized": "024BADNUM",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "invalid_format",
+    "reason": "Invalid Ghanaian number format. Must be a 10-digit number starting with 02, 03, or 05."
+  },
+  {
+    "id": "VER-1796291460832-OH6C",
+    "checkedAt": "2026-12-03T09:51:00.832Z",
+    "phone": "0559233850",
+    "normalized": "0559233850",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "rejected",
+    "reason": "The beneficiary phone number 0559233850 is not allowed."
+  },
+  {
+    "id": "VER-1796291460820-AYSK",
+    "checkedAt": "2026-12-03T09:51:00.820Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1796291288006-5YPL",
+    "checkedAt": "2026-12-03T09:48:08.006Z",
+    "phone": "0240000000",
+    "normalized": "0240000000",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "rejected",
+    "reason": "Number is barred from receiving MTN Up2U flexi data."
+  },
+  {
+    "id": "VER-1796291288001-SPIF",
+    "checkedAt": "2026-12-03T09:48:08.001Z",
+    "phone": "024-BAD-NUM",
+    "normalized": "024BADNUM",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "invalid_format",
+    "reason": "Invalid Ghanaian number format. Must be a 10-digit number starting with 02, 03, or 05."
+  },
+  {
+    "id": "VER-1796291287994-7I56",
+    "checkedAt": "2026-12-03T09:48:07.994Z",
+    "phone": "0559233850",
+    "normalized": "0559233850",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "rejected",
+    "reason": "The beneficiary phone number 0559233850 is not allowed."
+  },
+  {
+    "id": "VER-1796291287979-Q9FZ",
+    "checkedAt": "2026-12-03T09:48:07.979Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1796291257533-TBL4",
+    "checkedAt": "2026-12-03T09:47:37.533Z",
+    "phone": "0241234567",
+    "normalized": "0241234567",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1796290528116-UJTU",
+    "checkedAt": "2026-12-03T09:35:28.116Z",
+    "phone": "0598812716",
+    "normalized": "0598812716",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "Carrier eligibility verification exceeded 4s limit. Please retry.",
+    "userEmail": "coverup812@gmail.com"
+  },
+  {
+    "id": "VER-1796290515414-V9R4",
+    "checkedAt": "2026-12-03T09:35:15.414Z",
+    "phone": "0598812716",
+    "normalized": "0598812716",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "Carrier eligibility verification exceeded 4s limit. Please retry.",
+    "userEmail": "coverup812@gmail.com"
+  },
+  {
+    "id": "VER-1796290506024-5PPE",
+    "checkedAt": "2026-12-03T09:35:06.024Z",
+    "phone": "0598812716",
+    "normalized": "0598812716",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN upstream eligibility verification is temporarily busy on the carrier network. Please tap Retry.",
+    "userEmail": "coverup812@gmail.com"
+  },
+  {
+    "id": "VER-1796290480345-QFF3",
+    "checkedAt": "2026-12-03T09:34:40.345Z",
+    "phone": "0508841129",
+    "normalized": "0508841129",
+    "network": "Telecel",
+    "accepted": true,
+    "apiStatus": "local_carrier_prefix_valid",
+    "userEmail": "coverup812@gmail.com"
+  },
+  {
+    "id": "VER-1796279969179-K4Z3",
+    "checkedAt": "2026-12-03T06:39:29.179Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1796279869912-7JRN",
+    "checkedAt": "2026-12-03T06:37:49.912Z",
+    "phone": "0240000000",
+    "normalized": "0240000000",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN upstream eligibility verification is temporarily busy on the carrier network. Please tap Retry."
+  },
+  {
+    "id": "VER-1796279869303-XTB3",
+    "checkedAt": "2026-12-03T06:37:49.303Z",
+    "phone": "024-BAD-NUM",
+    "normalized": "024BADNUM",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "invalid_format",
+    "reason": "Invalid Ghanaian number format. Must be a 10-digit number starting with 02, 03, or 05."
+  },
+  {
+    "id": "VER-1796279869297-770B",
+    "checkedAt": "2026-12-03T06:37:49.297Z",
+    "phone": "0559233850",
+    "normalized": "0559233850",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "Carrier eligibility verification exceeded 4s limit. Please retry."
+  },
+  {
+    "id": "VER-1796195033494-2GEN",
+    "checkedAt": "2026-12-02T07:03:53.494Z",
+    "phone": "0241234567",
+    "normalized": "0241234567",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "local_carrier_prefix_valid"
+  },
+  {
+    "id": "VER-1795853227173-RZFA",
+    "checkedAt": "2026-11-28T08:07:07.174Z",
+    "phone": "0240000000",
+    "normalized": "0240000000",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1795853226288-MB49",
+    "checkedAt": "2026-11-28T08:07:06.288Z",
+    "phone": "024-BAD-NUM",
+    "normalized": "024BADNUM",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "invalid_format",
+    "reason": "Invalid Ghanaian number format. Must be a 10-digit number starting with 02, 03, or 05."
+  },
+  {
+    "id": "VER-1795853226277-8FXE",
+    "checkedAt": "2026-11-28T08:07:06.277Z",
+    "phone": "0559233850",
+    "normalized": "0559233850",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1795853201149-OBAQ",
+    "checkedAt": "2026-11-28T08:06:41.149Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1795852784985-9P15",
+    "checkedAt": "2026-11-28T07:59:44.985Z",
+    "phone": "0243656376",
+    "normalized": "0243656376",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success",
+    "userEmail": "coverup812@gmail.com"
+  },
+  {
+    "id": "VER-1795851151390-FSAK",
+    "checkedAt": "2026-11-28T07:32:31.390Z",
+    "phone": "0561234567",
+    "normalized": "0561234567",
+    "network": "AT",
+    "accepted": true,
+    "apiStatus": "local_carrier_prefix_valid"
+  },
+  {
+    "id": "VER-1795851151385-QPAN",
+    "checkedAt": "2026-11-28T07:32:31.385Z",
+    "phone": "0501234567",
+    "normalized": "0501234567",
+    "network": "Telecel",
+    "accepted": true,
+    "apiStatus": "local_carrier_prefix_valid"
+  },
+  {
+    "id": "VER-1795851151372-SZQ9",
+    "checkedAt": "2026-11-28T07:32:31.372Z",
+    "phone": "0591234567",
+    "normalized": "0591234567",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794651132139-LGTU",
+    "checkedAt": "2026-11-14T10:12:12.139Z",
+    "phone": "0240000000",
+    "normalized": "0240000000",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "unconfigured_key",
+    "reason": "Carrier eligibility verification timed out after 22 seconds. Please retry."
+  },
+  {
+    "id": "VER-1794651113848-SGDP",
+    "checkedAt": "2026-11-14T10:11:53.848Z",
+    "phone": "0240000000",
+    "normalized": "0240000000",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN upstream eligibility verification is temporarily busy or unavailable on the carrier network. Please tap Retry or place order via WhatsApp."
+  },
+  {
+    "id": "VER-1794651110131-7235",
+    "checkedAt": "2026-11-14T10:11:50.131Z",
+    "phone": "024-BAD-NUM",
+    "normalized": "024BADNUM",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "invalid_format",
+    "reason": "Invalid Ghanaian number format. Must be a 10-digit number starting with 02, 03, or 05."
+  },
+  {
+    "id": "VER-1794651110125-IKPU",
+    "checkedAt": "2026-11-14T10:11:50.125Z",
+    "phone": "0559233850",
+    "normalized": "0559233850",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794651109687-O24B",
+    "checkedAt": "2026-11-14T10:11:49.687Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794651091326-T1Y5",
+    "checkedAt": "2026-11-14T10:11:31.326Z",
+    "phone": "024-BAD-NUM",
+    "normalized": "024BADNUM",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "invalid_format",
+    "reason": "Invalid Ghanaian number format. Must be a 10-digit number starting with 02, 03, or 05."
+  },
+  {
+    "id": "VER-1794651091321-1XBM",
+    "checkedAt": "2026-11-14T10:11:31.321Z",
+    "phone": "0559233850",
+    "normalized": "0559233850",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN upstream eligibility verification is temporarily busy or unavailable on the carrier network. Please tap Retry or place order via WhatsApp."
+  },
+  {
+    "id": "VER-1794651087354-87NI",
+    "checkedAt": "2026-11-14T10:11:27.354Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648926130-MC2A",
+    "checkedAt": "2026-11-14T09:35:26.130Z",
+    "phone": "0598812715",
+    "normalized": "0598812715",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648926130-OM3D",
+    "checkedAt": "2026-11-14T09:35:26.130Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648875938-G3PV",
+    "checkedAt": "2026-11-14T09:34:35.938Z",
+    "phone": "0591234567",
+    "normalized": "0591234567",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648875938-RUF1",
+    "checkedAt": "2026-11-14T09:34:35.938Z",
+    "phone": "0551234567",
+    "normalized": "0551234567",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN eligibility gateway is temporarily busy for this number. Please retry."
+  },
+  {
+    "id": "VER-1794648875938-FOYW",
+    "checkedAt": "2026-11-14T09:34:35.938Z",
+    "phone": "0541234567",
+    "normalized": "0541234567",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN eligibility gateway is temporarily busy for this number. Please retry."
+  },
+  {
+    "id": "VER-1794648875938-SE77",
+    "checkedAt": "2026-11-14T09:34:35.938Z",
+    "phone": "0598812715",
+    "normalized": "0598812715",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648875938-MDSX",
+    "checkedAt": "2026-11-14T09:34:35.938Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648859092-XD74",
+    "checkedAt": "2026-11-14T09:34:19.092Z",
+    "phone": "0591234567",
+    "normalized": "0591234567",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN eligibility gateway is temporarily busy for this number. Please retry."
+  },
+  {
+    "id": "VER-1794648859092-Y8CL",
+    "checkedAt": "2026-11-14T09:34:19.092Z",
+    "phone": "0551234567",
+    "normalized": "0551234567",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN eligibility gateway is temporarily busy for this number. Please retry."
+  },
+  {
+    "id": "VER-1794648859092-DKJZ",
+    "checkedAt": "2026-11-14T09:34:19.092Z",
+    "phone": "0541234567",
+    "normalized": "0541234567",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN eligibility gateway is temporarily busy for this number. Please retry."
+  },
+  {
+    "id": "VER-1794648859092-76O0",
+    "checkedAt": "2026-11-14T09:34:19.092Z",
+    "phone": "0598812715",
+    "normalized": "0598812715",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648859092-P02B",
+    "checkedAt": "2026-11-14T09:34:19.092Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648747948-6STC",
+    "checkedAt": "2026-11-14T09:32:27.948Z",
+    "phone": "0598812715",
+    "normalized": "0598812715",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648747948-COKU",
+    "checkedAt": "2026-11-14T09:32:27.948Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648747739-AW0S",
+    "checkedAt": "2026-11-14T09:32:27.739Z",
+    "phone": "0591234567",
+    "normalized": "0591234567",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794648746892-D1EE",
+    "checkedAt": "2026-11-14T09:32:26.892Z",
+    "phone": "0598812715",
+    "normalized": "0598812715",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "unconfigured_key",
+    "reason": "Carrier eligibility verification timed out after 7 seconds. Please retry."
+  },
+  {
+    "id": "VER-1794648739872-U2PW",
+    "checkedAt": "2026-11-14T09:32:19.872Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794647514234-UTW3",
+    "checkedAt": "2026-11-14T09:11:54.234Z",
+    "phone": "0591234567",
+    "normalized": "0591234567",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "unavailable",
+    "reason": "MTN eligibility gateway is temporarily busy for this number. Please retry."
+  },
+  {
+    "id": "VER-1794615048360-EHQJ",
+    "checkedAt": "2026-11-14T00:10:48.360Z",
+    "phone": "0240000000",
+    "normalized": "0240000000",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  },
+  {
+    "id": "VER-1794615047710-Q75N",
+    "checkedAt": "2026-11-14T00:10:47.710Z",
+    "phone": "024-BAD-NUM",
+    "normalized": "024BADNUM",
+    "network": "MTN",
+    "accepted": false,
+    "apiStatus": "invalid_format",
+    "reason": "Invalid Ghanaian number format. Must be a 10-digit number starting with 02, 03, or 05."
+  },
+  {
+    "id": "VER-1794615047703-L7ZE",
+    "checkedAt": "2026-11-14T00:10:47.703Z",
+    "phone": "0559233850",
+    "normalized": "0559233850",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "unconfigured_key",
+    "reason": "Carrier eligibility verification timed out after 7 seconds. Please retry."
+  },
+  {
+    "id": "VER-1794615040427-7RVU",
+    "checkedAt": "2026-11-14T00:10:40.427Z",
+    "phone": "0244123456",
+    "normalized": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "apiStatus": "success"
+  }
+]

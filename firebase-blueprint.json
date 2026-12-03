@@ -1,0 +1,412 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "Registered customer profile on BundleBay",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email", "description": "Customer email address" },
+        "displayName": { "type": "string", "maxLength": 100, "description": "Customer full name" },
+        "phone": { "type": "string", "maxLength": 20, "description": "Ghanaian mobile phone number" },
+        "role": { "type": "string", "enum": ["customer", "admin"], "description": "User role" },
+        "status": { "type": "string", "enum": ["active", "suspended"], "description": "Account status" },
+        "walletBalanceGhs": { "type": "number", "description": "Customer wallet balance in Ghana Cedis (server/admin managed)" },
+        "walletUpdatedAt": { "type": "string", "description": "Last wallet balance change timestamp" },
+        "registeredAgentId": { "type": "string", "maxLength": 64, "description": "Agent site ID customer registered under" },
+        "registeredAgentSlug": { "type": "string", "maxLength": 64, "description": "Agent site URL slug" },
+        "registeredAgentName": { "type": "string", "maxLength": 100, "description": "Agent storefront display name" },
+        "createdAt": { "type": "string", "description": "Account creation timestamp" },
+        "updatedAt": { "type": "string", "description": "Last profile update timestamp" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Data bundle purchase order record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 32, "pattern": "^BB-([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{3}|[0-9]{4}-[0-9]{4})$", "description": "Order ID format BB-XXXX-XXXX-XXX" },
+        "userId": { "type": "string", "maxLength": 128, "description": "Customer UID who placed the order" },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 150, "description": "Customer email" },
+        "network": { "type": "string", "enum": ["MTN", "Telecel", "AT"], "description": "Mobile network carrier" },
+        "bundleId": { "type": "string", "maxLength": 64, "description": "Bundle product identifier" },
+        "bundleName": { "type": "string", "maxLength": 100, "description": "Bundle product name" },
+        "bundleSize": { "type": "string", "maxLength": 32, "description": "Bundle volume description" },
+        "recipientPhone": { "type": "string", "maxLength": 20, "description": "Recipient mobile number" },
+        "normalizedNumber": { "type": "string", "maxLength": 20, "description": "Normalized 10-digit number" },
+        "priceGhs": { "type": "number", "description": "Bundle price in Ghana Cedis" },
+        "originalPriceGhs": { "type": "number", "description": "Original pre-discount price" },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "discountGhs": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "verified", "failed", "refunded"] },
+        "fulfillmentStatus": { "type": "string", "enum": ["pending", "processing", "delivered", "failed", "manual_review"] },
+        "lifecycleStatus": { "type": "string", "enum": ["awaiting_payment", "payment_processing", "payment_verified", "fulfillment_pending", "processing", "completed", "failed", "refunded", "manual_review"], "description": "Order lifecycle state" },
+        "paymentReference": { "type": "string", "maxLength": 128 },
+        "paymentChannel": { "type": "string", "maxLength": 64 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "providerEta": { "type": "string", "maxLength": 64 },
+        "providerOrderReference": { "type": "string", "maxLength": 128 },
+        "providerFulfillmentStatus": { "type": "string", "maxLength": 64 },
+        "cancellationReason": { "type": "string", "maxLength": 300 },
+        "bulkBatchId": { "type": "string", "maxLength": 64 },
+        "agentId": { "type": "string", "maxLength": 64 },
+        "agentSlug": { "type": "string", "maxLength": 64 },
+        "agentStoreName": { "type": "string", "maxLength": 100 },
+        "agentMarkupGhs": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "network", "bundleId", "bundleName", "bundleSize", "recipientPhone", "normalizedNumber", "priceGhs", "paymentStatus", "fulfillmentStatus", "lifecycleStatus", "paymentReference", "createdAt", "updatedAt"]
+    },
+    "TrackingOrder": {
+      "title": "TrackingOrder",
+      "description": "PII-free cross-device order tracking record stored for all guest and signed-in orders",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 32, "pattern": "^BB-([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{3}|[0-9]{4}-[0-9]{4})$", "description": "Order ID format BB-XXXX-XXXX-XXX" },
+        "network": { "type": "string", "enum": ["MTN", "Telecel", "AT"] },
+        "bundleId": { "type": "string", "maxLength": 64 },
+        "bundleName": { "type": "string", "maxLength": 100 },
+        "bundleSize": { "type": "string", "maxLength": 32 },
+        "recipientPhone": { "type": "string", "maxLength": 20 },
+        "normalizedNumber": { "type": "string", "maxLength": 10, "pattern": "^0[235][0-9]{8}$" },
+        "priceGhs": { "type": "number" },
+        "originalPriceGhs": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "discountGhs": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "verified", "failed", "refunded"] },
+        "fulfillmentStatus": { "type": "string", "enum": ["pending", "processing", "delivered", "failed", "manual_review"] },
+        "lifecycleStatus": { "type": "string", "enum": ["awaiting_payment", "payment_processing", "payment_verified", "fulfillment_pending", "processing", "completed", "failed", "refunded", "manual_review"] },
+        "paymentReference": { "type": "string", "maxLength": 128 },
+        "paymentChannel": { "type": "string", "maxLength": 64 },
+        "providerEta": { "type": "string", "maxLength": 64 },
+        "providerOrderReference": { "type": "string", "maxLength": 128 },
+        "providerFulfillmentStatus": { "type": "string", "maxLength": 64 },
+        "cancellationReason": { "type": "string", "maxLength": 300 },
+        "bulkBatchId": { "type": "string", "maxLength": 64 },
+        "isGuest": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "network", "bundleId", "bundleName", "bundleSize", "recipientPhone", "normalizedNumber", "priceGhs", "paymentReference", "paymentStatus", "fulfillmentStatus", "lifecycleStatus", "isGuest", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Verified payment settlement ledger record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "reference": { "type": "string", "maxLength": 128 },
+        "amountGhs": { "type": "number" },
+        "currency": { "type": "string", "enum": ["GHS"] },
+        "paymentMethod": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["success", "failed", "abandoned", "refunded"] },
+        "verified": { "type": "boolean" },
+        "paidAt": { "type": "string" },
+        "customerPhone": { "type": "string", "maxLength": 24 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 150 }
+      },
+      "required": ["id", "orderId", "reference", "amountGhs", "currency", "status", "verified", "paidAt"]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "Customer target price monitoring alert",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "network": { "type": "string", "enum": ["MTN", "Telecel", "AT"] },
+        "bundleId": { "type": "string", "maxLength": 64 },
+        "targetPriceGhs": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "paused", "triggered"] },
+        "createdAt": { "type": "string" },
+        "lastCheckedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "network", "bundleId", "targetPriceGhs", "status", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support ticket record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 32 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 60 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "orderReference": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Awaiting Customer", "Resolved", "Closed"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "category", "subject", "description", "status", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app customer notification record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["price_alert", "support_ticket", "order_update", "wallet", "system"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "type", "title", "message", "read", "createdAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable customer wallet top-up, spend, refund, and admin balance adjustment ledger",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "type": { "type": "string", "enum": ["topup", "purchase", "refund", "admin_credit", "admin_debit", "admin_set"] },
+        "amountGhs": { "type": "number" },
+        "feeGhs": { "type": "number" },
+        "totalPaidGhs": { "type": "number" },
+        "balanceBeforeGhs": { "type": "number" },
+        "balanceAfterGhs": { "type": "number" },
+        "reference": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 32 },
+        "note": { "type": "string", "maxLength": 400 },
+        "adminEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "createdAt": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed", "failed"] }
+      },
+      "required": ["id", "userId", "type", "amountGhs", "balanceBeforeGhs", "balanceAfterGhs", "reference", "note", "createdAt", "status"]
+    },
+    "AgentSite": {
+      "title": "AgentSite",
+      "description": "White-label reseller/agent data storefront tracked in Admin Control Centre",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "slug": { "type": "string", "maxLength": 64 },
+        "storeName": { "type": "string", "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "supportPhone": { "type": "string", "maxLength": 24 },
+        "supportEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "markupPercent": { "type": "number" },
+        "markupFixedGhs": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "registeredCustomersCount": { "type": "number" },
+        "ordersCount": { "type": "number" },
+        "completedOrdersCount": { "type": "number" },
+        "totalRevenueGhs": { "type": "number" },
+        "totalMarkupEarnedGhs": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "slug", "storeName", "ownerEmail", "ownerName", "supportPhone", "markupPercent", "status", "createdAt", "updatedAt"]
+    },
+    "AgentCustomer": {
+      "title": "AgentCustomer",
+      "description": "Mandatory customer registration linking a customer under a specific Agent Site",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 192 },
+        "agentId": { "type": "string", "maxLength": 64 },
+        "agentSlug": { "type": "string", "maxLength": 64 },
+        "agentStoreName": { "type": "string", "maxLength": 100 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 150 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "registeredAt": { "type": "string" },
+        "ordersCount": { "type": "number" },
+        "totalSpentGhs": { "type": "number" },
+        "lastOrderAt": { "type": "string" }
+      },
+      "required": ["id", "agentId", "agentSlug", "uid", "email", "displayName", "status", "registeredAt"]
+    },
+    "AiConversation": {
+      "title": "AiConversation",
+      "description": "Persistent customer AI chat thread & actions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "agentSlug": { "type": "string", "maxLength": 64 },
+        "messages": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "messages", "updatedAt"]
+    },
+    "AdminAiConversation": {
+      "title": "AdminAiConversation",
+      "description": "Persistent Admin Control Centre AI Copilot thread & executed automation logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "messages": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "adminEmail", "messages", "updatedAt"]
+    },
+    "AdminAiRequest": {
+      "title": "AdminAiRequest",
+      "description": "Customer request notifications dispatched by AI assistant to Control Centre",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "customerMessage": { "type": "string", "maxLength": 2000 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["new", "acknowledged", "resolved"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "category", "priority", "title", "summary", "status", "createdAt", "updatedAt"]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Storefront discount promo code",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "code": { "type": "string", "maxLength": 32 },
+        "discountType": { "type": "string", "enum": ["percent", "fixed"] },
+        "discountValue": { "type": "number" },
+        "active": { "type": "boolean" },
+        "usedCount": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "code", "discountType", "discountValue", "active", "createdAt"]
+    },
+    "VerifiedNumber": {
+      "title": "VerifiedNumber",
+      "description": "Automatically saved MTN Up2U eligible phone number scoped to signed-in customer for instant repeat checkout",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "normalizedNumber": { "type": "string", "maxLength": 10, "pattern": "^0[235][0-9]{8}$" },
+        "network": { "type": "string", "enum": ["MTN"] },
+        "accepted": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["live_gateway", "order_verified"] },
+        "verifiedAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "normalizedNumber", "network", "accepted", "source", "verifiedAt", "expiresAt", "updatedAt"]
+    },
+    "GlobalVerifiedNumber": {
+      "title": "GlobalVerifiedNumber",
+      "description": "Server-managed persistent registry of verified eligible MTN Up2U phone numbers",
+      "type": "object",
+      "properties": {
+        "normalizedNumber": { "type": "string", "maxLength": 10, "pattern": "^0[235][0-9]{8}$" },
+        "network": { "type": "string", "enum": ["MTN"] },
+        "accepted": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["live_gateway", "order_verified"] },
+        "verifiedAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "lastUsedAt": { "type": "string", "maxLength": 64 },
+        "hitCount": { "type": "number" }
+      },
+      "required": ["normalizedNumber", "network", "accepted", "source", "verifiedAt", "expiresAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Administrator account record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Admin UID" },
+        "email": { "type": "string", "format": "email", "description": "Admin email" },
+        "role": { "type": "string", "enum": ["admin", "super_admin"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/customers/{userId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer account profiles keyed by Auth UID"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer data bundle purchase orders"
+    },
+    "/order_tracking/{orderId}": {
+      "schema": { "$ref": "#/entities/TrackingOrder" },
+      "description": "PII-free cross-device order tracking records keyed by Order ID"
+    },
+    "/tracking_by_phone/{phone}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/TrackingOrder" },
+      "description": "PII-free cross-device order tracking index scoped per normalized Ghanaian phone"
+    },
+    "/transactions/{txnId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Server-managed verified payment settlement ledger"
+    },
+    "/price_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlert" },
+      "description": "Customer bundle price monitoring alerts"
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer support tickets and conversation threads"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User in-app notifications"
+    },
+    "/wallet_transactions/{txnId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Server-managed customer wallet top-up, fee, purchase, and admin adjustment ledger"
+    },
+    "/agent_sites/{agentId}": {
+      "schema": { "$ref": "#/entities/AgentSite" },
+      "description": "Reseller and customer agent sites managed and tracked by administration"
+    },
+    "/agent_customers/{recordId}": {
+      "schema": { "$ref": "#/entities/AgentCustomer" },
+      "description": "Mandatory customer registrations scoped to each agent site"
+    },
+    "/ai_conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/AiConversation" },
+      "description": "Persistent customer AI chat conversations"
+    },
+    "/admin_ai_conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/AdminAiConversation" },
+      "description": "Persistent Admin Copilot chat threads and executed actions"
+    },
+    "/ai_admin_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/AdminAiRequest" },
+      "description": "Customer AI escalation requests routed to the Admin Control Centre"
+    },
+    "/promo_codes/{promoId}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Promo codes managed by administration"
+    },
+    "/customers/{userId}/verified_numbers/{phone}": {
+      "schema": { "$ref": "#/entities/VerifiedNumber" },
+      "description": "Automatically saved MTN Up2U verified recipient numbers per signed-in customer"
+    },
+    "/verified_numbers/{phone}": {
+      "schema": { "$ref": "#/entities/GlobalVerifiedNumber" },
+      "description": "Server-managed persistent registry of verified eligible MTN numbers for instant lookups"
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Administrator roster"
+    }
+  }
+}

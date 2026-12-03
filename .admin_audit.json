@@ -1,0 +1,251 @@
+[
+  {
+    "id": "log_1796291530409_x4fpo",
+    "timestamp": "2026-12-03T09:52:10.409Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-CLVT-HHWR-78F",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7,
+      "walletRefundedGhs": 0
+    }
+  },
+  {
+    "id": "log_1796291460962_w5czy",
+    "timestamp": "2026-12-03T09:51:00.962Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-WATM-KP9S-LG2",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7,
+      "walletRefundedGhs": 0
+    }
+  },
+  {
+    "id": "log_1796291288088_pz31a",
+    "timestamp": "2026-12-03T09:48:08.088Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-KB7F-A5GR-MY9",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7,
+      "walletRefundedGhs": 0
+    }
+  },
+  {
+    "id": "log_1796279991876_7u852",
+    "timestamp": "2026-12-03T06:39:51.876Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-VKWU-ZSA7-VA9",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7,
+      "walletRefundedGhs": 0
+    }
+  },
+  {
+    "id": "log_1794647530029_zuch1",
+    "timestamp": "2026-11-14T09:12:10.029Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-4914-8041",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7
+    }
+  },
+  {
+    "id": "log_1794616478565_tyctc",
+    "timestamp": "2026-11-14T00:34:38.565Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ADMIN_ACCESS_LINK_AUTHENTICATED",
+    "targetRecord": "admin@bundlebay.com.gh",
+    "reason": "Authenticated to Control Centre via authorized access key",
+    "details": {
+      "ip": "127.0.0.1",
+      "userAgent": "node"
+    }
+  },
+  {
+    "id": "log_1794615174434_2rhnr",
+    "timestamp": "2026-11-14T00:12:54.434Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ADMIN_ACCESS_LINK_AUTHENTICATED",
+    "targetRecord": "admin@bundlebay.com.gh",
+    "reason": "Authenticated to Control Centre via authorized access key",
+    "details": {
+      "ip": "127.0.0.1",
+      "userAgent": "node"
+    }
+  },
+  {
+    "id": "log_1794615141784_5u88s",
+    "timestamp": "2026-11-14T00:12:21.784Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "PROMO_CODE_DELETED",
+    "targetRecord": "TESTLAUNCH15",
+    "details": {
+      "code": "TESTLAUNCH15"
+    }
+  },
+  {
+    "id": "log_1794615141772_gpp7z",
+    "timestamp": "2026-11-14T00:12:21.772Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "PROMO_CODE_CREATED",
+    "targetRecord": "TESTLAUNCH15",
+    "details": {
+      "code": "TESTLAUNCH15",
+      "discountType": "percent",
+      "discountValue": 15
+    }
+  },
+  {
+    "id": "log_1794615141742_v759p",
+    "timestamp": "2026-11-14T00:12:21.742Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ADMIN_ACCESS_LINK_AUTHENTICATED",
+    "targetRecord": "admin@bundlebay.com.gh",
+    "reason": "Authenticated to Control Centre via authorized access key",
+    "details": {
+      "ip": "127.0.0.1",
+      "userAgent": "node"
+    }
+  },
+  {
+    "id": "log_1794615101618_skozk",
+    "timestamp": "2026-11-14T00:11:41.618Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "PROMO_CODE_DELETED",
+    "targetRecord": "TESTLAUNCH15",
+    "details": {
+      "code": "TESTLAUNCH15"
+    }
+  },
+  {
+    "id": "log_1794615101604_ywlie",
+    "timestamp": "2026-11-14T00:11:41.604Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "SYSTEM_BACKUP_EXPORTED",
+    "details": {
+      "ordersCount": 4,
+      "customersCount": 3
+    }
+  },
+  {
+    "id": "log_1794615101599_9nqfa",
+    "timestamp": "2026-11-14T00:11:41.599Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "MAINTENANCE_MODE_UPDATED",
+    "targetRecord": "systemConfig.maintenanceMode",
+    "reason": "Administrator updated storefront maintenance status",
+    "details": {
+      "maintenanceMode": false,
+      "maintenanceMessage": ""
+    },
+    "beforeState": {
+      "maintenanceMode": true,
+      "maintenanceMessage": "Smoke test pause"
+    },
+    "afterState": {
+      "maintenanceMode": false,
+      "maintenanceMessage": ""
+    }
+  },
+  {
+    "id": "log_1794615101583_qahp0",
+    "timestamp": "2026-11-14T00:11:41.583Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "MAINTENANCE_MODE_UPDATED",
+    "targetRecord": "systemConfig.maintenanceMode",
+    "reason": "Administrator updated storefront maintenance status",
+    "details": {
+      "maintenanceMode": true,
+      "maintenanceMessage": "Smoke test pause"
+    },
+    "beforeState": {
+      "maintenanceMode": false
+    },
+    "afterState": {
+      "maintenanceMode": true,
+      "maintenanceMessage": "Smoke test pause"
+    }
+  },
+  {
+    "id": "log_1794615101565_zef20",
+    "timestamp": "2026-11-14T00:11:41.565Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "PROMO_CODE_CREATED",
+    "targetRecord": "TESTLAUNCH15",
+    "details": {
+      "code": "TESTLAUNCH15",
+      "discountType": "percent",
+      "discountValue": 15
+    }
+  },
+  {
+    "id": "log_1794615101547_s1zuk",
+    "timestamp": "2026-11-14T00:11:41.547Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ADMIN_ACCESS_LINK_AUTHENTICATED",
+    "targetRecord": "admin@bundlebay.com.gh",
+    "reason": "Authenticated to Control Centre via authorized access key",
+    "details": {
+      "ip": "127.0.0.1",
+      "userAgent": "node"
+    }
+  },
+  {
+    "id": "log_1794588187117_gs4oh",
+    "timestamp": "2026-11-13T16:43:07.117Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ADMIN_ACCESS_LINK_AUTHENTICATED",
+    "targetRecord": "admin@bundlebay.com.gh",
+    "reason": "Authenticated to Control Centre via authorized access key",
+    "details": {
+      "ip": "127.0.0.1",
+      "userAgent": "node"
+    }
+  },
+  {
+    "id": "log_init_01",
+    "timestamp": "2026-11-13T16:43:01.790Z",
+    "adminEmail": "admin@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "SYSTEM_BOOTSTRAPPED",
+    "details": {
+      "message": "BundleBay V2 production engine initialised with Ghana telecom carrier catalogue"
+    }
+  }
+]

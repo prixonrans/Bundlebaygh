@@ -1,0 +1,17 @@
+{
+  "name": "BundleBay Ghana",
+  "short_name": "BundleBay",
+  "description": "Ghana's premier mobile data marketplace for MTN, Telecel, and AT bundles with instant delivery and Paystack MoMo payments.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4FAFC",
+  "theme_color": "#0284C7",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

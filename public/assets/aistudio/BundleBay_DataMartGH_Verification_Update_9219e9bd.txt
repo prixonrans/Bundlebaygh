@@ -1,0 +1,179 @@
+BUNDLEBAY: DATAMARTGH MTN NUMBER VERIFICATION & PURCHASE INTEGRATION
+
+You are updating the EXISTING BundleBay application, not rebuilding it. Preserve its branding, UI, Firebase authentication, admin dashboard, customer accounts, order history, Paystack integration and existing features. Inspect the project before editing and modify only what is necessary.
+
+1. DATAMARTGH CONFIGURATION
+
+Use the server-side environment variable DATAMART_API_KEY.
+
+API base URL:
+https://api.datamartgh.shop/api/developer
+
+Authentication header:
+X-API-Key: YOUR_API_KEY
+
+Content-Type: application/json
+
+Never expose this key in frontend code, browser requests, client-side environment variables, public files or Firestore customer documents. All DataMartGH calls must happen through secure backend functions.
+
+2. MTN UP2U NUMBER VERIFICATION
+
+Implement real recipient-number eligibility verification for applicable MTN Up2U bundles.
+
+Endpoint:
+POST https://api.datamartgh.shop/api/developer/verify-number/bulk
+
+Headers:
+X-API-Key: DATAMART_API_KEY
+Content-Type: application/json
+
+Request example:
+{
+  "numbers": [
+    "0551234567",
+    "233244100459",
+    {"number": "0244100459"},
+    {"_beneficiary_number": "0559233850"}
+  ]
+}
+
+The API accepts strings or objects with a number or _beneficiary_number field. Ghanaian numbers are normalized to the 10-digit local format.
+
+Example response:
+{
+  "status": "success",
+  "summary": {"total": 2, "accepted": 1, "rejected": 1},
+  "results": [
+    {"number": "0551234567", "normalized": "0551234567", "accepted": true, "reason": null},
+    {"number": "0559233850", "normalized": "0559233850", "accepted": false, "reason": "The beneficiary phone number 0559233850 is not allowed."}
+  ]
+}
+
+Checkout verification flow:
+- Customer selects an applicable MTN Up2U bundle.
+- Collect the recipient number.
+- Validate its format locally.
+- Send it to the BundleBay backend.
+- Backend calls the real DataMartGH endpoint.
+- Parse and return the actual result.
+
+If accepted is true, show verified status and allow checkout to continue. Save the verification result, normalized number and timestamp against the checkout/order.
+
+If accepted is false, block checkout for that recipient and display the actual rejection reason. Allow correction and retry.
+
+If the API is unavailable, show an honest unavailable/error state and retry option. Never automatically approve a number.
+
+CRITICAL LIMITATION: The documented /verify-number/bulk endpoint is an eligibility check. The supplied documentation does NOT establish that it registers, enrolls, whitelists or activates a new number on MTN Up2U. Do not claim it registers new numbers. Do not invent a registration endpoint. If separate new-number registration documentation is supplied later, integrate that documented endpoint. Until then, distinguish accepted, rejected, and unavailable/pending states accurately.
+
+3. VERIFICATION LIMITS
+
+The API allows up to 100 numbers per request and 10 requests per minute per API key. Respect these limits. For normal checkout, verify only the relevant recipient number. Implement safe batching only when needed.
+
+4. REAL PURCHASE INTEGRATION
+
+After confirmed Paystack payment and successful recipient verification where required, submit the real purchase.
+
+Endpoint:
+POST https://api.datamartgh.shop/api/purchase
+
+Headers:
+X-API-Key: DATAMART_API_KEY
+Content-Type: application/json
+X-Idempotency-Key: UNIQUE_PURCHASE_KEY
+
+Request example:
+{
+  "phoneNumber": "0551234567",
+  "network": "YELLO",
+  "capacity": "5",
+  "gateway": "wallet"
+}
+
+Use the actual selected number, network, capacity and documented gateway configuration. Network identifiers shown in the supplied documentation include YELLO, TELECEL and AT_PREMIUM. Do not invent identifiers or product values. Use the real supported catalogue and capacities.
+
+5. IDEMPOTENCY AND DUPLICATE PREVENTION
+
+For each logical purchase:
+- Generate a unique UUID.
+- Store it against the BundleBay order.
+- Send it in X-Idempotency-Key.
+- Reuse the SAME key for retries of that same logical purchase.
+- Never generate a new key just because a request timed out.
+
+The provider documentation states that repeated keys within 24 hours return the original response, processing requests may return 409 REQUEST_IN_PROGRESS, and retries after timeout or 5xx should use the same key.
+
+Do not submit another purchase while the first is unresolved. On timeout, reconcile/check the existing provider order before deciding what to do. Never create duplicate deliveries.
+
+6. ORDER STATUS TRACKING
+
+Use:
+GET https://api.datamartgh.shop/api/developer/order-status/{orderReference}
+
+Use the actual orderReference returned by the purchase API. Synchronize status through the backend and display actual provider states.
+
+A successful HTTP response alone does not prove delivery. Mark a BundleBay order COMPLETED only after reliable provider confirmation of successful fulfilment. Keep payment and delivery statuses separate. Example: Payment Successful; Delivery Processing.
+
+7. BUNDLEBAY CHECKOUT SEQUENCE
+
+1. Customer selects a bundle.
+2. Customer enters recipient number.
+3. For applicable MTN Up2U products, verify the recipient through DataMartGH.
+4. Customer confirms number and bundle.
+5. Create a pending BundleBay order with unique ID format BB-XXXX-XXXX.
+6. Customer proceeds to Paystack checkout.
+7. Backend independently verifies Paystack payment.
+8. Only after confirmed payment does backend initiate the DataMartGH purchase.
+9. Store provider reference and response.
+10. Track fulfilment through the documented order-status endpoint.
+11. Update customer dashboard and transaction history using confirmed results.
+
+Never trust a frontend success callback as proof of payment. Never let the browser determine payment or fulfilment status.
+
+8. ERROR HANDLING
+
+Handle invalid numbers, rejected recipients, verification timeouts, rate limits, invalid API keys, insufficient provider wallet balance, purchase rejection, duplicate requests, 409 REQUEST_IN_PROGRESS, purchase timeouts, provider 5xx errors, status lookup failures and delayed fulfilment.
+
+Show clear customer-friendly messages without exposing API keys, stack traces or supplier internals. Keep technical details in secure server logs. Never report success without provider confirmation.
+
+9. SECURITY AND FIREBASE
+
+Use the existing Firebase Authentication and Firestore setup. Route all verification and purchase calls through secure backend functions.
+
+Validate authenticated customer identity, order ownership, recipient number, selected product, payment verification, order state and idempotency.
+
+Store relevant data: customer UID, BundleBay order ID, recipient number, normalized number, network, capacity, verification result and timestamp, Paystack reference, provider order reference, idempotency key, payment status, fulfilment status and relevant error information.
+
+Never store secret API keys in customer documents.
+
+10. TESTS AND ACCEPTANCE CRITERIA
+
+Implement and test:
+- Accepted MTN number can proceed to checkout.
+- Rejected number cannot proceed.
+- Malformed number is rejected.
+- Unavailable verification API never approves a number.
+- Actual rejection reasons are displayed.
+- Confirmed Paystack payment triggers the real provider purchase.
+- Failed payment never triggers a provider purchase.
+- Duplicate requests do not create duplicate purchases.
+- Timeout does not cause an unsafe second purchase.
+- Paid but undelivered order remains processing.
+- Confirmed fulfilment updates order history.
+- Provider errors never produce false success.
+
+Use sandbox/test environments where available. Clearly distinguish tests from real purchases.
+
+11. IMPLEMENTATION REPORT
+
+Before editing, inspect the existing project, current DataMartGH integration, Firebase services, number verification logic, Paystack checkout and order lifecycle. Reuse existing services and avoid duplicate endpoints.
+
+After implementation, report:
+- Files created and modified.
+- Verification, purchase and order-status endpoints implemented.
+- Environment variables required.
+- Tests actually performed and their results.
+- Missing documentation or configuration.
+
+ABSOLUTE RULE: NO FAKE FUNCTIONALITY, SIMULATED APPROVALS, FAKE PURCHASES, INVENTED ENDPOINTS OR FALSE DELIVERY CONFIRMATIONS. If something cannot be implemented with the supplied documentation, identify what is missing instead of pretending it works.
+
+BundleBay must remain a real, secure and reliable data marketplace.

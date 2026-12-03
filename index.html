@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BundleBayGH | Ghanaian Mobile Data Marketplace</title>
+    <meta name="description" content="BundleBayGH — Ghana's wholesale mobile data marketplace for MTN, Telecel, and AT bundles with instant SIM lookup and Paystack checkout." />
+    <meta property="og:title" content="BundleBayGH | Ghanaian Mobile Data Marketplace" />
+    <meta property="og:description" content="BundleBayGH — Ghana's wholesale mobile data marketplace for MTN, Telecel, and AT bundles with instant SIM lookup and Paystack checkout." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0284c7" />
+    <script>
+      (function () {
+        try {
+          var isAgentRoute =
+            /\/agent\/[^/?#]+/i.test(window.location.pathname) ||
+            /[?&]agent=/i.test(window.location.search) ||
+            /agent=/i.test(window.location.hash);
+          if (isAgentRoute) {
+            document.title = 'Mobile Data Storefront';
+            var desc = document.querySelector('meta[name="description"]');
+            if (desc) desc.setAttribute('content', 'Direct mobile data, MashUp combo, and wallet storefront.');
+            var ogTitle = document.querySelector('meta[property="og:title"]');
+            if (ogTitle) ogTitle.setAttribute('content', 'Mobile Data Storefront');
+            var ogDesc = document.querySelector('meta[property="og:description"]');
+            if (ogDesc) ogDesc.setAttribute('content', 'Direct mobile data, MashUp combo, and wallet storefront.');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "BundleBayGH",
+        "applicationCategory": "ShoppingApplication",
+        "operatingSystem": "All",
+        "description": "BundleBayGH — Ghana's premier mobile data marketplace for MTN, Telecel, and AT bundles with Paystack MoMo checkout and real-time order tracking.",
+        "offers": {
+          "@type": "AggregateOffer",
+          "priceCurrency": "GHS",
+          "availability": "https://schema.org/InStock"
+        }
+      }
+    </script>
+  </head>
+  <body class="bg-[#F4FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-sky-200 selection:text-sky-950 transition-colors">
+    <div id="root"></div>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

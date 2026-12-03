@@ -1,0 +1,190 @@
+{
+  "mtn-1gb": {
+    "priceGhs": 4.4,
+    "inStock": true
+  },
+  "mtn-2gb": {
+    "priceGhs": 8.7,
+    "inStock": true
+  },
+  "mtn-3gb": {
+    "priceGhs": 13.1,
+    "inStock": true
+  },
+  "mtn-4gb": {
+    "priceGhs": 17.6,
+    "inStock": true
+  },
+  "mtn-5gb": {
+    "priceGhs": 21.95,
+    "inStock": true
+  },
+  "mtn-6gb": {
+    "priceGhs": 26.3,
+    "inStock": true
+  },
+  "mtn-8gb": {
+    "priceGhs": 35.4,
+    "inStock": true
+  },
+  "mtn-10gb": {
+    "priceGhs": 43.6,
+    "inStock": true
+  },
+  "mtn-15gb": {
+    "priceGhs": 65.5,
+    "inStock": true
+  },
+  "mtn-20gb": {
+    "priceGhs": 88.5,
+    "inStock": true
+  },
+  "mtn-25gb": {
+    "priceGhs": 110.75,
+    "inStock": true
+  },
+  "mtn-30gb": {
+    "priceGhs": 132,
+    "inStock": true
+  },
+  "mtn-40gb": {
+    "priceGhs": 175,
+    "inStock": true
+  },
+  "mtn-50gb": {
+    "priceGhs": 220,
+    "inStock": true
+  },
+  "telecel-10gb": {
+    "priceGhs": 40,
+    "inStock": true
+  },
+  "telecel-15gb": {
+    "priceGhs": 60,
+    "inStock": true
+  },
+  "telecel-20gb": {
+    "priceGhs": 80,
+    "inStock": true
+  },
+  "telecel-25gb": {
+    "priceGhs": 100,
+    "inStock": true
+  },
+  "telecel-30gb": {
+    "priceGhs": 120,
+    "inStock": true
+  },
+  "telecel-35gb": {
+    "priceGhs": 140,
+    "inStock": true
+  },
+  "telecel-40gb": {
+    "priceGhs": 160,
+    "inStock": true
+  },
+  "telecel-45gb": {
+    "priceGhs": 180,
+    "inStock": true
+  },
+  "telecel-50gb": {
+    "priceGhs": 200,
+    "inStock": true
+  },
+  "telecel-100gb": {
+    "priceGhs": 396,
+    "inStock": true
+  },
+  "at-1gb": {
+    "priceGhs": 4.05,
+    "inStock": true
+  },
+  "at-2gb": {
+    "priceGhs": 8.1,
+    "inStock": true
+  },
+  "at-3gb": {
+    "priceGhs": 12.15,
+    "inStock": true
+  },
+  "at-4gb": {
+    "priceGhs": 16.2,
+    "inStock": true
+  },
+  "at-5gb": {
+    "priceGhs": 20.3,
+    "inStock": true
+  },
+  "at-8gb": {
+    "priceGhs": 32.4,
+    "inStock": true
+  },
+  "at-10gb": {
+    "priceGhs": 40.4,
+    "inStock": true
+  },
+  "at-15gb": {
+    "priceGhs": 60.9,
+    "inStock": true
+  },
+  "at-20gb": {
+    "priceGhs": 81.45,
+    "inStock": true
+  },
+  "at-30gb": {
+    "priceGhs": 119.9,
+    "inStock": true
+  },
+  "at-50gb": {
+    "priceGhs": 201.5,
+    "inStock": true
+  },
+  "mtn-mashup-10": {
+    "priceGhs": 13,
+    "inStock": true
+  },
+  "mtn-mashup-20": {
+    "priceGhs": 23,
+    "inStock": true
+  },
+  "mtn-mashup-30": {
+    "priceGhs": 33,
+    "inStock": true
+  },
+  "mtn-mashup-35": {
+    "priceGhs": 38,
+    "inStock": true
+  },
+  "mtn-mashup-40": {
+    "priceGhs": 43,
+    "inStock": true
+  },
+  "mtn-mashup-50": {
+    "priceGhs": 53,
+    "inStock": true
+  },
+  "mtn-mashup-55": {
+    "priceGhs": 58,
+    "inStock": true
+  },
+  "mtn-mashup-60": {
+    "priceGhs": 63,
+    "inStock": true
+  },
+  "mtn-mashup-75": {
+    "priceGhs": 78,
+    "inStock": true
+  },
+  "mtn-mashup-80": {
+    "priceGhs": 83,
+    "inStock": true
+  },
+  "mtn-mashup-85": {
+    "priceGhs": 88,
+    "inStock": true
+  },
+  "mtn-mashup-100": {
+    "priceGhs": 103,
+    "inStock": true
+  }
+}

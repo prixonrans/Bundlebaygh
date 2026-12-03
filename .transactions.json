@@ -1,0 +1,67 @@
+[
+  {
+    "id": "TXN-460954-JM6",
+    "orderId": "BB-9LRC-D73F-QCX",
+    "reference": "BB_PST_1796291460912_FFO9M5",
+    "amountGhs": 4.4,
+    "currency": "GHS",
+    "paymentMethod": "Test MoMo Sandbox",
+    "status": "success",
+    "verified": true,
+    "paidAt": "2026-12-03T09:51:00.954Z",
+    "customerPhone": "0240000000",
+    "customerEmail": "provider-err@bundlebay.com.gh"
+  },
+  {
+    "id": "TXN-460877-TKK",
+    "orderId": "BB-WATM-KP9S-LG2",
+    "reference": "BB_PST_1796291460870_1K7RPL",
+    "amountGhs": 8.7,
+    "currency": "GHS",
+    "paymentMethod": "Test MoMo Sandbox",
+    "status": "refunded",
+    "verified": true,
+    "paidAt": "2026-12-03T09:51:00.877Z",
+    "customerPhone": "0551234567",
+    "customerEmail": "test-buyer@bundlebay.com.gh"
+  },
+  {
+    "id": "TXN-288082-AKK",
+    "orderId": "BB-2WK2-F7AW-HFF",
+    "reference": "BB_PST_1796291288079_REK8H8",
+    "amountGhs": 4.4,
+    "currency": "GHS",
+    "paymentMethod": "Test MoMo Sandbox",
+    "status": "success",
+    "verified": true,
+    "paidAt": "2026-12-03T09:48:08.082Z",
+    "customerPhone": "0240000000",
+    "customerEmail": "provider-err@bundlebay.com.gh"
+  },
+  {
+    "id": "TXN-288015-LSA",
+    "orderId": "BB-KB7F-A5GR-MY9",
+    "reference": "BB_PST_1796291288010_QUAUXT",
+    "amountGhs": 8.7,
+    "currency": "GHS",
+    "paymentMethod": "Test MoMo Sandbox",
+    "status": "refunded",
+    "verified": true,
+    "paidAt": "2026-12-03T09:48:08.015Z",
+    "customerPhone": "0551234567",
+    "customerEmail": "test-buyer@bundlebay.com.gh"
+  },
+  {
+    "id": "TXN-740022-Q0R",
+    "orderId": "BB-TMGM-4QR6-GHQ",
+    "reference": "BB_PST_1794748739803_S8NVVQ",
+    "amountGhs": 4.4,
+    "currency": "GHS",
+    "paymentMethod": "Test MoMo Sandbox",
+    "status": "success",
+    "verified": true,
+    "paidAt": "2026-11-15T13:19:00.022Z",
+    "customerPhone": "0240000000",
+    "customerEmail": "provider-err@bundlebay.com.gh"
+  }
+]

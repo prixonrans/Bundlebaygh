@@ -1,0 +1,23 @@
+[
+  {
+    "network": "MTN",
+    "headline": "MTN High-Speed Priority — Flexi Dispatch",
+    "subtext": "Average top-up time within 1-4 hours across Ghana",
+    "speedEta": "1-4 hours",
+    "enabled": true
+  },
+  {
+    "network": "Telecel",
+    "headline": "Telecel on the fast lane — new orders within ~10 mins.",
+    "subtext": "Live carrier dispatch queue active",
+    "speedEta": "~10 mins",
+    "enabled": true
+  },
+  {
+    "network": "AT",
+    "headline": "AT Big Time Direct Dispatch Active",
+    "subtext": "All Big Time non-expiry bundles delivered within 5 mins",
+    "speedEta": "5 mins",
+    "enabled": true
+  }
+]

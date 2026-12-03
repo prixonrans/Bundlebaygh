@@ -1,0 +1,480 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 192 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOrderId(id) {
+      return id is string && id.size() <= 32 && id.matches('^BB-([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{3}|[0-9]{4}-[0-9]{4})$');
+    }
+
+    function isValidGhanaPhone(phone) {
+      return phone is string && phone.size() == 10 && phone.matches('^0[235][0-9]{8}$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'coverup812@gmail.com')
+      );
+    }
+
+    function isValidTrackingOrder(data, orderId) {
+      return data.keys().hasAll([
+        'id', 'network', 'bundleId', 'bundleName', 'bundleSize',
+        'recipientPhone', 'normalizedNumber', 'priceGhs', 'paymentReference',
+        'paymentStatus', 'fulfillmentStatus', 'lifecycleStatus',
+        'isGuest', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'network', 'bundleId', 'bundleName', 'bundleSize',
+        'recipientPhone', 'normalizedNumber', 'priceGhs',
+        'originalPriceGhs', 'promoCode', 'discountGhs',
+        'paymentReference', 'paymentChannel',
+        'paymentStatus', 'fulfillmentStatus', 'lifecycleStatus',
+        'providerEta', 'providerOrderReference', 'providerFulfillmentStatus',
+        'cancellationReason', 'bulkBatchId', 'isGuest', 'createdAt', 'updatedAt'
+      ])
+      && data.id == orderId
+      && isValidOrderId(data.id)
+      && data.network in ['MTN', 'Telecel', 'AT']
+      && data.bundleId is string && data.bundleId.size() >= 1 && data.bundleId.size() <= 64
+      && data.bundleName is string && data.bundleName.size() >= 1 && data.bundleName.size() <= 100
+      && data.bundleSize is string && data.bundleSize.size() >= 1 && data.bundleSize.size() <= 32
+      && data.recipientPhone is string && data.recipientPhone.size() >= 10 && data.recipientPhone.size() <= 20
+      && isValidGhanaPhone(data.normalizedNumber)
+      && data.priceGhs is number && data.priceGhs >= 0 && data.priceGhs <= 100000
+      && data.paymentReference is string && data.paymentReference.size() >= 3 && data.paymentReference.size() <= 128
+      && data.paymentStatus in ['unpaid', 'verified', 'failed', 'refunded']
+      && data.fulfillmentStatus in ['pending', 'processing', 'delivered', 'failed', 'manual_review']
+      && data.lifecycleStatus in ['awaiting_payment', 'payment_processing', 'payment_verified', 'fulfillment_pending', 'processing', 'completed', 'failed', 'refunded', 'manual_review']
+      && data.isGuest is bool
+      && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64
+      && (!('originalPriceGhs' in data) || (data.originalPriceGhs is number && data.originalPriceGhs >= 0 && data.originalPriceGhs <= 100000))
+      && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
+      && (!('discountGhs' in data) || (data.discountGhs is number && data.discountGhs >= 0 && data.discountGhs <= 100000))
+      && (!('paymentChannel' in data) || (data.paymentChannel is string && data.paymentChannel.size() <= 64))
+      && (!('providerEta' in data) || (data.providerEta is string && data.providerEta.size() <= 64))
+      && (!('providerOrderReference' in data) || (data.providerOrderReference is string && data.providerOrderReference.size() <= 128))
+      && (!('providerFulfillmentStatus' in data) || (data.providerFulfillmentStatus is string && data.providerFulfillmentStatus.size() <= 64))
+      && (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 300))
+      && (!('bulkBatchId' in data) || (data.bulkBatchId is string && data.bulkBatchId.size() <= 64));
+    }
+
+    function isValidTrackingOrderUpdate(next, prev) {
+      return next.diff(prev).affectedKeys().hasOnly([
+        'paymentStatus', 'fulfillmentStatus', 'lifecycleStatus',
+        'paymentChannel', 'providerEta', 'providerOrderReference',
+        'providerFulfillmentStatus', 'cancellationReason', 'updatedAt', 'isGuest'
+      ])
+      && next.id == prev.id
+      && next.network == prev.network
+      && next.bundleId == prev.bundleId
+      && next.bundleName == prev.bundleName
+      && next.bundleSize == prev.bundleSize
+      && next.recipientPhone == prev.recipientPhone
+      && next.normalizedNumber == prev.normalizedNumber
+      && next.priceGhs == prev.priceGhs
+      && next.paymentReference == prev.paymentReference
+      && next.createdAt == prev.createdAt
+      && (
+        !(prev.lifecycleStatus in ['completed', 'refunded']) ||
+        (next.lifecycleStatus == prev.lifecycleStatus && next.paymentStatus == prev.paymentStatus && next.fulfillmentStatus == prev.fulfillmentStatus)
+      );
+    }
+
+    function isValidPrivateOrder(data, orderId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'network', 'bundleId', 'bundleName', 'bundleSize',
+        'recipientPhone', 'normalizedNumber', 'priceGhs', 'paymentReference',
+        'paymentStatus', 'fulfillmentStatus', 'lifecycleStatus',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'userId', 'userEmail', 'network', 'bundleId', 'bundleName', 'bundleSize',
+        'recipientPhone', 'normalizedNumber', 'priceGhs',
+        'originalPriceGhs', 'promoCode', 'discountGhs',
+        'paymentReference', 'paymentChannel', 'idempotencyKey',
+        'paymentStatus', 'fulfillmentStatus', 'lifecycleStatus',
+        'providerEta', 'providerOrderReference', 'providerFulfillmentStatus',
+        'cancellationReason', 'bulkBatchId',
+        'agentId', 'agentSlug', 'agentStoreName', 'agentMarkupGhs',
+        'createdAt', 'updatedAt'
+      ])
+      && data.id == orderId
+      && isValidOrderId(data.id)
+      && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+      && data.network in ['MTN', 'Telecel', 'AT']
+      && data.bundleId is string && data.bundleId.size() >= 1 && data.bundleId.size() <= 64
+      && data.bundleName is string && data.bundleName.size() >= 1 && data.bundleName.size() <= 100
+      && data.bundleSize is string && data.bundleSize.size() >= 1 && data.bundleSize.size() <= 32
+      && data.recipientPhone is string && data.recipientPhone.size() >= 10 && data.recipientPhone.size() <= 20
+      && isValidGhanaPhone(data.normalizedNumber)
+      && data.priceGhs is number && data.priceGhs >= 0 && data.priceGhs <= 100000
+      && data.paymentReference is string && data.paymentReference.size() >= 3 && data.paymentReference.size() <= 128
+      && data.paymentStatus in ['unpaid', 'verified', 'failed', 'refunded']
+      && data.fulfillmentStatus in ['pending', 'processing', 'delivered', 'failed', 'manual_review']
+      && data.lifecycleStatus in ['awaiting_payment', 'payment_processing', 'payment_verified', 'fulfillment_pending', 'processing', 'completed', 'failed', 'refunded', 'manual_review']
+      && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64
+      && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 150))
+      && (!('originalPriceGhs' in data) || (data.originalPriceGhs is number && data.originalPriceGhs >= 0 && data.originalPriceGhs <= 100000))
+      && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
+      && (!('discountGhs' in data) || (data.discountGhs is number && data.discountGhs >= 0 && data.discountGhs <= 100000))
+      && (!('paymentChannel' in data) || (data.paymentChannel is string && data.paymentChannel.size() <= 64))
+      && (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 128))
+      && (!('providerEta' in data) || (data.providerEta is string && data.providerEta.size() <= 64))
+      && (!('providerOrderReference' in data) || (data.providerOrderReference is string && data.providerOrderReference.size() <= 128))
+      && (!('providerFulfillmentStatus' in data) || (data.providerFulfillmentStatus is string && data.providerFulfillmentStatus.size() <= 64))
+      && (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 300))
+      && (!('bulkBatchId' in data) || (data.bulkBatchId is string && data.bulkBatchId.size() <= 64))
+      && (!('agentId' in data) || (data.agentId is string && data.agentId.size() <= 64))
+      && (!('agentSlug' in data) || (data.agentSlug is string && data.agentSlug.size() <= 64))
+      && (!('agentStoreName' in data) || (data.agentStoreName is string && data.agentStoreName.size() <= 100))
+      && (!('agentMarkupGhs' in data) || (data.agentMarkupGhs is number && data.agentMarkupGhs >= 0 && data.agentMarkupGhs <= 100000));
+    }
+
+    function isValidCustomerCreate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'phone', 'role', 'status',
+          'walletBalanceGhs', 'walletUpdatedAt',
+          'registeredAgentId', 'registeredAgentSlug', 'registeredAgentName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 150
+        && data.displayName is string && data.displayName.size() <= 100
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && data.role == 'customer'
+        && data.status == 'active'
+        && (!('walletBalanceGhs' in data) || data.walletBalanceGhs == 0)
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidCustomerOwnerUpdate(next, prev) {
+      return next.diff(prev).affectedKeys().hasOnly(['displayName', 'phone', 'updatedAt'])
+        && next.uid == prev.uid
+        && next.email == prev.email
+        && next.role == prev.role
+        && next.status == prev.status
+        && next.displayName is string && next.displayName.size() <= 100
+        && (!('phone' in next) || (next.phone is string && next.phone.size() <= 24))
+        && (!('updatedAt' in next) || (next.updatedAt is string && next.updatedAt.size() <= 64));
+    }
+
+    function isValidAiConversation(data, convId) {
+      return data.keys().hasAll(['id', 'userId', 'messages', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userEmail', 'agentSlug', 'messages', 'updatedAt'])
+        && data.id == convId
+        && data.userId is string && data.userId == request.auth.uid
+        && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 150))
+        && (!('agentSlug' in data) || (data.agentSlug is string && data.agentSlug.size() <= 64))
+        && data.messages is list && data.messages.size() <= 200
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    // Test collection for boot connectivity check
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow write: if false;
+    }
+
+    function isValidVerifiedNumber(data, userId, phone) {
+      return data.keys().hasAll([
+        'userId', 'normalizedNumber', 'network', 'accepted',
+        'source', 'verifiedAt', 'expiresAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'normalizedNumber', 'network', 'accepted',
+        'source', 'verifiedAt', 'expiresAt', 'updatedAt'
+      ])
+      && data.userId is string && data.userId == userId
+      && data.normalizedNumber == phone
+      && isValidGhanaPhone(data.normalizedNumber)
+      && data.network == 'MTN'
+      && data.accepted is bool && data.accepted == true
+      && data.source in ['live_gateway', 'order_verified']
+      && data.verifiedAt is string && data.verifiedAt.size() >= 10 && data.verifiedAt.size() <= 64
+      && data.expiresAt is string && data.expiresAt.size() >= 10 && data.expiresAt.size() <= 64
+      && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 64;
+    }
+
+    // Customer User Profiles
+    match /customers/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidCustomerCreate(incoming(), userId);
+      allow update: if isValidId(userId) && (
+        isAdmin() ||
+        (isOwner(userId) && isValidCustomerOwnerUpdate(incoming(), existing()))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /verified_numbers/{phone} {
+        allow get: if isValidId(userId) && isValidGhanaPhone(phone) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && isSignedIn() && (
+          (request.auth.uid == userId && resource.data.userId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isValidId(userId) && isValidGhanaPhone(phone) && isOwner(userId)
+          && isValidVerifiedNumber(incoming(), userId, phone);
+        allow update: if isValidId(userId) && isValidGhanaPhone(phone) && (isOwner(userId) || isAdmin())
+          && isValidVerifiedNumber(incoming(), userId, phone)
+          && incoming().userId == existing().userId
+          && incoming().normalizedNumber == existing().normalizedNumber;
+        allow delete: if isValidId(userId) && isValidGhanaPhone(phone) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Users collection (backward compatibility)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId)
+        && incoming().role == 'customer'
+        && (!('walletBalanceGhs' in incoming()) || incoming().walletBalanceGhs == 0);
+      allow update: if isValidId(userId) && (
+        isAdmin() ||
+        (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins roster & invitations
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admin_invitations/{inviteId} {
+      allow get: if isValidId(inviteId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(inviteId) && isAdmin();
+    }
+
+    // Products Catalogue
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Private Signed-In Orders Collection
+    match /orders/{orderId} {
+      allow get: if isValidOrderId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidOrderId(orderId) && isSignedIn() && isValidPrivateOrder(incoming(), orderId) && incoming().userId == request.auth.uid;
+      allow update: if isValidOrderId(orderId) && isSignedIn() && isValidPrivateOrder(incoming(), orderId) && (
+        isAdmin() ||
+        (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          isValidTrackingOrderUpdate(incoming(), existing())
+        )
+      );
+      allow delete: if isValidOrderId(orderId) && isAdmin();
+    }
+
+    // Cross-Device PII-Free Order Tracking
+    match /order_tracking/{orderId} {
+      allow get: if isValidOrderId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidOrderId(orderId) && isValidTrackingOrder(incoming(), orderId);
+      allow update: if isValidOrderId(orderId) && isValidTrackingOrder(incoming(), orderId) && (
+        isAdmin() || isValidTrackingOrderUpdate(incoming(), existing())
+      );
+      allow delete: if isValidOrderId(orderId) && isAdmin();
+    }
+
+    // Cross-Device Phone-Scoped Tracking Index
+    match /tracking_by_phone/{phone} {
+      allow read, write: if false;
+
+      match /orders/{orderId} {
+        allow get: if isValidGhanaPhone(phone) && isValidOrderId(orderId);
+        allow list: if isValidGhanaPhone(phone);
+        allow create: if isValidGhanaPhone(phone) && isValidOrderId(orderId) && isValidTrackingOrder(incoming(), orderId) && incoming().normalizedNumber == phone;
+        allow update: if isValidGhanaPhone(phone) && isValidOrderId(orderId) && isValidTrackingOrder(incoming(), orderId) && incoming().normalizedNumber == phone && (
+          isAdmin() || isValidTrackingOrderUpdate(incoming(), existing())
+        );
+        allow delete: if isValidGhanaPhone(phone) && isValidOrderId(orderId) && isAdmin();
+      }
+    }
+
+    // Verified Settlement Transactions (server-managed via Admin SDK)
+    match /transactions/{txnId} {
+      allow get: if isValidId(txnId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Price Alerts Collection (strictly owner scoped + admin monitoring)
+    match /price_alerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(alertId) && isSignedIn()
+        && incoming().userId == request.auth.uid
+        && incoming().targetPriceGhs is number
+        && incoming().targetPriceGhs > 0
+        && incoming().status in ['active', 'paused'];
+      allow update: if isValidId(alertId) && isSignedIn() && (
+        isAdmin() ||
+        (existing().userId == request.auth.uid && incoming().userId == existing().userId)
+      );
+      allow delete: if isValidId(alertId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Support Tickets Collection
+    match /support_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(ticketId) && isSignedIn()
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().subject is string
+        && incoming().subject.size() <= 160;
+      allow update: if isValidId(ticketId) && isSignedIn() && (
+        isAdmin() ||
+        (existing().userId == request.auth.uid && incoming().userId == existing().userId)
+      );
+      allow delete: if isValidId(ticketId) && isAdmin();
+
+      match /messages/{msgId} {
+        allow read: if isSignedIn() && (
+          get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.userId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isSignedIn() && (
+          (get(/databases/$(database)/documents/support_tickets/$(ticketId)).data.userId == request.auth.uid && incoming().senderRole == 'customer') ||
+          isAdmin()
+        );
+        allow update, delete: if isAdmin();
+      }
+
+      match /internal_notes/{noteId} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // User Notifications Collection
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(notificationId) && isAdmin();
+      allow update: if isValidId(notificationId) && isSignedIn() && (
+        isAdmin() ||
+        (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']) && incoming().read is bool)
+      );
+      allow delete: if isValidId(notificationId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+
+    // Customer Wallet Ledger (immutable from client; server/admin SDK controlled)
+    match /wallet_transactions/{txnId} {
+      allow get: if isValidId(txnId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    // Agent Sites (strictly owner or admin read/write; public white-label storefront served cleanly via backend)
+    match /agent_sites/{agentId} {
+      allow get: if isValidId(agentId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create, update, delete: if isValidId(agentId) && isAdmin();
+    }
+
+    // Mandatory Customer Registration under Agent Sites (server-managed via Admin SDK)
+    match /agent_customers/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    // Persistent Customer AI Conversations
+    match /ai_conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(conversationId) && isSignedIn() && isValidAiConversation(incoming(), conversationId);
+      allow update: if isValidId(conversationId) && isSignedIn() && (
+        isAdmin() ||
+        (existing().userId == request.auth.uid && isValidAiConversation(incoming(), conversationId))
+      );
+      allow delete: if isValidId(conversationId) && isAdmin();
+    }
+
+    // Persistent Admin AI Copilot Conversations
+    match /admin_ai_conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(conversationId) && isAdmin();
+    }
+
+    // Customer AI Admin Request Notifications
+    match /ai_admin_requests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Promo Codes (Admin only; evaluated server-side)
+    match /promo_codes/{promoId} {
+      allow get: if isValidId(promoId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(promoId) && isAdmin();
+    }
+
+    // Verification Logs (Admin read only)
+    match /verification_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Verified Numbers Registry (Server Admin SDK managed, zero public PII exposure)
+    match /verified_numbers/{phone} {
+      allow get: if isValidGhanaPhone(phone) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Immutable Admin Audit Logs
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // System Configuration
+    match /system_configuration/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(configId) && isAdmin();
+    }
+  }
+}

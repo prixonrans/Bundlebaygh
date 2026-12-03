@@ -1,0 +1,286 @@
+# BUNDLEBAY: ADVANCED ADMINISTRATION PANEL
+## Multi-Administrator Control Centre
+
+Build a complete, premium, secure administration panel for BundleBay.
+This is a core application feature, not a decorative dashboard.
+
+## 1. ADMIN ACCESS AND SECURITY
+
+Create a separate administrator environment at:
+/control-centre
+
+The route must not appear in public navigation, homepage links, customer dashboards or website menus.
+
+Access must be controlled through:
+- Firebase Authentication.
+- Firebase custom claims.
+- Server-side role verification.
+- Multi-factor authentication.
+- Secure session management.
+- Backend permission checks.
+- After all authentication, require an additional password re-entry for sensitive administrative access and actions.
+
+Never rely on a hidden URL or frontend password check as the security mechanism.
+Never allow public registration to grant administrator privileges.
+
+## 2. ADMINISTRATOR HIERARCHY
+
+Support multiple administrators with two primary roles.
+
+### SUPER ADMIN
+
+The initial owner of BundleBay.
+
+Permissions:
+- Full access to the administration panel.
+- Invite additional administrators.
+- Assign administrator roles.
+- Assign and revoke individual permissions.
+- Suspend and reactivate administrators.
+- View all customers.
+- View all orders.
+- View all transactions.
+- Manage product catalogues.
+- Manage pricing.
+- View operational analytics.
+- Review payment and fulfilment failures.
+- Manage refunds through authorized workflows.
+- View audit logs.
+- Configure integrations and operational settings.
+
+### ADMIN
+
+Permissions are individually assigned by the Super Admin.
+
+Possible permissions:
+- View orders.
+- Manage orders.
+- View customers.
+- Manage products.
+- View transactions.
+- Review failed transactions.
+- Manage customer support.
+- View analytics.
+- Manage notifications.
+
+An Admin must never be able to grant themselves additional permissions or promote themselves to Super Admin.
+
+## 3. ADMIN INVITATION SYSTEM
+
+Build an administrator invitation feature.
+
+Super Admin can:
+1. Enter an administrator's email address.
+2. Select their role.
+3. Assign permissions.
+4. Generate a secure, time-limited invitation.
+5. Send or copy the invitation link.
+6. Revoke pending invitations.
+
+Invitations must be single-use, expire automatically and be validated server-side.
+
+Only after the invited person authenticates and accepts the invitation should their administrator privileges be assigned.
+Do not trust role information supplied by the invitation URL.
+
+## 4. ADMIN DASHBOARD
+
+Create a premium administrative interface with a collapsible sidebar.
+
+Dashboard overview:
+- Total registered customers.
+- Total orders.
+- Completed orders.
+- Pending orders.
+- Failed orders.
+- Verified revenue.
+- Refund totals.
+- Active administrators.
+- Recent transactions.
+- Recent customer registrations.
+- Fulfilment performance.
+
+Use actual Firestore data and verified transaction records.
+Include date filters and appropriate analytics charts.
+Do not use fabricated statistics.
+
+## 5. ORDER MANAGEMENT
+
+Create a complete order management interface.
+
+Administrators with the appropriate permissions can:
+- Search orders by ID.
+- Search by customer.
+- Filter by network.
+- Filter by payment status.
+- Filter by fulfilment status.
+- View order details.
+- Inspect provider references.
+- View order timelines.
+- Review delayed orders.
+- Flag problematic orders.
+- Escalate orders for manual review.
+
+Never allow an administrator to manually mark an order as successfully delivered without verified fulfilment evidence.
+
+Any authorized manual correction must require a reason and create an audit entry.
+
+Provide a cancellation workflow for wrong orders. Require the administrator to re-enter a separate confirmation code or password before cancellation is submitted. Show the order ID and consequences clearly, prevent accidental double submission, verify permissions server-side, and record the action in the audit log. Do not imply cancellation or refund succeeded until the backend/provider confirms it.
+
+## 6. CUSTOMER MANAGEMENT
+
+Allow authorized administrators to:
+- Search customers.
+- View customer profiles.
+- Inspect order history.
+- Inspect transaction history.
+- Review support history.
+- View account creation dates.
+- Suspend accounts through a controlled process where authorized.
+
+Do not expose passwords, authentication tokens or unnecessary personal information.
+
+## 7. PAYMENT AND TRANSACTION MANAGEMENT
+
+Provide:
+- Transaction search.
+- Payment references.
+- Order references.
+- Payment verification results.
+- Payment timestamps.
+- Amount and currency.
+- Refund status.
+- Failed payment investigation.
+
+Use actual backend-verified Paystack records.
+Never allow administrators to edit verified payment amounts or fabricate payment confirmations.
+
+## 8. PRODUCT AND PRICING MANAGEMENT
+
+Authorized administrators can:
+- View available networks.
+- View available data bundles.
+- Manage product visibility.
+- Update authorized selling prices.
+- Enable or disable products.
+- Review catalogue synchronization.
+- Close or reopen all customer-facing bundle options for a network when it is out of stock, with a clear network availability status.
+
+Use actual product availability from the configured backend catalogue.
+Record pricing and availability changes in the audit log.
+Prevent unauthorized price modifications.
+
+## 9. ANALYTICS AND REPORTING
+
+Create charts for:
+- Daily sales.
+- Weekly sales.
+- Monthly sales.
+- Orders by network.
+- Successful versus failed orders.
+- Fulfilment success rate.
+- Refund trends.
+- Customer growth.
+
+All analytics must be calculated from actual records.
+Calculate revenue using verified payment records, with appropriate handling of refunds.
+Provide date-range filters and export functionality for authorized users.
+
+## 10. ADMINISTRATOR MANAGEMENT
+
+Create a dedicated administrator management page.
+
+Display:
+- Administrator name.
+- Email.
+- Role.
+- Assigned permissions.
+- Account status.
+- Invitation status.
+- Last login where available.
+- Date added.
+
+Allow the Super Admin to:
+- Invite administrators.
+- Edit permissions.
+- Suspend administrator access.
+- Revoke administrator access.
+- Review administrative activity.
+- Configure customer-facing network/service status messages, such as delivery speed notices.
+
+Never allow an Admin to modify the Super Admin's privileges.
+Protect against accidental removal of the last active Super Admin.
+
+## 11. AUDIT LOGGING
+
+Record sensitive administrative activities:
+- Administrator invitations.
+- Role changes.
+- Permission changes.
+- Account suspensions.
+- Product price changes.
+- Order interventions.
+- Refund actions.
+- Configuration changes.
+- Sensitive data access where appropriate.
+
+Each audit record should include:
+- Administrator UID.
+- Action.
+- Target record.
+- Timestamp.
+- Reason where applicable.
+- Relevant before-and-after values.
+
+Audit logs must be written server-side and must not be editable or deletable by ordinary administrators.
+
+## 12. SECURITY IMPLEMENTATION
+
+Use Firebase Authentication and Firebase Admin SDK.
+Use Firebase custom claims for role identification.
+Use a server-side permission middleware for every privileged operation.
+
+Implement:
+- Least-privilege access.
+- MFA enforcement.
+- Secure invitation tokens.
+- Rate limiting.
+- Session revocation.
+- Audit logging.
+- Server-side validation.
+- Firestore Security Rules.
+- Protection against privilege escalation.
+
+All privileged operations must be authorized independently by the backend.
+The Super Admin must be provisioned through a trusted administrative script, never through public registration.
+
+## 13. ADMIN DESIGN
+
+Give the control centre a premium professional appearance.
+
+Design:
+- Dark or light professional workspace.
+- Collapsible sidebar.
+- Responsive mobile layout.
+- Clear data tables.
+- Search and filtering.
+- Interactive analytics.
+- Status indicators.
+- Confirmation dialogs for dangerous actions.
+- Toast notifications.
+- Loading states.
+- Empty states.
+- Error handling.
+
+Use a visual identity consistent with BundleBay without making the admin panel feel like a customer shopping page.
+
+## 14. FINAL REQUIREMENT
+
+The administration panel must be fully functional and connected to the actual BundleBay backend.
+
+No decorative controls.
+No fake statistics.
+No mock administrator permissions.
+No frontend-only security.
+No fabricated transaction records.
+
+Implement and test the entire multi-administrator system before declaring it complete.

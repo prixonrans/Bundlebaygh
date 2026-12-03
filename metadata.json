@@ -1,0 +1,8 @@
+{
+  "name": "BundleBay ",
+  "description": "A platform for Ghanaians to access cheap data bundles across all networks ",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

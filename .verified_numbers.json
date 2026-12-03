@@ -1,0 +1,62 @@
+{
+  "0244123456": {
+    "normalizedNumber": "0244123456",
+    "network": "MTN",
+    "accepted": true,
+    "source": "live_gateway",
+    "verifiedAt": "2026-12-03T06:39:29.178Z",
+    "expiresAt": "2027-03-03T06:39:29.178Z",
+    "lastUsedAt": "2026-12-03T06:39:29.178Z",
+    "hitCount": 5
+  },
+  "0243656376": {
+    "normalizedNumber": "0243656376",
+    "network": "MTN",
+    "accepted": true,
+    "source": "live_gateway",
+    "verifiedAt": "2026-11-28T07:59:44.985Z",
+    "expiresAt": "2027-02-26T07:59:44.985Z",
+    "lastUsedAt": "2026-11-28T07:59:44.985Z",
+    "hitCount": 1
+  },
+  "0591234567": {
+    "normalizedNumber": "0591234567",
+    "network": "MTN",
+    "accepted": true,
+    "source": "live_gateway",
+    "verifiedAt": "2026-11-28T07:32:31.372Z",
+    "expiresAt": "2027-02-26T07:32:31.372Z",
+    "lastUsedAt": "2026-11-28T07:32:31.372Z",
+    "hitCount": 1
+  },
+  "0598812715": {
+    "normalizedNumber": "0598812715",
+    "network": "MTN",
+    "accepted": true,
+    "source": "live_gateway",
+    "verifiedAt": "2026-11-14T09:35:26.130Z",
+    "expiresAt": "2027-02-12T09:35:26.130Z",
+    "lastUsedAt": "2026-11-14T09:35:26.130Z",
+    "hitCount": 1
+  },
+  "0551234567": {
+    "normalizedNumber": "0551234567",
+    "network": "MTN",
+    "accepted": true,
+    "source": "order_verified",
+    "verifiedAt": "2026-11-28T08:07:07.662Z",
+    "expiresAt": "2027-02-26T08:07:07.662Z",
+    "lastUsedAt": "2026-11-28T08:07:07.735Z",
+    "hitCount": 1
+  },
+  "0240000000": {
+    "normalizedNumber": "0240000000",
+    "network": "MTN",
+    "accepted": true,
+    "source": "order_verified",
+    "verifiedAt": "2026-12-03T06:37:50.777Z",
+    "expiresAt": "2027-03-03T06:37:50.821Z",
+    "lastUsedAt": "2026-12-03T06:37:50.821Z",
+    "hitCount": 1
+  }
+}

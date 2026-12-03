@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: bundlebay
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: FIREBASE_PROJECT_ID
+        value: bundlebay
+      - key: DATAMART_DEVELOPER_BASE_URL
+        value: https://api.datamartgh.shop/api/developer
+      - key: DATAMART_PURCHASE_URL
+        value: https://api.datamartgh.shop/api/developer/purchase
+      - key: SUPER_ADMIN_EMAIL
+        value: coverup812@gmail.com
+      - key: PAYSTACK_PUBLIC_KEY
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: DATAMART_API_KEY
+        sync: false
+      - key: ADMIN_ACCESS_KEY
+        sync: false
+      - key: ORDER_CANCEL_CODE
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: APP_URL
+        sync: false

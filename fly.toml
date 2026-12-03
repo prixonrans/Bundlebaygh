@@ -1,0 +1,27 @@
+app = "bundlebay"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+  FIREBASE_PROJECT_ID = "bundlebay"
+  DATAMART_DEVELOPER_BASE_URL = "https://api.datamartgh.shop/api/developer"
+  DATAMART_PURCHASE_URL = "https://api.datamartgh.shop/api/developer/purchase"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health"
