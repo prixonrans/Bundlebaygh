@@ -551,7 +551,7 @@ let adminUsers: UserAccount[] = [
     uid: 'adm_ops_02',
     email: 'manager@bundlebay.com.gh',
     displayName: 'Operations Admin',
-    phone: '+233541112233',
+    phone: '+233551547208',
     role: 'admin',
     isEmailVerified: true,
     createdAt: new Date('2026-02-01').toISOString(),
@@ -619,7 +619,7 @@ const DEFAULT_FOUNDER_CONTENT = {
     'BundleBay is Ghana\'s straightforward mobile data marketplace for MTN, Telecel, and AT bundles — built around upfront pricing, Paystack MoMo verification, number-eligibility checks, and live cross-device order tracking with zero guesswork.',
   storyTitle: 'Built from Curiosity, Focus & Real-World Utility',
   storyBody1:
-    'Prince Opoku — known as Prixon — is a 15-year-old third-year high school student in Ghana and the founder behind BundleBay. Rather than waiting years to start creating, Prince chose to turn everyday friction in buying mobile data into a focused engineering project.',
+    'Prince Opoku — known as Prixon — is a student in Ghana and the founder behind BundleBay. Rather than waiting years to start creating, Prince chose to turn everyday friction in buying mobile data into a focused engineering project.',
   storyBody2:
     'A young genius with a builder\'s mindset. That mindset drives every part of BundleBay: clean structure, dependable payments, transparent delivery timelines, and customer tools that respect people\'s time.',
   mindsetTitle: 'Systems First, Execution Over Hype',
@@ -704,7 +704,7 @@ let systemConfig: SystemConfiguration = {
   mashupEnabled: false,
   mashupOpen: false,
   whatsappSupportNumber: '+233598812715',
-  backupSupportNumbers: ['+233240000000'],
+  backupSupportNumbers: ['+233508841129'],
   maintenanceMode: false,
   promosVisible: false,
   promoBannerHeadline: '',
