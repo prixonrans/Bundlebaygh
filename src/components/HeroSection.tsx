@@ -165,7 +165,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   ];
 
   return (
-    <section className="relative overflow-hidden pt-7 pb-12 sm:pt-9 sm:pb-14 border-b border-slate-200/80 dark:border-slate-800/80 bg-gradient-to-b from-sky-500/[0.08] via-cyan-500/[0.03] to-transparent dark:from-sky-950/40">
+    <section
+      className="relative overflow-hidden pt-7 pb-12 sm:pt-9 sm:pb-14 border-b bb-card-border"
+      style={{
+        background: 'linear-gradient(180deg, color-mix(in srgb, var(--bb-500) 9%, transparent) 0%, color-mix(in srgb, var(--bb-400) 3%, transparent) 55%, transparent 100%)'
+      }}
+    >
       {/* Ambient Floating Storefront Bubbles */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         {HERO_BUBBLES.map((b, idx) => (
@@ -187,10 +192,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         ))}
       </div>
 
-      {/* Animated Layered Coastal Wave Horizon */}
+      {/* Animated Layered Horizon Wave */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-14 sm:h-16 overflow-hidden">
         <svg
-          className="absolute bottom-0 left-0 w-[200%] h-full text-sky-400/[0.12] dark:text-cyan-400/[0.07] bb-wave-slow"
+          className="absolute bottom-0 left-0 w-[200%] h-full opacity-15 bb-wave-slow"
+          style={{ color: 'var(--bb-wave-crest-1)' }}
           viewBox="0 0 1440 80"
           preserveAspectRatio="none"
         >
@@ -200,7 +206,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           />
         </svg>
         <svg
-          className="absolute bottom-0 left-0 w-[200%] h-full text-[#F4FAFC]/80 dark:text-slate-950/75 bb-wave-fast"
+          className="absolute bottom-0 left-0 w-[200%] h-full opacity-80 bb-wave-fast"
+          style={{ color: 'var(--bb-page-bg)' }}
           viewBox="0 0 1440 80"
           preserveAspectRatio="none"
         >
@@ -221,7 +228,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             className="lg:col-span-7 flex flex-col justify-between space-y-6"
           >
             <div className="space-y-3">
-              <p className="font-mono text-[11px] sm:text-xs font-semibold tracking-wide text-sky-700 dark:text-cyan-400">
+              <p className="font-mono text-[11px] sm:text-xs font-semibold tracking-wide bb-theme-text">
                 {greeting.local}
                 {firstName ? `, ${firstName}` : ''} · {greeting.english} from BundleBayGH
               </p>
@@ -241,7 +248,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             {/* Smart Omni-Input (Bundle Search + Instant MoMo SIM Lookup + Order ID Jump) */}
             <div className="space-y-2.5">
               <div className="relative flex items-center group">
-                <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-4 text-slate-400 group-focus-within:text-sky-600 transition-colors pointer-events-none" />
+                <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-4 text-slate-400 group-focus-within:bb-theme-text transition-colors pointer-events-none" />
                 <input
                   id="hero-omni-search"
                   type="text"
@@ -249,7 +256,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder='Search "10GB MTN", paste Order ID "BB-...", or enter a 10-digit MoMo number...'
                   aria-label="Search bundles, verify a 10-digit Ghana mobile number, or enter a BundleBay order ID"
-                  className="w-full pl-11 sm:pl-12 pr-20 py-3.5 text-xs sm:text-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 shadow-xs focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all"
+                  className="w-full pl-11 sm:pl-12 pr-20 py-3.5 text-xs sm:text-sm rounded-2xl border bb-card-border bb-surface-card text-slate-900 dark:text-white placeholder:text-slate-400 shadow-xs focus:bb-theme-border focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all"
                 />
                 {searchQuery ? (
                   <button
@@ -260,7 +267,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     Clear
                   </button>
                 ) : (
-                  <kbd className="hidden sm:inline-block absolute right-3.5 font-mono text-[11px] px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-400 pointer-events-none">
+                  <kbd className="hidden sm:inline-block absolute right-3.5 font-mono text-[11px] px-2 py-0.5 rounded-md border bb-card-border bb-surface-tint text-slate-400 pointer-events-none">
                     /
                   </kbd>
                 )}
@@ -273,10 +280,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.16 }}
-                    className="px-4 py-2.5 rounded-xl border border-sky-200 dark:border-cyan-800/70 bg-sky-50/90 dark:bg-sky-950/40 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="px-4 py-2.5 rounded-xl border bb-nav-active flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <span className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
-                      <Package className="w-4 h-4 text-sky-700 dark:text-cyan-400 shrink-0" />
+                      <Package className="w-4 h-4 bb-theme-text shrink-0" />
                       <span>
                         Order ID: <strong className="font-mono">{trimmedQuery.toUpperCase()}</strong>
                       </span>
@@ -284,7 +291,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => onTrackOrder(trimmedQuery.toUpperCase())}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bb-btn-cta font-bold cursor-pointer"
                     >
                       <span>Track Order</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -360,7 +367,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 transition={{ duration: 0.14 }}
                 type="button"
                 onClick={onExploreClick}
-                className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-sky-700/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-xl bb-btn-cta text-xs sm:text-sm font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Wifi className="w-4 h-4" />
                 <span>Browse Bundles</span>
@@ -373,9 +380,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   transition={{ duration: 0.14 }}
                   type="button"
                   onClick={onOpenBulkPurchase}
-                  className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-400 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl border bb-card-border bb-surface-card hover:bb-card-border-hover text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Layers className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+                  <Layers className="w-4 h-4 bb-theme-text" />
                   <span>Bulk Order</span>
                 </motion.button>
               )}
@@ -384,7 +391,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <button
                   type="button"
                   onClick={onOpenVerifyNumber}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-cyan-400 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-slate-600 dark:text-slate-300 hover:bb-theme-text text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <UserCheck className="w-4 h-4" />
                   <span>Verify SIM</span>
@@ -395,7 +402,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAIAssistant}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-sky-700 dark:text-cyan-400 hover:bg-sky-50 dark:hover:bg-slate-900 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl bb-theme-text hover:bb-surface-tint text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <BundleBayLogo size="xs" />
                   <span>Ask Assistant</span>
@@ -404,22 +411,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
           </motion.div>
 
-          {/* Right 5 Cols: Signature Obsidian-Teal Wallet & Live Carrier Dispatch Panel */}
+          {/* Right 5 Cols: Signature Theme-Matched Wallet & Live Carrier Dispatch Panel */}
           <motion.div
             initial={{ opacity: 0, y: 14, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.32, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5 flex"
           >
-            <div className="relative w-full rounded-3xl bg-gradient-to-br from-[#062634] via-[#0B4F6C] to-[#0E7490] text-white p-6 sm:p-7 shadow-xl shadow-sky-950/20 border border-white/15 flex flex-col justify-between gap-6 overflow-hidden">
-              {/* Subtle Architectural Specular Sheen + Floating Ocean Bubbles */}
+            <div className="relative w-full rounded-3xl bb-hero-card border p-6 sm:p-7 shadow-xl flex flex-col justify-between gap-6 overflow-hidden">
+              {/* Subtle Architectural Specular Sheen + Floating Bubbles */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-cyan-300/15 blur-2xl"
+                className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-white/15 blur-2xl"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/12 to-transparent bb-card-sheen"
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent bb-card-sheen"
               />
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                 {WALLET_BUBBLES.map((wb, idx) => (
@@ -445,11 +452,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {onOpenWallet && (
                 <div className="relative z-10 space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-medium text-cyan-200">
-                      <Wallet className="w-4 h-4 text-cyan-300" />
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold bb-hero-subtext">
+                      <Wallet className="w-4 h-4 bb-hero-muted" />
                       <span>{isAuthenticated ? 'Wallet Balance' : 'Member Wallet'}</span>
                     </span>
-                    <span className="text-[11px] font-medium text-cyan-100/75">
+                    <span className="text-[11px] font-medium bb-hero-subtext opacity-90">
                       Zero checkout fee
                     </span>
                   </div>
@@ -459,7 +466,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">
                         {walletLoading ? 'Syncing...' : `GH₵ ${walletBalanceGhs.toFixed(2)}`}
                       </div>
-                      <p className="text-xs text-sky-100/75 truncate">
+                      <p className="text-xs bb-hero-subtext truncate">
                         {user?.email} · Instant top-ups (+4% Paystack fee)
                       </p>
                     </div>
@@ -468,7 +475,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <div className="font-display text-xl sm:text-2xl font-bold tracking-tight">
                         Top Up &amp; Pay in 1 Tap
                       </div>
-                      <p className="text-xs text-sky-100/80 leading-relaxed">
+                      <p className="text-xs bb-hero-subtext leading-relaxed">
                         Sign in to hold a persistent GH₵ wallet funded via Paystack MoMo or Card.
                       </p>
                     </div>
@@ -482,7 +489,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                           whileTap={{ scale: 0.97 }}
                           type="button"
                           onClick={onOpenWallet}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-white text-[#073B4C] hover:bg-cyan-50 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs flex-1 sm:flex-initial"
+                          className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bb-btn-hero text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs flex-1 sm:flex-initial"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Top Up Wallet</span>
@@ -491,7 +498,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                           <button
                             type="button"
                             onClick={() => onNavigate('profile')}
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bb-hero-chip border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <span>History</span>
                           </button>
@@ -503,7 +510,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                         whileTap={{ scale: 0.97 }}
                         type="button"
                         onClick={() => onOpenAuth?.()}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-white text-[#073B4C] hover:bg-cyan-50 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] rounded-xl bb-btn-hero text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
                       >
                         <Wallet className="w-3.5 h-3.5" />
                         <span>Sign In for Wallet</span>
@@ -514,8 +521,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               )}
 
               {/* Bottom Hairline Live Carrier Dispatch Strip */}
-              <div className="relative z-10 pt-4 border-t border-white/15 space-y-2.5">
-                <p className="text-[11px] font-medium text-cyan-100/75">
+              <div className="relative z-10 pt-4 border-t border-current/15 space-y-2.5">
+                <p className="text-[11px] font-medium bb-hero-subtext">
                   Live Carrier Dispatch — tap to open bundles
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -526,7 +533,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       whileTap={{ scale: 0.97 }}
                       type="button"
                       onClick={() => onSelectNetwork(item.network, true)}
-                      className="p-2.5 rounded-xl bg-white/10 hover:bg-white/18 border border-white/15 text-left transition-colors cursor-pointer space-y-1"
+                      className="p-2.5 rounded-xl bb-hero-chip border text-left transition-colors cursor-pointer space-y-1"
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span
@@ -536,12 +543,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                           {item.short}
                         </span>
                         {item.enabled ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-300 shrink-0" />
                         ) : (
-                          <PauseCircle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                          <PauseCircle className="w-3.5 h-3.5 text-rose-500 dark:text-rose-300 shrink-0" />
                         )}
                       </div>
-                      <p className="text-[11px] font-semibold text-white/95 tabular-nums truncate">
+                      <p className="text-[11px] font-semibold tabular-nums truncate">
                         {item.enabled ? item.eta : 'Paused'}
                       </p>
                     </motion.button>

@@ -130,7 +130,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
     setStoreName(site.storeName);
     setSlugInput(site.slug);
     setTagline(site.tagline || '');
-    setSupportPhone(site.supportPhone);
+    setSupportPhone(site.supportPhone || '');
     setSupportEmail(site.supportEmail || '');
     setMarkupPercent(String(site.markupPercent ?? 5));
     setMarkupFixedGhs(String(site.markupFixedGhs ?? 0));
@@ -196,13 +196,13 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
           <button
             type="button"
             onClick={onBackToStore}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-cyan-400 hover:underline mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold bb-theme-text hover:underline mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Marketplace</span>
           </button>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <Store className="w-6 h-6 text-sky-700 dark:text-cyan-400" />
+            <Store className="w-6 h-6 bb-theme-text" />
             <span>Agent Storefront Portal</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -212,8 +212,8 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
       </div>
 
       {!isAuthenticated ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
-          <Store className="w-10 h-10 text-sky-700 dark:text-cyan-400 mx-auto" />
+        <div className="rounded-2xl border bb-card-border bb-surface-card p-8 text-center space-y-4">
+          <Store className="w-10 h-10 bb-theme-text mx-auto" />
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">Sign in to Manage Your Agent Storefront</h2>
             <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
@@ -223,7 +223,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bb-btn-cta text-xs font-semibold cursor-pointer transition-all"
           >
             Sign In / Create Account
           </button>
@@ -231,10 +231,10 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Create or Edit Storefront Form */}
-          <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+          <div className="lg:col-span-5 rounded-2xl border bb-card-border bb-surface-card p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                {editingId ? <Edit2 className="w-4 h-4 text-sky-600" /> : <Plus className="w-4 h-4 text-sky-600" />}
+                {editingId ? <Edit2 className="w-4 h-4 bb-theme-text" /> : <Plus className="w-4 h-4 bb-theme-text" />}
                 <span>{editingId ? 'Edit Your Agent Storefront' : 'Launch New Agent Storefront'}</span>
               </h2>
               {editingId && (
@@ -372,7 +372,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
               </div>
 
               {sampleProducts.length > 0 && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="p-3 rounded-xl bb-surface-tint border bb-card-border space-y-1.5">
                   <div className="text-[11px] font-bold text-slate-500">Customer Price Preview</div>
                   {sampleProducts.map((p) => (
                     <div key={p.id} className="flex justify-between text-[11px]">
@@ -390,7 +390,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 rounded-xl bb-btn-cta disabled:opacity-50 font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>{editingId ? 'Save Storefront Changes' : 'Create Agent Storefront'}</span>
@@ -401,12 +401,12 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
           {/* Right: Existing Agent Sites & Metrics */}
           <div className="lg:col-span-7 space-y-4">
             {loading ? (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500">
+              <div className="rounded-2xl border bb-card-border bb-surface-card p-8 text-center text-xs text-slate-500">
                 Loading your storefronts...
               </div>
             ) : sites.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-2">
-                <Store className="w-8 h-8 text-slate-400 mx-auto" />
+              <div className="rounded-2xl border bb-card-border bb-surface-card p-8 text-center space-y-2">
+                <Store className="w-8 h-8 bb-theme-text mx-auto opacity-60" />
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">No Agent Storefronts Yet</p>
                 <p className="text-xs text-slate-500">
                   Fill out the form on the left to generate your dedicated customer storefront URL.
@@ -421,7 +421,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                 return (
                   <div
                     key={site.id}
-                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
+                    className="rounded-2xl border bb-card-border bb-surface-card p-5 space-y-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
@@ -461,7 +461,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
 
                         <a
                           href={`/agent/${site.slug}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bb-btn-cta text-xs font-semibold transition-all"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span>Visit</span>
@@ -470,7 +470,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleStartEdit(site)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border bb-card-border text-xs font-semibold hover:opacity-80 cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                           <span>Edit</span>
@@ -479,7 +479,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                     </div>
 
                     <div className="grid grid-cols-3 gap-3 text-xs">
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+                      <div className="p-3 rounded-xl bb-surface-tint border bb-card-border">
                         <span className="text-[11px] text-slate-500 flex items-center gap-1">
                           <Users className="w-3.5 h-3.5" /> Customers
                         </span>
@@ -488,7 +488,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+                      <div className="p-3 rounded-xl bb-surface-tint border bb-card-border">
                         <span className="text-[11px] text-slate-500 flex items-center gap-1">
                           <ShoppingBag className="w-3.5 h-3.5" /> Orders
                         </span>
@@ -497,7 +497,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
+                      <div className="p-3 rounded-xl bb-surface-tint border bb-card-border">
                         <span className="text-[11px] text-slate-500 flex items-center gap-1">
                           <TrendingUp className="w-3.5 h-3.5" /> Markup Earned
                         </span>
@@ -515,17 +515,17 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setExpandedCustomersSiteId(isExpanded ? null : site.id)}
-                        className="text-sky-700 dark:text-cyan-400 font-semibold hover:underline cursor-pointer"
+                        className="bb-theme-text font-semibold hover:underline cursor-pointer"
                       >
                         {isExpanded ? 'Hide Registered Customers' : `View Registered Customers (${custList.length})`}
                       </button>
                     </div>
 
                     {/* White-Label Store Gift Vouchers (Locked to this Agent Store) */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+                    <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border space-y-2.5 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                          <Gift className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-400" />
+                          <Gift className="w-3.5 h-3.5 bb-theme-text" />
                           <span>Store Gift Vouchers (White-Label GIFT- Codes)</span>
                         </span>
                         <span className="text-[11px] text-slate-500">
@@ -540,20 +540,20 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                           value={mintAmountBySite[site.id] ?? '10'}
                           onChange={(e) => setMintAmountBySite(prev => ({ ...prev, [site.id]: e.target.value }))}
                           placeholder="GH₵"
-                          className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
+                          className="w-24 px-2.5 py-1.5 rounded-lg border bb-card-border bb-surface-card font-mono"
                         />
                         <input
                           type="text"
                           value={mintRecipientBySite[site.id] ?? ''}
                           onChange={(e) => setMintRecipientBySite(prev => ({ ...prev, [site.id]: e.target.value }))}
                           placeholder="Customer label (optional)"
-                          className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border bb-card-border bb-surface-card"
                         />
                         <button
                           type="button"
                           disabled={mintingSiteId === site.id}
                           onClick={() => handleMintStoreVoucher(site)}
-                          className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-semibold cursor-pointer whitespace-nowrap"
+                          className="px-3 py-1.5 rounded-lg bb-btn-cta disabled:opacity-50 font-semibold cursor-pointer whitespace-nowrap transition-all"
                         >
                           {mintingSiteId === site.id ? 'Minting...' : 'Mint Store Voucher'}
                         </button>
@@ -561,7 +561,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                       {(site.vouchers || []).length > 0 && (
                         <div className="space-y-1 max-h-28 overflow-y-auto pt-1">
                           {(site.vouchers || []).slice(0, 8).map((v) => (
-                            <div key={v.id} className="flex items-center justify-between text-[11px] px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+                            <div key={v.id} className="flex items-center justify-between text-[11px] px-2 py-1 rounded bb-surface-card border bb-card-border">
                               <span className="font-mono font-bold text-slate-800 dark:text-slate-100">
                                 {v.code} · GH₵ {v.amountGhs.toFixed(2)}
                               </span>
@@ -574,7 +574,7 @@ export const AgentPortalView: React.FC<AgentPortalViewProps> = ({
                                     setCopiedVoucherCode(v.code);
                                     setTimeout(() => setCopiedVoucherCode(null), 2000);
                                   }}
-                                  className="text-sky-700 dark:text-cyan-400 font-semibold cursor-pointer"
+                                  className="bb-theme-text font-semibold cursor-pointer"
                                 >
                                   {copiedVoucherCode === v.code ? 'Copied' : 'Copy'}
                                 </button>

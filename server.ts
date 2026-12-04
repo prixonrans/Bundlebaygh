@@ -5,7 +5,11 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { FunctionDeclaration, GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { INITIAL_PRODUCTS } from './src/data/initialProducts';
+import {
+  INITIAL_PRODUCTS,
+  CANONICAL_SUPPORTED_BUNDLE_IDS,
+  CANONICAL_SUPPORTED_KEYS
+} from './src/data/initialProducts';
 import {
   DataBundle,
   MobileNetwork,
@@ -44,14 +48,18 @@ import {
 } from './src/types';
 import {
   verifyMtnNumbersBulk,
-  executeDataMartPurchase,
-  trackDataMartOrderStatus,
-  fetchMashupCatalogue,
-  normalizeGhanaPhoneNumber,
+  executeDataSikaPurchase,
+  trackDataSikaOrderStatus,
+  fetchDataSikaCatalog,
+  fetchDataSikaWallet,
+  isDataSikaConfigured,
+  normalizeGhanaNumberForGateway,
   sanitizeGatewayText,
   registerVerifiedNumberPersistHook,
   seedVerifiedNumbersStore
-} from './src/services/datamart';
+} from './src/services/datasika';
+
+const normalizeGhanaPhoneNumber = normalizeGhanaNumberForGateway;
 import {
   parseBulkOrderInput,
   ParsedBulkRow
@@ -116,11 +124,8 @@ if (process.env.BUNDLEBAY_ENV_B64) {
 }
 
 // Safe non-secret defaults so pushed/exported code boots cleanly on any host
-if (!process.env.DATAMART_DEVELOPER_BASE_URL) {
-  process.env.DATAMART_DEVELOPER_BASE_URL = 'https://api.datamartgh.shop/api/developer';
-}
-if (!process.env.DATAMART_PURCHASE_URL) {
-  process.env.DATAMART_PURCHASE_URL = 'https://api.datamartgh.shop/api/developer/purchase';
+if (!process.env.DATASIKA_BASE_URL) {
+  process.env.DATASIKA_BASE_URL = 'https://nrsfvhztpzwkadwciizp.supabase.co/functions/v1';
 }
 if (!process.env.SUPER_ADMIN_EMAIL) {
   process.env.SUPER_ADMIN_EMAIL = 'coverup812@gmail.com';
@@ -188,7 +193,8 @@ function cleanEnvSecret(val?: string | null): string {
 for (const envKey of [
   'PAYSTACK_PUBLIC_KEY',
   'PAYSTACK_SECRET_KEY',
-  'DATAMART_API_KEY',
+  'DATASIKA_API_KEY',
+  'DATASIKA_BASE_URL',
   'GEMINI_API_KEY',
   'ADMIN_ACCESS_KEY',
   'ADMIN_DEV_PASSWORD',
@@ -298,7 +304,7 @@ const SESSION_SECRET =
   crypto
     .createHmac('sha256', `bundlebay-session-key:${FIREBASE_PROJECT_ID}:${DEFAULT_MASTER_ACCESS_HASH}`)
     .update(
-      `${FIREBASE_API_KEY}:${process.env.PAYSTACK_SECRET_KEY || ''}:${process.env.ADMIN_DEV_PASSWORD || ''}:${process.env.ADMIN_DEV_PRIVATE_KEY || ''}:${process.env.ADMIN_ACCESS_KEY || ''}:${process.env.DATAMART_API_KEY || ''}`
+      `${FIREBASE_API_KEY}:${process.env.PAYSTACK_SECRET_KEY || ''}:${process.env.ADMIN_DEV_PASSWORD || ''}:${process.env.ADMIN_DEV_PRIVATE_KEY || ''}:${process.env.ADMIN_ACCESS_KEY || ''}:${process.env.DATASIKA_API_KEY || ''}`
     )
     .digest('hex');
 
@@ -586,13 +592,13 @@ let adminAuditLogs: AdminAuditLog[] = [
 function checkApiConfigured(_req?: Request) {
   const pKey = process.env.PAYSTACK_SECRET_KEY;
   const isPaystackLinked = Boolean(pKey && pKey !== 'MY_PAYSTACK_SECRET_KEY' && pKey !== 'sk_test_bundlebay_demo' && pKey.startsWith('sk_'));
-  const dmKey = process.env.DATAMART_API_KEY;
-  const isDatamartLinked = Boolean(dmKey && dmKey !== 'MY_DATAMART_KEY' && dmKey.length > 5);
+  const isDataSikaLinked = isDataSikaConfigured();
   const isTestMode = SERVER_TEST_MODE;
   return {
     isPaystackLinked,
-    isDatamartLinked,
-    isLiveEnabled: (isPaystackLinked && isDatamartLinked) || isTestMode
+    isDataSikaLinked,
+    isDatamartLinked: isDataSikaLinked,
+    isLiveEnabled: (isPaystackLinked && isDataSikaLinked) || isTestMode
   };
 }
 
@@ -695,36 +701,38 @@ let systemConfig: SystemConfiguration = {
   mtnEnabled: true,
   telecelEnabled: true,
   atEnabled: true,
-  mashupEnabled: true,
-  mashupOpen: true,
+  mashupEnabled: false,
+  mashupOpen: false,
   whatsappSupportNumber: '+233598812715',
   backupSupportNumbers: ['+233240000000'],
   maintenanceMode: false,
   promosVisible: false,
   promoBannerHeadline: '',
   paystackConfigured: checkApiConfigured().isPaystackLinked,
-  datamartConfigured: checkApiConfigured().isDatamartLinked,
+  datamartConfigured: checkApiConfigured().isDataSikaLinked,
+  datasikaConfigured: checkApiConfigured().isDataSikaLinked,
+  unavailableNetworks: [],
   geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
   founderContent: DEFAULT_FOUNDER_CONTENT,
   speedNotices: [
     {
       network: 'MTN',
-      headline: 'MTN High-Speed Priority — Flexi Dispatch',
-      subtext: 'Average top-up time within 1-4 hours across Ghana',
+      headline: 'MTN Flexi Direct Queue Active',
+      subtext: 'Automated dispatch across Ghana with live order status tracking',
       speedEta: '1-4 hours',
       enabled: true
     },
     {
       network: 'Telecel',
-      headline: 'Telecel on the fast lane — new orders within ~10 mins.',
-      subtext: 'Live carrier dispatch queue active',
+      headline: 'Telecel Fast Lane Non-Expiry Active',
+      subtext: '10GB to 50GB non-expiry packages dispatched live',
       speedEta: '~10 mins',
       enabled: true
     },
     {
       network: 'AT',
       headline: 'AT Big Time Direct Dispatch Active',
-      subtext: 'All Big Time non-expiry bundles delivered within 5 mins',
+      subtext: 'Non-expiry AT bundles delivered within ~5 mins',
       speedEta: '5 mins',
       enabled: true
     }
@@ -1169,6 +1177,8 @@ async function hydrateAllStateFromFirestore(): Promise<void> {
       systemConfig = {
         ...systemConfig,
         ...fsSysCfg,
+        mashupEnabled: false,
+        mashupOpen: false,
         founderContent: normalizeFounderContent((fsSysCfg as any).founderContent || systemConfig.founderContent),
         speedNotices: Array.isArray(fsSysCfg.speedNotices) && fsSysCfg.speedNotices.length > 0 ? fsSysCfg.speedNotices : systemConfig.speedNotices
       };
@@ -1181,19 +1191,27 @@ async function hydrateAllStateFromFirestore(): Promise<void> {
     if (fsProducts && fsProducts.length > 0) {
       loadedCollections++;
       const prodMap = new Map(fsProducts.map(p => [p.id, p]));
-      products = products.map(p => {
+      // Keep canonical DataSika 27 bundles while preserving BundleBay custom selling prices & stock flags
+      products = INITIAL_PRODUCTS.map(p => {
         const remote = prodMap.get(p.id);
-        if (!remote) return p;
+        if (!remote) return { ...p };
         return {
           ...p,
-          ...remote,
-          priceGhs: typeof remote.priceGhs === 'number' ? remote.priceGhs : p.priceGhs,
+          priceGhs: typeof remote.priceGhs === 'number' && remote.priceGhs > 0 ? remote.priceGhs : p.priceGhs,
           inStock: typeof remote.inStock === 'boolean' ? remote.inStock : p.inStock
         };
       });
-      // Append any custom created bundles stored in Firestore that aren't in INITIAL_PRODUCTS
+      // Append only admin custom products that match supported DataSika network/GB tiers and aren't legacy MashUp SKUs
       for (const remote of fsProducts) {
-        if (remote?.id && remote?.network && remote?.name && !products.some(p => p.id === remote.id)) {
+        if (
+          remote?.isCustom &&
+          remote?.id &&
+          remote?.network &&
+          remote?.name &&
+          remote?.bundleCategory !== 'mashup' &&
+          CANONICAL_SUPPORTED_KEYS.has(`${remote.network}:${remote.volumeGb}`) &&
+          !products.some(p => p.id === remote.id)
+        ) {
           products.push(remote as DataBundle);
         }
       }
@@ -1394,6 +1412,11 @@ function sanitizeOrderForCustomer(order: OrderRecord): OrderRecord {
   delete clean.flaggedForReview;
   delete clean.flaggedReason;
   delete clean.hiddenFromCustomer;
+  delete clean.heldForReview;
+  delete clean.supplierCostGhs;
+  delete clean.supplierRefunded;
+  delete clean.correlationId;
+  delete clean.providerTransactionRef;
   if (clean.verificationResult?.apiStatus === 'deferred_background') {
     clean.verificationResult = {
       ...clean.verificationResult,
@@ -1885,7 +1908,7 @@ function evaluatePromoCode(rawCode: string, basePriceGhs: number): {
 }
 
 function pushNotification(params: {
-  userId: string;
+  userId?: string;
   userEmail: string;
   type: AppNotification['type'];
   title: string;
@@ -1895,7 +1918,7 @@ function pushNotification(params: {
 }) {
   const notif: AppNotification = {
     id: `NTF-${Date.now()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
-    userId: params.userId,
+    userId: params.userId || params.userEmail,
     userEmail: params.userEmail,
     type: params.type,
     title: params.title,
@@ -2057,7 +2080,7 @@ if (!IS_SERVERLESS) {
     for (const [k, entry] of rateLimitBuckets.entries()) {
       if (now > entry.resetAt) rateLimitBuckets.delete(k);
     }
-  if (!checkApiConfigured().isDatamartLinked || SERVER_TEST_MODE) return;
+  if (!checkApiConfigured().isDataSikaLinked || SERVER_TEST_MODE) return;
   const activeOrders = orders.filter(
     o =>
       o.paymentStatus === 'verified' &&
@@ -2070,11 +2093,11 @@ if (!IS_SERVERLESS) {
   for (const ord of activeOrders.slice(0, 15)) {
     try {
       const prevStatus = ord.fulfillmentStatus;
-      const statusRes = await trackDataMartOrderStatus(ord.providerOrderReference!, false, {
+      const statusRes = await trackDataSikaOrderStatus(ord.providerOrderReference!, false, {
         alternateReferences: ord.providerAltReferences,
         phoneNumber: ord.normalizedNumber || ord.recipientPhone,
         network: ord.network,
-        capacityGb: ord.bundleSize,
+        capacityGb: Number(String(ord.bundleSize || '').replace(/[^\d.]/g, '')) || undefined,
         createdAt: ord.createdAt
       });
       if (!statusRes.success) continue;
@@ -2082,10 +2105,21 @@ if (!IS_SERVERLESS) {
         ord.providerOrderReference = statusRes.orderReference;
         dirty = true;
       }
+      if (statusRes.supplierReference) {
+        ord.providerTransactionRef = statusRes.supplierReference;
+        dirty = true;
+      }
+      if (typeof statusRes.amountCharged === 'number' && Number.isFinite(statusRes.amountCharged)) {
+        ord.supplierCostGhs = statusRes.amountCharged;
+        dirty = true;
+      }
+      ord.heldForReview = Boolean(statusRes.heldForReview);
       ord.providerFulfillmentStatus = statusRes.status;
+
       if (statusRes.status === 'DELIVERED') {
         ord.fulfillmentStatus = 'delivered';
         ord.lifecycleStatus = 'completed';
+        ord.heldForReview = false;
         ord.providerEta = 'Delivered';
         ord.notes = `Delivered to ${ord.recipientPhone} on ${ord.network} network`;
         ord.updatedAt = new Date().toISOString();
@@ -2102,10 +2136,20 @@ if (!IS_SERVERLESS) {
             referenceId: ord.id
           });
         }
+      } else if (statusRes.status === 'REFUNDED') {
+        ord.supplierRefunded = true;
+        ord.fulfillmentStatus = 'manual_review';
+        ord.lifecycleStatus = 'manual_review';
+        ord.flaggedForReview = true;
+        ord.flaggedReason = 'Supplier could not fulfill bundle and auto-refunded merchant balance. Admin action required.';
+        ord.notes = `Order ${ord.id} is undergoing operator review for ${ord.recipientPhone}.`;
+        ord.updatedAt = new Date().toISOString();
+        dirty = true;
+        await syncOrderToFirestoreRest(ord);
       } else if (statusRes.status === 'FAILED') {
         ord.fulfillmentStatus = 'failed';
         ord.lifecycleStatus = 'failed';
-        ord.notes = statusRes.error || 'Carrier rejected transaction';
+        ord.notes = sanitizeGatewayText(statusRes.error) || 'Carrier rejected transaction';
         ord.updatedAt = new Date().toISOString();
         dirty = true;
         await syncOrderToFirestoreRest(ord);
@@ -2120,27 +2164,35 @@ if (!IS_SERVERLESS) {
 
 // Strictly zero fabricated or seeded orders, transactions, or customers.
 
-// Restore custom prices & custom bundles from persistent file on server boot
+// Restore custom prices & custom bundles from persistent file on server boot (pruned to DataSika 27 SKUs)
 try {
   if (fs.existsSync(CUSTOM_PRICES_FILE)) {
     const raw = fs.readFileSync(CUSTOM_PRICES_FILE, 'utf-8');
     const overrides: Record<string, any> = JSON.parse(raw);
-    products = products.map(p => {
+    products = INITIAL_PRODUCTS.map(p => {
       if (overrides[p.id]) {
         return {
           ...p,
-          priceGhs: typeof overrides[p.id].priceGhs === 'number' ? overrides[p.id].priceGhs : p.priceGhs,
+          priceGhs: typeof overrides[p.id].priceGhs === 'number' && overrides[p.id].priceGhs > 0 ? overrides[p.id].priceGhs : p.priceGhs,
           inStock: typeof overrides[p.id].inStock === 'boolean' ? overrides[p.id].inStock : p.inStock
         };
       }
-      return p;
+      return { ...p };
     });
     for (const [id, entry] of Object.entries(overrides)) {
-      if (entry && entry.isCustom && entry.network && entry.name && !products.some(p => p.id === id)) {
+      if (
+        entry &&
+        entry.isCustom &&
+        entry.bundleCategory !== 'mashup' &&
+        entry.network &&
+        entry.name &&
+        CANONICAL_SUPPORTED_KEYS.has(`${entry.network}:${entry.volumeGb}`) &&
+        !products.some(p => p.id === id)
+      ) {
         products.push(entry as DataBundle);
       }
     }
-    console.log('[BundleBay] Restored custom product prices from persistent store.');
+    console.log('[BundleBay] Restored custom product prices for DataSika 27-SKU catalog.');
   }
 } catch (e) {
   console.warn('[BundleBay] Could not restore custom prices:', e);
@@ -2155,6 +2207,8 @@ try {
       systemConfig = {
         ...systemConfig,
         ...savedConfig,
+        mashupEnabled: false,
+        mashupOpen: false,
         founderContent: normalizeFounderContent(savedConfig.founderContent || systemConfig.founderContent)
       };
       console.log('[BundleBay] Restored system configuration from persistent store.');
@@ -2595,6 +2649,38 @@ function getActivePublicPromos(): PublicPromoSummary[] {
     }));
 }
 
+let latestCatalogSnapshot = {
+  unavailableNetworks: [] as string[],
+  available: true,
+  syncedAt: new Date().toISOString()
+};
+
+async function syncDataSikaCatalogToProducts(forceRefresh = false) {
+  const { snapshot, byKey } = await fetchDataSikaCatalog(forceRefresh, SERVER_TEST_MODE);
+  latestCatalogSnapshot = {
+    unavailableNetworks: snapshot.unavailableNetworks || [],
+    available: snapshot.available,
+    syncedAt: snapshot.syncedAt || new Date().toISOString()
+  };
+  systemConfig.unavailableNetworks = snapshot.unavailableNetworks || [];
+  for (const p of products) {
+    const match = byKey.get(`${p.network}:${p.volumeGb}`);
+    if (match) {
+      if (!match.productId.startsWith('fallback-')) {
+        p.datasikaProductId = match.productId;
+      }
+      if (match.wholesalePriceGhs > 0) {
+        p.wholesalePriceGhs = match.wholesalePriceGhs;
+      }
+    }
+  }
+  return snapshot;
+}
+
+if (!IS_SERVERLESS && !SERVER_TEST_MODE) {
+  void syncDataSikaCatalogToProducts(false).catch(() => {});
+}
+
 app.get('/api/config', (_req: Request, res: Response) => {
   const apiStatus = checkApiConfigured();
   const promosVisible = Boolean(systemConfig.promosVisible);
@@ -2602,11 +2688,15 @@ app.get('/api/config', (_req: Request, res: Response) => {
   const isGeminiConfigured = Boolean(geminiKey && geminiKey !== 'MY_GEMINI_API_KEY');
   res.json({
     ...systemConfig,
+    mashupEnabled: false,
+    mashupOpen: false,
     founderContent: normalizeFounderContent(systemConfig.founderContent),
     promosVisible,
     activePublicPromos: getActivePublicPromos(),
     paystackConfigured: apiStatus.isPaystackLinked,
-    datamartConfigured: apiStatus.isDatamartLinked,
+    datamartConfigured: apiStatus.isDataSikaLinked,
+    datasikaConfigured: apiStatus.isDataSikaLinked,
+    unavailableNetworks: latestCatalogSnapshot.unavailableNetworks,
     geminiConfigured: isGeminiConfigured,
     livePurchasingEnabled: apiStatus.isLiveEnabled,
     paystackPublicKey: process.env.PAYSTACK_PUBLIC_KEY || '',
@@ -2614,99 +2704,26 @@ app.get('/api/config', (_req: Request, res: Response) => {
   });
 });
 
-async function syncMashupCatalogueToProducts(overwritePrice = false) {
-  const cat = await fetchMashupCatalogue();
-  if (cat.packages.length > 0) {
-    systemConfig.mashupOpen = cat.open;
-    if (typeof cat.enabled === 'boolean') {
-      systemConfig.mashupEnabled = cat.enabled;
-    }
-    for (const pkg of cat.packages) {
-      const targetId = `mtn-mashup-${pkg.comboCost}`;
-      const existing = products.find(
-        p => p.id === targetId || (p.bundleCategory === 'mashup' && Number(p.comboCost) === pkg.comboCost)
-      );
-      const specSummaryParts = [
-        pkg.mb > 0 ? `${pkg.mb} MB data` : '',
-        pkg.onnetMins > 0 ? `${pkg.onnetMins} on-net mins` : '',
-        pkg.offnetMins > 0 ? `${pkg.offnetMins} off-net mins` : '',
-        pkg.sms > 0 ? `${pkg.sms} SMS` : ''
-      ].filter(Boolean);
-
-      if (existing) {
-        if (pkg.mb > 0 && (pkg.onnetMins > 0 || pkg.offnetMins > 0 || pkg.sms > 0)) {
-          existing.mb = pkg.mb;
-          existing.volumeGb = Number((pkg.mb / 1024).toFixed(2));
-          existing.onnetMins = pkg.onnetMins;
-          existing.offnetMins = pkg.offnetMins;
-          existing.smsCount = pkg.sms;
-          existing.validityDays = pkg.validityDays || 30;
-          existing.description = `MTN MashUp ₵${pkg.comboCost} combo: ${specSummaryParts.join(', ')} valid for ${pkg.validityDays || 30} days.`;
-        }
-        if (overwritePrice && Number.isFinite(pkg.price) && pkg.price > 0) {
-          existing.priceGhs = Number(pkg.price);
-        }
-      } else {
-        products.push({
-          id: targetId,
-          network: 'MTN',
-          bundleCategory: 'mashup',
-          comboCost: pkg.comboCost,
-          mb: pkg.mb || undefined,
-          onnetMins: pkg.onnetMins || undefined,
-          offnetMins: pkg.offnetMins || undefined,
-          smsCount: pkg.sms || undefined,
-          validityDays: pkg.validityDays || 30,
-          name: pkg.title || `MTN MashUp ₵${pkg.comboCost} Combo`,
-          volumeGb: pkg.mb > 0 && (pkg.onnetMins > 0 || pkg.sms > 0) ? Number((pkg.mb / 1024).toFixed(2)) : 0,
-          priceGhs: Number(pkg.price || pkg.comboCost),
-          validity: `${pkg.validityDays || 30} Days (Data + Voice + SMS)`,
-          description: specSummaryParts.length > 0
-            ? `MTN MashUp ₵${pkg.comboCost} combo: ${specSummaryParts.join(', ')} valid for ${pkg.validityDays || 30} days.`
-            : `MTN MashUp ₵${pkg.comboCost} combo bundle combining 30-day data, voice minutes, and SMS.`,
-          isPopular: pkg.comboCost === 10 || pkg.comboCost === 30 || pkg.comboCost === 40 || pkg.comboCost === 100,
-          inStock: true,
-          datamartPlanCode: `MTN_COMBO_${pkg.comboCost}`
-        });
-      }
-    }
+app.get('/api/products', async (_req: Request, res: Response) => {
+  if (!SERVER_TEST_MODE && isDataSikaConfigured()) {
+    void syncDataSikaCatalogToProducts(false).catch(() => {});
   }
-  return cat;
-}
-
-if (!IS_SERVERLESS) {
-  void syncMashupCatalogueToProducts(false).catch(() => {});
-}
-
-app.get('/api/products', (_req: Request, res: Response) => {
-  // Filter products based on network availability in systemConfig
+  const unavailableSet = new Set(latestCatalogSnapshot.unavailableNetworks || []);
   const available = products.map(p => {
     let networkOpen = true;
     if (p.network === 'MTN' && !systemConfig.mtnEnabled) networkOpen = false;
-    if (p.bundleCategory === 'mashup' && systemConfig.mashupEnabled === false) networkOpen = false;
     if (p.network === 'Telecel' && !systemConfig.telecelEnabled) networkOpen = false;
     if (p.network === 'AT' && !systemConfig.atEnabled) networkOpen = false;
+    if (unavailableSet.has(p.network)) networkOpen = false;
     return {
       ...p,
       inStock: p.inStock && networkOpen
     };
   });
-  res.json({ products: available, timestamp: new Date().toISOString() });
-});
-
-app.get('/api/mashup/packages', async (req: Request, res: Response) => {
-  const sync = req.query.sync === '1' || req.query.refresh === '1';
-  const cat = sync ? await syncMashupCatalogueToProducts(false) : await fetchMashupCatalogue();
-  const mashupBundles = getLiveAvailableProducts().filter(p => p.bundleCategory === 'mashup');
   res.json({
-    status: cat.success ? 'success' : 'fallback',
-    enabled: systemConfig.mashupEnabled !== false && cat.enabled,
-    open: systemConfig.mashupOpen !== false && cat.open,
-    pricingTier: cat.pricingTier || 'official',
-    packages: cat.packages,
-    mashupBundles,
-    errorCode: cat.errorCode,
-    error: cat.error ? sanitizeGatewayText(cat.error) : undefined
+    products: available,
+    unavailableNetworks: latestCatalogSnapshot.unavailableNetworks,
+    timestamp: new Date().toISOString()
   });
 });
 
@@ -2786,36 +2803,7 @@ app.post('/api/verify-number', async (req: Request, res: Response) => {
     (localCheck.detectedNetwork !== 'Unknown' ? localCheck.detectedNetwork : network) as MobileNetwork
   );
 
-  // MTN MashUp bundles require 10-digit MTN SIM format only (not MTN Up2U eligibility barring)
-  if (bundleCategory === 'mashup') {
-    const momoLookup = await Promise.race([
-      momoLookupPromise,
-      new Promise<null>(resolve => setTimeout(() => resolve(null), 1500))
-    ]);
-    recordVerification({
-      phone: localCheck.formattedNumber,
-      normalized: localCheck.formattedNumber,
-      network: 'MTN',
-      accepted: true,
-      apiStatus: 'local_carrier_prefix_valid',
-      userEmail
-    });
-    return res.json({
-      ...localCheck,
-      momoLookup,
-      verificationMs: Date.now() - verifyStartMs,
-      dataMartVerification: {
-        accepted: true,
-        normalized: localCheck.formattedNumber,
-        reason: null,
-        verifiedAt: new Date().toISOString(),
-        apiStatus: 'local_carrier_prefix_valid',
-        gatewayMessage: '10-digit MTN recipient format verified for MTN MashUp combo.'
-      }
-    });
-  }
-
-  // Section 2: For MTN (Up2U bundles), verify within 7s + auto-retry (13s max budget);
+  // Section 2: For MTN, verify within 7s + auto-retry (13s max budget);
   // after 13s in live mode, proceed without blocking customer and verify/auto-place in background (admin-only visibility)
   if (network === 'MTN' || localCheck.detectedNetwork === 'MTN' || checkEligibility) {
     const isTest = isTestRequest(req);
@@ -2949,10 +2937,7 @@ app.post('/api/verify-number', async (req: Request, res: Response) => {
         });
       }
     } else {
-      const apiKeyMissing =
-        !process.env.DATAMART_API_KEY ||
-        process.env.DATAMART_API_KEY === 'MY_DATAMART_KEY' ||
-        process.env.DATAMART_API_KEY.trim() === '';
+      const apiKeyMissing = !isDataSikaConfigured();
       const errorMsg =
         dmResult.error ||
         (apiKeyMissing
@@ -3846,9 +3831,6 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
   if (product.network === 'MTN' && !systemConfig.mtnEnabled) {
     return res.status(400).json({ error: 'MTN data services are temporarily unavailable due to network maintenance.' });
   }
-  if (product.bundleCategory === 'mashup' && systemConfig.mashupEnabled === false) {
-    return res.status(400).json({ error: 'MTN MashUp combo lane is temporarily unavailable.' });
-  }
   if (product.network === 'Telecel' && !systemConfig.telecelEnabled) {
     return res.status(400).json({ error: 'Telecel data services are temporarily unavailable.' });
   }
@@ -3903,10 +3885,10 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
     }
   }
 
-  // Section 2: For standard MTN Up2U bundles, verify recipient eligibility (MashUp uses direct phone validation)
-  // After 13s or busy gateway in live mode, proceed seamlessly and continue verification in background
+  // Section 2: For MTN bundles, verify recipient eligibility via DataSika (with stored 90-day registry check)
+  // After 13s or busy/rate-limited gateway in live mode, proceed seamlessly and continue verification in background
   let finalVerification = verificationResult;
-  if (product.network === 'MTN' && product.bundleCategory !== 'mashup') {
+  if (product.network === 'MTN') {
     const isTest = isTestRequest(req);
     if (!finalVerification) {
       const verifyRes = await verifyMtnNumbersBulk([normalizedNumber], isTest, { maxWaitMs: 12400 });
@@ -4215,17 +4197,18 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
 
 function apiStatusCheckForWalletOrder(req: Request): boolean {
   const apiStatus = checkApiConfigured(req);
-  return apiStatus.isDatamartLinked || isTestRequest(req);
+  return apiStatus.isDataSikaLinked || isTestRequest(req);
 }
 
 // Helper for bulk order parsing & live product stock mapping
 function getLiveAvailableProducts(): DataBundle[] {
+  const unavailableSet = new Set(latestCatalogSnapshot.unavailableNetworks || []);
   return products.map(p => {
     let networkOpen = true;
     if (p.network === 'MTN' && !systemConfig.mtnEnabled) networkOpen = false;
-    if (p.bundleCategory === 'mashup' && systemConfig.mashupEnabled === false) networkOpen = false;
     if (p.network === 'Telecel' && !systemConfig.telecelEnabled) networkOpen = false;
     if (p.network === 'AT' && !systemConfig.atEnabled) networkOpen = false;
+    if (unavailableSet.has(p.network)) networkOpen = false;
     return {
       ...p,
       inStock: p.inStock && networkOpen
@@ -4287,7 +4270,7 @@ app.post('/api/bulk-orders/verify', async (req: Request, res: Response) => {
 
     if (dmResult.status === 'success' && dmResult.results) {
       const resultMap = new Map(
-        dmResult.results.map(r => [normalizeGhanaPhoneNumber(r.normalized || r.number), r])
+        dmResult.results.map(r => [normalizeGhanaPhoneNumber(r.normalized || r.phone), r])
       );
 
       for (const row of rows) {
@@ -4365,7 +4348,7 @@ app.post('/api/bulk-orders/verify', async (req: Request, res: Response) => {
         }
       }
     } else {
-      const apiKeyMissing = !process.env.DATAMART_API_KEY || process.env.DATAMART_API_KEY === 'MY_DATAMART_KEY';
+      const apiKeyMissing = !isDataSikaConfigured();
       const msg = dmResult.error || 'Carrier verification gateway is unavailable. Please retry.';
       for (const row of rows) {
         if (!row.valid || row.network !== 'MTN') continue;
@@ -4524,9 +4507,9 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
     }
   }
 
-  // Server-authoritative batch MTN Up2U verification (MashUp bypasses Up2U barring check)
+  // Server-authoritative batch MTN Up2U eligibility verification
   const mtnNumbers = Array.from(
-    new Set(rows.filter(r => r.network === 'MTN' && r.bundle?.bundleCategory !== 'mashup').map(r => r.normalizedPhone))
+    new Set(rows.filter(r => r.network === 'MTN').map(r => r.normalizedPhone))
   );
   const verificationMap = new Map<string, any>();
 
@@ -4551,7 +4534,7 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
       }
     } else {
       for (const r of verifyRes.results) {
-        const key = normalizeGhanaPhoneNumber(r.normalized || r.number);
+        const key = normalizeGhanaPhoneNumber(r.normalized || r.phone);
         const isTransient = r.reason === 'check_unavailable' || Boolean(r.reason?.toLowerCase().includes('unavailable'));
         if (!r.accepted && isTransient && !isTest) {
           verificationMap.set(key, {
@@ -4879,15 +4862,15 @@ async function dispatchOrderToCarrier(order: OrderRecord, isTest: boolean): Prom
   try {
     const product = products.find(p => p.id === order.bundleId);
     const capacityGb = product ? product.volumeGb : (parseInt(order.bundleSize) || 1);
+    order.correlationId = order.id;
 
-    const purchaseRes = await executeDataMartPurchase({
+    const purchaseRes = await executeDataSikaPurchase({
       phoneNumber: order.normalizedNumber || order.recipientPhone,
       network: order.network,
       capacityGb,
-      bundleCategory: product?.bundleCategory,
-      comboCost: product?.comboCost,
       reference: order.id,
-      planCode: product?.datamartPlanCode,
+      planCode: product?.providerPlanCode || product?.datamartPlanCode,
+      datasikaProductId: product?.datasikaProductId,
       idempotencyKey: order.idempotencyKey
     }, isTest);
 
@@ -4897,18 +4880,25 @@ async function dispatchOrderToCarrier(order: OrderRecord, isTest: boolean): Prom
     if (Array.isArray(purchaseRes.alternateReferences) && purchaseRes.alternateReferences.length > 0) {
       order.providerAltReferences = purchaseRes.alternateReferences;
     }
-    order.providerFulfillmentStatus = purchaseRes.status;
+    if (typeof purchaseRes.amountCharged === 'number' && Number.isFinite(purchaseRes.amountCharged)) {
+      order.supplierCostGhs = purchaseRes.amountCharged;
+    } else if (typeof product?.wholesalePriceGhs === 'number') {
+      order.supplierCostGhs = product.wholesalePriceGhs;
+    }
+    order.heldForReview = Boolean(purchaseRes.heldForReview);
+    order.providerFulfillmentStatus = purchaseRes.heldForReview ? 'HOLD' : purchaseRes.status;
 
     if (purchaseRes.success) {
       if (!isTest) {
-        order.fulfillmentStatus = 'pending';
-        order.lifecycleStatus = 'payment_verified';
-        order.providerEta = product?.bundleCategory === 'mashup'
-          ? 'Instant-15 mins'
-          : order.network === 'MTN'
-          ? '1-4 hours'
-          : (order.network === 'Telecel' ? '~10 mins' : '5 mins');
-        order.notes = `Order placed (Ref: ${purchaseRes.orderReference || 'Confirmed'}). Once you receive your data, go to Track Order and click "Order Completed" before placing another order for ${order.recipientPhone}.`;
+        order.fulfillmentStatus = purchaseRes.heldForReview ? 'processing' : 'pending';
+        order.lifecycleStatus = purchaseRes.heldForReview ? 'processing' : 'payment_verified';
+        order.providerEta =
+          order.network === 'MTN'
+            ? '1-4 hours'
+            : (order.network === 'Telecel' ? '~10 mins' : '5 mins');
+        order.notes = purchaseRes.heldForReview
+          ? `Order placed and paid (Ref: ${purchaseRes.orderReference || 'Confirmed'}). Undergoing standard carrier dispatch validation.`
+          : `Order placed (Ref: ${purchaseRes.orderReference || 'Confirmed'}). Once you receive your data, go to Track Order and click "Order Completed" before placing another order for ${order.recipientPhone}.`;
       } else if (purchaseRes.status === 'DELIVERED') {
         order.fulfillmentStatus = 'delivered';
         order.lifecycleStatus = 'completed';
@@ -4917,16 +4907,20 @@ async function dispatchOrderToCarrier(order: OrderRecord, isTest: boolean): Prom
       } else if (purchaseRes.status === 'PROCESSING' || purchaseRes.status === 'REQUEST_IN_PROGRESS') {
         order.fulfillmentStatus = 'processing';
         order.lifecycleStatus = 'processing';
-        order.providerEta = product?.bundleCategory === 'mashup'
-          ? 'Instant-15 mins'
-          : order.network === 'MTN'
-          ? '1-4 hours'
-          : (order.network === 'Telecel' ? '~10 mins' : '5 mins');
+        order.providerEta =
+          order.network === 'MTN'
+            ? '1-4 hours'
+            : (order.network === 'Telecel' ? '~10 mins' : '5 mins');
         order.notes = `Accepted by carrier gateway (Ref: ${purchaseRes.orderReference || 'Pending'}). In dispatch queue.`;
       }
     } else {
+      order.supplierRefunded = Boolean(purchaseRes.supplierRefunded);
       order.fulfillmentStatus = 'manual_review';
       order.lifecycleStatus = 'manual_review';
+      if (purchaseRes.supplierRefunded) {
+        order.flaggedForReview = true;
+        order.flaggedReason = 'Upstream dispatch failed and auto-refunded merchant API wallet. Admin handling required.';
+      }
       order.notes = sanitizeGatewayText(purchaseRes.error) || 'Provider submission failed; queued for manual operator review.';
     }
   } catch (err: any) {
@@ -5237,12 +5231,10 @@ async function fulfillVerifiedOrder(order: OrderRecord, paymentMethod: string, i
       return order;
     }
 
-    // Live MTN Up2U order whose verification exceeded 13s: keep customer unblocked and continue verification/auto-placement in background (admin-only visibility)
-    const product = products.find(p => p.id === order.bundleId);
+    // Live MTN order whose verification exceeded 13s: keep customer unblocked and continue verification/auto-placement in background (admin-only visibility)
     const shouldDeferToBackground =
       !isTest &&
       order.network === 'MTN' &&
-      product?.bundleCategory !== 'mashup' &&
       order.verificationResult?.apiStatus === 'deferred_background' &&
       (!order.deferredVerification || order.deferredVerification.status === 'pending');
 
@@ -5452,44 +5444,66 @@ app.post('/api/paystack/webhook', async (req: Request, res: Response) => {
   res.sendStatus(200);
 });
 
-// DataMartGH webhook listener for instant push delivery updates
-app.post('/api/datamart/webhook', async (req: Request, res: Response) => {
+// DataSika v2 webhook listener for instant push delivery & refund updates (keeps legacy alias path safely)
+app.post(['/api/datasika/webhook', '/api/datamart/webhook'], async (req: Request, res: Response) => {
   const payload = req.body || {};
   const inner =
     (payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data) && payload.data) ||
     payload;
   const providerRef = String(
-    inner?.orderReference ||
+    inner?.order_id ||
+      inner?.orderId ||
+      inner?.orderReference ||
       inner?.reference ||
       inner?.order_reference ||
       inner?.transactionId ||
+      payload.order_id ||
+      payload.orderId ||
       payload.orderReference ||
       payload.reference ||
       ''
   ).trim();
   const rawState = String(
-    inner?.deliveryStatus ||
+    inner?.status ||
+      inner?.deliveryStatus ||
       inner?.delivery_status ||
       inner?.orderStatus ||
       inner?.order_status ||
       inner?.fulfillmentStatus ||
-      inner?.status ||
       payload.status ||
       ''
   )
     .trim()
     .toUpperCase();
 
+  const supplierRef = String(inner?.supplier_reference || payload.supplier_reference || '').trim() || undefined;
+  const heldForReview = Boolean(inner?.held_for_review ?? payload.held_for_review);
+  const amountCharged =
+    typeof (inner?.amount_charged ?? payload.amount_charged) === 'number'
+      ? Number(inner?.amount_charged ?? payload.amount_charged)
+      : undefined;
+  const webhookRefunded = Boolean(inner?.refunded ?? payload.refunded);
+
   if (providerRef && rawState) {
     const matched = orders.filter(
-      o => o.providerOrderReference === providerRef || o.paymentReference === providerRef || o.id === providerRef
+      o =>
+        o.providerOrderReference === providerRef ||
+        o.paymentReference === providerRef ||
+        o.id === providerRef ||
+        (Array.isArray(o.providerAltReferences) && o.providerAltReferences.includes(providerRef))
     );
     for (const ord of matched) {
-      ord.providerFulfillmentStatus = rawState;
+      ord.providerFulfillmentStatus = heldForReview ? 'HOLD' : rawState;
+      ord.heldForReview = heldForReview;
+      if (supplierRef) ord.providerTransactionRef = supplierRef;
+      if (typeof amountCharged === 'number' && Number.isFinite(amountCharged) && amountCharged > 0) {
+        ord.supplierCostGhs = Number(amountCharged.toFixed(2));
+      }
       if (['DELIVERED', 'COMPLETED', 'COMPLETE', 'SUCCESSFUL', 'FULFILLED', 'SENT', 'DONE'].includes(rawState)) {
         const wasDelivered = ord.fulfillmentStatus === 'delivered';
         ord.fulfillmentStatus = 'delivered';
         ord.lifecycleStatus = 'completed';
+        ord.heldForReview = false;
         ord.providerEta = 'Delivered';
         ord.notes = `Delivered to ${ord.recipientPhone} on ${ord.network} network`;
         ord.updatedAt = new Date().toISOString();
@@ -5506,9 +5520,23 @@ app.post('/api/datamart/webhook', async (req: Request, res: Response) => {
             referenceId: ord.id
           });
         }
+      } else if (rawState === 'REFUNDED' || webhookRefunded) {
+        ord.fulfillmentStatus = 'failed';
+        ord.lifecycleStatus = 'failed';
+        ord.heldForReview = false;
+        ord.supplierRefunded = true;
+        ord.notes = 'Carrier fulfillment reversed — awaiting admin resolution';
+        ord.updatedAt = new Date().toISOString();
+        saveOrders();
+        await syncOrderToFirestoreRest(ord);
       } else if (['FAILED', 'FAIL', 'REJECTED', 'CANCELLED', 'CANCELED', 'ERROR', 'REVERSED'].includes(rawState)) {
         ord.fulfillmentStatus = 'failed';
         ord.lifecycleStatus = 'failed';
+        ord.heldForReview = false;
+        ord.updatedAt = new Date().toISOString();
+        saveOrders();
+        await syncOrderToFirestoreRest(ord);
+      } else if (heldForReview) {
         ord.updatedAt = new Date().toISOString();
         saveOrders();
         await syncOrderToFirestoreRest(ord);
@@ -5564,9 +5592,13 @@ async function findUncompletedOrderForPhone(normalizedPhone: string): Promise<Or
   return blocking || null;
 }
 
-async function syncOrderWithProvider(order: OrderRecord, isTest: boolean): Promise<{ order: OrderRecord; providerTracked: boolean; providerStatus?: string; raw?: any }> {
-  // Live storefront orders use customer "Order Completed" confirmation instead of auto processing/delivered polling
-  if (!isTest) {
+async function syncOrderWithProvider(
+  order: OrderRecord,
+  isTest: boolean,
+  forceLiveSync = false
+): Promise<{ order: OrderRecord; providerTracked: boolean; providerStatus?: string; raw?: any }> {
+  // Public storefront polling avoids unnecessary upstream API hits unless in test mode or explicitly synced by Admin
+  if (!isTest && !forceLiveSync) {
     return { order, providerTracked: false, providerStatus: order.providerFulfillmentStatus };
   }
 
@@ -5580,16 +5612,16 @@ async function syncOrderWithProvider(order: OrderRecord, isTest: boolean): Promi
   }
 
   // Poll provider for active processing, pending, or manual_review orders with a providerOrderReference
-  if (!['processing', 'pending', 'manual_review'].includes(order.fulfillmentStatus)) {
+  if (!forceLiveSync && !['processing', 'pending', 'manual_review'].includes(order.fulfillmentStatus)) {
     return { order, providerTracked: false, providerStatus: order.providerFulfillmentStatus };
   }
 
   try {
-    const statusRes = await trackDataMartOrderStatus(order.providerOrderReference, isTest, {
+    const statusRes = await trackDataSikaOrderStatus(order.providerOrderReference, isTest, {
       alternateReferences: order.providerAltReferences,
       phoneNumber: order.normalizedNumber || order.recipientPhone,
       network: order.network,
-      capacityGb: order.bundleSize,
+      capacityGb: Number(String(order.bundleSize || '').replace(/[^\d.]/g, '')) || undefined,
       createdAt: order.createdAt
     });
     if (!statusRes.success) {
@@ -5598,16 +5630,27 @@ async function syncOrderWithProvider(order: OrderRecord, isTest: boolean): Promi
 
     const prevStatus = order.fulfillmentStatus;
     const prevProvider = order.providerFulfillmentStatus;
-    let changed = prevProvider !== statusRes.status;
+    const nextProviderStatus = statusRes.heldForReview ? 'HOLD' : statusRes.status;
+    let changed = prevProvider !== nextProviderStatus || Boolean(order.heldForReview) !== Boolean(statusRes.heldForReview);
     if (statusRes.orderReference && statusRes.orderReference !== order.providerOrderReference) {
       order.providerOrderReference = statusRes.orderReference;
       changed = true;
     }
-    order.providerFulfillmentStatus = statusRes.status;
+    order.providerFulfillmentStatus = nextProviderStatus;
+    order.heldForReview = Boolean(statusRes.heldForReview);
+    if (statusRes.supplierReference) {
+      order.providerTransactionRef = statusRes.supplierReference;
+      changed = true;
+    }
+    if (typeof statusRes.amountCharged === 'number' && statusRes.amountCharged > 0) {
+      order.supplierCostGhs = statusRes.amountCharged;
+      changed = true;
+    }
 
     if (statusRes.status === 'DELIVERED') {
       order.fulfillmentStatus = 'delivered';
       order.lifecycleStatus = 'completed';
+      order.heldForReview = false;
       order.providerEta = 'Delivered';
       order.notes = `Delivered to ${order.recipientPhone} on ${order.network} network`;
       order.updatedAt = new Date().toISOString();
@@ -5625,10 +5668,19 @@ async function syncOrderWithProvider(order: OrderRecord, isTest: boolean): Promi
           });
         }
       }
+    } else if (statusRes.status === 'REFUNDED' || statusRes.supplierRefunded) {
+      order.fulfillmentStatus = 'failed';
+      order.lifecycleStatus = 'failed';
+      order.heldForReview = false;
+      order.supplierRefunded = true;
+      order.notes = 'Carrier fulfillment reversed — awaiting admin resolution';
+      order.updatedAt = new Date().toISOString();
+      changed = true;
     } else if (statusRes.status === 'FAILED') {
       order.fulfillmentStatus = 'failed';
       order.lifecycleStatus = 'failed';
-      order.notes = statusRes.error || 'Carrier rejected transaction';
+      order.heldForReview = false;
+      order.notes = sanitizeGatewayText(statusRes.error) || 'Carrier rejected transaction';
       order.updatedAt = new Date().toISOString();
       changed = true;
     }
@@ -5642,7 +5694,7 @@ async function syncOrderWithProvider(order: OrderRecord, isTest: boolean): Promi
     return {
       order,
       providerTracked: true,
-      providerStatus: statusRes.status,
+      providerStatus: nextProviderStatus,
       raw: statusRes.rawResponse
     };
   } catch (e) {
@@ -5846,7 +5898,7 @@ app.post('/api/orders/:id/track', async (req: Request, res: Response) => {
   }
 
   order.providerOrderReference = targetRef;
-  const syncRes = await syncOrderWithProvider(order, isTest);
+  const syncRes = await syncOrderWithProvider(order, isTest, canOverrideRef);
 
   res.json({
     order: syncRes.order,
@@ -5928,29 +5980,41 @@ app.post('/api/orders/:id/retry-fulfillment', async (req: Request, res: Response
   const product = products.find(p => p.id === order.bundleId);
   const capacityGb = product ? product.volumeGb : (parseInt(order.bundleSize) || 1);
 
-  const purchaseRes = await executeDataMartPurchase({
+  const purchaseRes = await executeDataSikaPurchase({
     phoneNumber: order.normalizedNumber || order.recipientPhone,
     network: order.network,
     capacityGb,
-    bundleCategory: product?.bundleCategory,
-    comboCost: product?.comboCost,
+    productId: product?.datasikaProductId,
     reference: order.id,
-    planCode: product?.datamartPlanCode,
-    idempotencyKey: order.idempotencyKey // Reuses SAME key as mandated by Section 5
+    planCode: product?.providerPlanCode || product?.datamartPlanCode,
+    idempotencyKey: order.idempotencyKey, // Reuses SAME key
+    correlationId: order.correlationId || order.id
   }, isTest);
 
   if (purchaseRes.orderReference) {
     order.providerOrderReference = purchaseRes.orderReference;
   }
+  if (purchaseRes.supplierReference) {
+    order.providerTransactionRef = purchaseRes.supplierReference;
+  }
+  if (purchaseRes.correlationId) {
+    order.correlationId = purchaseRes.correlationId;
+  }
+  if (typeof purchaseRes.amountCharged === 'number' && purchaseRes.amountCharged > 0) {
+    order.supplierCostGhs = purchaseRes.amountCharged;
+  }
   if (Array.isArray(purchaseRes.alternateReferences) && purchaseRes.alternateReferences.length > 0) {
     order.providerAltReferences = purchaseRes.alternateReferences;
   }
-  order.providerFulfillmentStatus = purchaseRes.status;
+  order.heldForReview = Boolean(purchaseRes.heldForReview);
+  order.supplierRefunded = Boolean(purchaseRes.supplierRefunded);
+  order.providerFulfillmentStatus = purchaseRes.heldForReview ? 'HOLD' : purchaseRes.status;
 
   if (purchaseRes.success) {
     if (purchaseRes.status === 'DELIVERED') {
       order.fulfillmentStatus = 'delivered';
       order.lifecycleStatus = 'completed';
+      order.heldForReview = false;
       order.providerEta = 'Delivered';
     } else {
       order.fulfillmentStatus = 'processing';
@@ -8033,7 +8097,7 @@ app.get('/api/admin/transactions', verifyAdmin, (_req: Request, res: Response) =
   res.json({ transactions, totalCount: transactions.length });
 });
 
-// Get analytics overview (Admin only) - distinguishes Verified Payment Revenue vs Delivered Orders
+// Get analytics overview (Admin only) - distinguishes Verified Payment Revenue, Delivered Orders & Supplier Cost/Profit
 app.get('/api/admin/analytics', verifyAdmin, (_req: Request, res: Response) => {
   const verifiedPaymentRevenueGhs = transactions
     .filter(t => t.status === 'success' && t.verified)
@@ -8042,6 +8106,28 @@ app.get('/api/admin/analytics', verifyAdmin, (_req: Request, res: Response) => {
   const deliveredRevenueGhs = orders
     .filter(o => o.lifecycleStatus === 'completed' && o.fulfillmentStatus === 'delivered')
     .reduce((acc, o) => acc + o.priceGhs, 0);
+
+  const productWholesaleLookup = new Map<string, number>();
+  for (const p of products) {
+    if (typeof p.wholesalePriceGhs === 'number' && p.wholesalePriceGhs > 0) {
+      productWholesaleLookup.set(p.id, p.wholesalePriceGhs);
+    }
+  }
+
+  let totalSupplierCostGhs = 0;
+  let heldForReviewOrders = 0;
+  let supplierRefundedOrders = 0;
+  for (const ord of orders) {
+    if (ord.heldForReview || ord.providerFulfillmentStatus === 'HOLD') heldForReviewOrders++;
+    if (ord.supplierRefunded || ord.providerFulfillmentStatus === 'REFUNDED') supplierRefundedOrders++;
+    if (ord.lifecycleStatus === 'refunded' || ord.paymentStatus !== 'verified' || ord.supplierRefunded) continue;
+    const cost =
+      typeof ord.supplierCostGhs === 'number' && ord.supplierCostGhs > 0
+        ? ord.supplierCostGhs
+        : productWholesaleLookup.get(ord.bundleId) || 0;
+    totalSupplierCostGhs += cost;
+  }
+  const estimatedNetProfitGhs = Number(Math.max(0, verifiedPaymentRevenueGhs - totalSupplierCostGhs).toFixed(2));
 
   const completedOrders = orders.filter(o => o.lifecycleStatus === 'completed').length;
   const pendingOrders = orders.filter(o => ['awaiting_payment', 'payment_verified', 'fulfillment_pending'].includes(o.lifecycleStatus)).length;
@@ -8059,6 +8145,10 @@ app.get('/api/admin/analytics', verifyAdmin, (_req: Request, res: Response) => {
     totalRevenueGhs: Number(verifiedPaymentRevenueGhs.toFixed(2)),
     verifiedPaymentRevenueGhs: Number(verifiedPaymentRevenueGhs.toFixed(2)),
     deliveredRevenueGhs: Number(deliveredRevenueGhs.toFixed(2)),
+    totalSupplierCostGhs: Number(totalSupplierCostGhs.toFixed(2)),
+    estimatedNetProfitGhs,
+    heldForReviewOrders,
+    supplierRefundedOrders,
     verifiedTransactionsCount: transactions.filter(t => t.status === 'success' && t.verified).length,
     totalOrders: orders.length,
     completedOrders,
@@ -8723,7 +8813,8 @@ app.post('/api/admin/ai-chat', verifyAdmin, async (req: Request, res: Response) 
         firestoreDatabaseId: fsHealth.databaseId,
         firestoreLastError: fsHealth.lastError || null,
         paystackConfigured: apiStatus.isPaystackLinked,
-        datamartConfigured: apiStatus.isDatamartLinked,
+        datasikaConfigured: apiStatus.isDataSikaLinked,
+        datamartConfigured: apiStatus.isDataSikaLinked,
         geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
         maintenanceMode: systemConfig.maintenanceMode,
         dataDirPath: DATA_DIR
@@ -9136,7 +9227,8 @@ app.post('/api/admin/ai-chat', verifyAdmin, async (req: Request, res: Response) 
         validity: String(args?.validity || 'Non-Expiry'),
         description: String(args?.description || `${network} ${vol}GB instant data bundle`),
         inStock: isNetworkActive(network),
-        datamartPlanCode: String(args?.datamartPlanCode || `${network.toLowerCase()}_${vol}gb`)
+        providerPlanCode: String(args?.providerPlanCode || args?.datamartPlanCode || `${network.toLowerCase()}_${vol}gb`),
+        datamartPlanCode: String(args?.providerPlanCode || args?.datamartPlanCode || `${network.toLowerCase()}_${vol}gb`)
       };
       products.push(bundle);
       if (!isTestRequest(req)) saveProductsState();
@@ -9868,6 +9960,55 @@ app.post('/api/admin/products/update', verifyAdmin, (req: Request, res: Response
   res.json({ success: true, product, priceMonitorTriggered: monitorOutcome.triggered });
 });
 
+// Live upstream DataSika wallet balance + catalog availability (Admin only)
+app.get('/api/admin/provider-wallet', verifyAdmin, async (req: Request, res: Response) => {
+  const isTest = isTestRequest(req);
+  const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+  try {
+    const [wallet, catalogRes] = await Promise.all([
+      fetchDataSikaWallet(isTest),
+      fetchDataSikaCatalog(forceRefresh, isTest)
+    ]);
+    return res.json({
+      configured: checkApiConfigured().isDataSikaLinked,
+      wallet,
+      catalog: catalogRes.snapshot
+    });
+  } catch (err: any) {
+    return res.status(502).json({
+      configured: checkApiConfigured().isDataSikaLinked,
+      error: err?.message || 'Unable to read provider wallet or catalog.'
+    });
+  }
+});
+
+// Sync live DataSika catalog product UUIDs & wholesale costs into BundleBay catalogue (Admin only)
+app.post('/api/admin/products/sync-catalog', verifyAdmin, async (req: Request, res: Response) => {
+  const verifiedAdmin = (req as any).verifiedAdmin as UserAccount;
+  if (verifiedAdmin.role !== 'super_admin' && !verifiedAdmin.permissions?.canManageProducts) {
+    return res.status(403).json({ error: 'Permission denied: CanManageProducts privilege required.' });
+  }
+  const isTest = isTestRequest(req);
+  try {
+    const snapshot = await syncDataSikaCatalogToProducts(true);
+    if (!isTest) {
+      saveProductsState();
+    }
+    logAdminAction(verifiedAdmin.email, verifiedAdmin.role, 'PROVIDER_CATALOG_SYNCED', {
+      itemsCount: snapshot.bundlesCount,
+      unavailableNetworks: snapshot.unavailableNetworks,
+      available: snapshot.available
+    });
+    return res.json({
+      success: true,
+      snapshot,
+      productsCount: products.length
+    });
+  } catch (err: any) {
+    return res.status(502).json({ error: err?.message || 'Catalog synchronization failed.' });
+  }
+});
+
 // Toggle whole network availability in case of stock outage (Admin only)
 // Turns off all options of that network so they show Out of Stock on the main web
 app.post('/api/admin/network/toggle', verifyAdmin, (req: Request, res: Response) => {
@@ -10323,8 +10464,9 @@ app.post('/api/admin/vouchers/:id/revoke', verifyAdmin, async (req: Request, res
 });
 
 // Pre-launch Hosting Readiness & Health Diagnostics (Admin only — never exposes secret values)
-app.get('/api/admin/system-health', verifyAdmin, (req: Request, res: Response) => {
+app.get('/api/admin/system-health', verifyAdmin, async (req: Request, res: Response) => {
   const apiStatus = checkApiConfigured();
+  const isTest = isTestRequest(req);
   const pubKey = String(process.env.PAYSTACK_PUBLIC_KEY || '');
   const secKey = String(process.env.PAYSTACK_SECRET_KEY || '');
 
@@ -10368,13 +10510,33 @@ app.get('/api/admin/system-health', verifyAdmin, (req: Request, res: Response) =
   if (paystackMode === 'test' && process.env.NODE_ENV === 'production') {
     warnings.push('Paystack is currently running in TEST mode while NODE_ENV is production.');
   }
-  if (!apiStatus.isDatamartLinked) warnings.push('DATAMART_API_KEY is not linked — carrier dispatch and MTN eligibility checks are inactive.');
+  if (!apiStatus.isDataSikaLinked) warnings.push('DATASIKA_API_KEY is not linked — carrier dispatch and MTN eligibility checks are inactive.');
   if (!hasAccessKey) warnings.push('ADMIN_ACCESS_KEY is not configured.');
   if (!hasSessionSecret) warnings.push('SESSION_SECRET is using a derived fallback.');
   if (!process.env.DATA_DIR && process.env.NODE_ENV === 'production') {
     warnings.push('DATA_DIR is not set; JSON data files are stored inside app directory and may reset on container redeploys unless a persistent volume is mounted.');
   }
   if (!dataDirWritable) warnings.push(`DATA_DIR (${DATA_DIR}) is not writable.`);
+
+  let providerWallet: any = undefined;
+  let providerCatalog: any = undefined;
+  if (apiStatus.isDataSikaLinked || isTest) {
+    try {
+      const [w, cat] = await Promise.all([
+        fetchDataSikaWallet(isTest),
+        fetchDataSikaCatalog(false, isTest)
+      ]);
+      providerWallet = w;
+      providerCatalog = {
+        available: cat.snapshot.available,
+        unavailableNetworks: cat.snapshot.unavailableNetworks,
+        itemsCount: cat.items.length,
+        syncedAt: cat.snapshot.syncedAt
+      };
+    } catch {
+      // Non-fatal in health endpoint
+    }
+  }
 
   const fsHealth = getFirestoreHealth();
 
@@ -10394,7 +10556,8 @@ app.get('/api/admin/system-health', verifyAdmin, (req: Request, res: Response) =
     isPersistentCustomDataDir: Boolean(process.env.DATA_DIR),
     paystackMode,
     paystackKeyMatch,
-    datamartConfigured: apiStatus.isDatamartLinked,
+    datasikaConfigured: apiStatus.isDataSikaLinked,
+    datamartConfigured: apiStatus.isDataSikaLinked,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
     sessionSecretConfigured: hasSessionSecret,
     adminAccessKeyConfigured: hasAccessKey,
@@ -10410,7 +10573,9 @@ app.get('/api/admin/system-health', verifyAdmin, (req: Request, res: Response) =
     firestoreDatabaseId: fsHealth.databaseId,
     firestoreLastError: fsHealth.lastError,
     agentSitesCount: agentSites.length,
-    agentCustomersCount: agentCustomers.length
+    agentCustomersCount: agentCustomers.length,
+    providerWallet,
+    providerCatalog
   };
 
   res.json(report);
@@ -10947,7 +11112,7 @@ app.get('/api/agent-sites/public/:slug', (req: Request, res: Response) => {
       mtnEnabled: systemConfig.mtnEnabled,
       telecelEnabled: systemConfig.telecelEnabled,
       atEnabled: systemConfig.atEnabled,
-      mashupEnabled: systemConfig.mashupEnabled !== false
+      mashupEnabled: false
     },
     maintenanceMode: Boolean(systemConfig.maintenanceMode),
     maintenanceMessage: sanitizeGatewayText(systemConfig.maintenanceMessage || '').replace(/BundleBay(GH)?/gi, agent.storeName),
@@ -11017,7 +11182,7 @@ app.post('/api/agent-sites/public/:slug/register-customer', async (req: Request,
   let isNewRegistration = false;
   if (!reg) {
     isNewRegistration = true;
-    reg = {
+    const newReg: AgentCustomerRecord = {
       id: regId,
       agentId: agent.id,
       agentSlug: agent.slug,
@@ -11028,10 +11193,12 @@ app.post('/api/agent-sites/public/:slug/register-customer', async (req: Request,
       phone: phoneCheck.formattedNumber,
       status: 'active',
       registeredAt: nowIso,
+      orderCount: 0,
       ordersCount: 0,
       totalSpentGhs: 0
     };
-    agentCustomers.unshift(reg);
+    reg = newReg;
+    agentCustomers.unshift(newReg);
     agent.registeredCustomersCount = agentCustomers.filter(ac => ac.agentId === agent.id).length;
     agent.updatedAt = nowIso;
   } else {
@@ -11687,7 +11854,7 @@ app.post('/api/admin/invite/accept', (req: Request, res: Response) => {
     adminUser.permissions = invitation.permissions;
     adminUser.status = 'active';
   } else {
-    adminUser = {
+    const createdAdmin: UserAccount = {
       uid: `adm_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       email: invitation.email,
       displayName: name || invitation.email.split('@')[0],
@@ -11700,7 +11867,8 @@ app.post('/api/admin/invite/accept', (req: Request, res: Response) => {
       lastLoginAt: new Date().toISOString(),
       permissions: invitation.permissions
     };
-    adminUsers.push(adminUser);
+    adminUser = createdAdmin;
+    adminUsers.push(createdAdmin);
   }
 
   saveAdminTeam();
@@ -11971,23 +12139,24 @@ app.post('/api/admin/dev-auth', (req: Request, res: Response) => {
       };
       adminUsers.unshift(devAdmin);
     }
-    devAdmin.lastLoginAt = new Date().toISOString();
+    const confirmedDevAdmin = devAdmin!;
+    confirmedDevAdmin.lastLoginAt = new Date().toISOString();
     saveAdminTeam();
 
-    const signedToken = createAdminSessionToken(devAdmin);
+    const signedToken = createAdminSessionToken(confirmedDevAdmin);
 
     logAdminAction(
-      devAdmin.email,
+      confirmedDevAdmin.email,
       'super_admin',
       'DEV_ADMIN_LOGIN',
       { ip: req.ip },
-      devAdmin.email,
+      confirmedDevAdmin.email,
       'Authenticated via secret /admin/Dev gateway with 2-step verification'
     );
 
     return res.json({
       success: true,
-      adminUser: devAdmin,
+      adminUser: confirmedDevAdmin,
       token: signedToken,
       adminToken: signedToken
     });
@@ -12029,7 +12198,7 @@ app.post('/api/admin/access-link/verify', (req: Request, res: Response) => {
   // Find or provision the Super Admin account
   let superAdmin = adminUsers.find(a => a.role === 'super_admin' && a.status === 'active');
   if (!superAdmin) {
-    superAdmin = {
+    const createdSuperAdmin: UserAccount = {
       uid: 'adm_super_01',
       email: 'admin@bundlebay.com.gh',
       displayName: 'Super Admin',
@@ -12053,10 +12222,12 @@ app.post('/api/admin/access-link/verify', (req: Request, res: Response) => {
         canViewAnalytics: true,
         canManageNotifications: true,
         canManageSettings: true,
-        canManageAdmins: true
+        canManageAdmins: true,
+        canManageTeam: true
       }
     };
-    adminUsers.unshift(superAdmin);
+    superAdmin = createdSuperAdmin;
+    adminUsers.unshift(createdSuperAdmin);
   } else {
     superAdmin.lastLoginAt = new Date().toISOString();
   }
@@ -12655,7 +12826,8 @@ app.get('/api/admin/verifications', verifyAdmin, (_req: Request, res: Response) 
   res.json({
     logs: verificationLogs,
     totalCount: verificationLogs.length,
-    datamartConfigured: checkApiConfigured().isDatamartLinked
+    datasikaConfigured: checkApiConfigured().isDataSikaLinked,
+    datamartConfigured: checkApiConfigured().isDataSikaLinked
   });
 });
 

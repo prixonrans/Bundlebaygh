@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "id": "NTF-1796376082871-8YJY",
+    "userId": "webhook-buyer@bundlebay.com.gh",
+    "userEmail": "webhook-buyer@bundlebay.com.gh",
+    "type": "order_update",
+    "title": "Order Delivered (BB-R5A7-NBZ9-B7P)",
+    "message": "Telecel 10GB Non-Expiry has been delivered to 0201234567.",
+    "read": false,
+    "createdAt": "2026-12-04T09:21:22.871Z",
+    "linkView": "tracking",
+    "referenceId": "BB-R5A7-NBZ9-B7P"
+  }
+]

@@ -46,8 +46,8 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F4FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 shadow-xl p-8 text-center space-y-5">
+        <div className="min-h-screen bb-page-canvas bb-theme-canvas text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
+          <div className="w-full max-w-md rounded-3xl bb-surface-card border bb-card-border shadow-xl p-8 text-center space-y-5">
             <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-7 h-7" />
             </div>
@@ -65,7 +65,7 @@ export class ErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="flex-1 py-3 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="flex-1 py-3 px-4 rounded-xl bb-btn-cta text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Home className="w-4 h-4" />
                 <span>Return Home</span>

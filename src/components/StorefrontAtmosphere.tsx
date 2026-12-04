@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 const GLOBAL_BOTTOM_BUBBLES = [
   { left: '4%', size: 12, duration: '11.5s', delay: '0s', drift: '14px' },
@@ -17,6 +17,8 @@ const GLOBAL_BOTTOM_BUBBLES = [
 ];
 
 export const StorefrontAtmosphere: React.FC = () => {
+  const uid = useId().replace(/:/g, '');
+  const washGradId = `bb-wash-${uid}`;
   const [waveKey, setWaveKey] = useState<number>(0);
   const [isWaveWashing, setIsWaveWashing] = useState(false);
   const lastTriggeredSlotRef = useRef<string | null>(null);
@@ -36,7 +38,6 @@ export const StorefrontAtmosphere: React.FC = () => {
       const now = new Date();
       const mins = now.getMinutes();
       const secs = now.getSeconds();
-      // Trigger whenever clock minute is a multiple of 5 (e.g. 9:05, 01:35, 12:00)
       if (mins % 5 === 0 && secs <= 4) {
         const slot = `${now.getHours()}:${mins}`;
         if (lastTriggeredSlotRef.current !== slot) {
@@ -46,11 +47,9 @@ export const StorefrontAtmosphere: React.FC = () => {
       }
     };
 
-    // Check immediately on mount in case user opens on a :x0/:x5 mark
     checkFiveMinuteClock();
 
     const clockInterval = setInterval(checkFiveMinuteClock, 1000);
-    // Backup 5-minute interval guarantee
     const fiveMinBackup = setInterval(() => {
       const now = new Date();
       const slot = `interval-${now.getHours()}:${now.getMinutes()}`;
@@ -69,7 +68,7 @@ export const StorefrontAtmosphere: React.FC = () => {
 
   return (
     <>
-      {/* Continuous Ocean Bubbles Floating From the Very Bottom of the Webpage */}
+      {/* Continuous Theme-Tinted Bubbles Floating From the Very Bottom of the Webpage */}
       <div
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-10 overflow-hidden no-print"
@@ -92,7 +91,7 @@ export const StorefrontAtmosphere: React.FC = () => {
         ))}
       </div>
 
-      {/* Scheduled Every-5-Minutes Realistic Ocean Wave Swash (Gushes all the way up, then draws all the way down) */}
+      {/* Scheduled Every-5-Minutes Realistic Theme-Tinted Wave Swash */}
       {isWaveWashing && (
         <div
           key={waveKey}
@@ -102,7 +101,8 @@ export const StorefrontAtmosphere: React.FC = () => {
           <div className="bb-sea-wash-body absolute inset-x-0 -bottom-[14vh] h-[130vh]">
             {/* Back secondary swell crest */}
             <svg
-              className="absolute top-0 left-0 w-[180%] h-28 sm:h-36 text-sky-400/20 dark:text-sky-500/20 bb-sea-crest-reverse"
+              className="absolute top-0 left-0 w-[180%] h-28 sm:h-36 opacity-25 bb-sea-crest-reverse"
+              style={{ color: 'var(--bb-wave-crest-1)' }}
               viewBox="0 0 1440 120"
               preserveAspectRatio="none"
             >
@@ -112,20 +112,20 @@ export const StorefrontAtmosphere: React.FC = () => {
               />
             </svg>
 
-            {/* Leading primary ocean crest with subtle seafoam highlight stroke */}
+            {/* Leading primary wave crest with theme gradient */}
             <svg
               className="absolute top-2 left-0 w-[180%] h-28 sm:h-36 bb-sea-crest-flow"
               viewBox="0 0 1440 120"
               preserveAspectRatio="none"
             >
               <defs>
-                <linearGradient id="bbOceanWashCrest" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="rgba(165, 243, 252, 0.34)" />
-                  <stop offset="100%" stopColor="rgba(14, 165, 233, 0.24)" />
+                <linearGradient id={washGradId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--bb-wave-crest-1)" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="var(--bb-wave-crest-2)" stopOpacity="0.24" />
                 </linearGradient>
               </defs>
               <path
-                fill="url(#bbOceanWashCrest)"
+                fill={`url(#${washGradId})`}
                 d="M0,58 C200,104 400,14 600,62 C800,106 1000,16 1200,60 C1320,84 1380,44 1440,58 L1440,120 L0,120 Z"
               />
               <path
@@ -136,13 +136,9 @@ export const StorefrontAtmosphere: React.FC = () => {
               />
             </svg>
 
-            {/* Seamless ocean water body extending all the way down beneath the crest */}
+            {/* Seamless wave body extending all the way down beneath the crest */}
             <div
-              className="absolute inset-x-0 top-[118px] sm:top-[150px] bottom-0"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(14, 165, 233, 0.24) 0%, rgba(2, 132, 199, 0.22) 48%, rgba(7, 89, 133, 0.28) 100%)'
-              }}
+              className="absolute inset-x-0 top-[118px] sm:top-[150px] bottom-0 opacity-30 bb-wave-wash"
             />
           </div>
         </div>

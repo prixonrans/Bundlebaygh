@@ -305,16 +305,16 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 330, damping: 28, mass: 0.85 }}
-            className="relative z-20 w-full max-w-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl rounded-3xl shadow-[0_24px_68px_-14px_rgba(2,132,199,0.28)] dark:shadow-[0_24px_68px_-14px_rgba(0,0,0,0.8)] border border-sky-200/80 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col"
+            className="relative z-20 w-full max-w-2xl bb-surface-card backdrop-blur-xl rounded-3xl shadow-2xl border bb-card-border overflow-hidden max-h-[92vh] flex flex-col"
           >
             {/* Header */}
-            <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-[#F4FAFC]/80 dark:bg-slate-950/50 shrink-0">
+            <div className="px-5 py-4 sm:px-6 sm:py-5 border-b bb-card-border flex items-center justify-between bb-drawer-head shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#0B4F6C] dark:bg-cyan-500 text-white dark:text-slate-950 flex items-center justify-center shadow-xs shrink-0">
+                <div className="w-10 h-10 rounded-xl bb-btn-cta flex items-center justify-center shadow-xs shrink-0">
                   <Users className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-semibold tracking-wide text-sky-700 dark:text-cyan-400">
+                  <span className="text-[11px] font-semibold tracking-wide bb-theme-text">
                     Address Book &amp; Recipient Groups
                   </span>
                   <h3
@@ -366,7 +366,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Search name, phone, carrier..."
-                    className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-sky-200/80 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                   />
                 </div>
 
@@ -401,7 +401,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => (showForm ? setShowForm(false) : openAddForm())}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white shadow-xs cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bb-btn-cta shadow-xs cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{showForm ? 'Cancel' : 'Add Contact'}</span>
@@ -416,8 +416,8 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                   onClick={() => setActiveGroup('ALL')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     activeGroup === 'ALL'
-                      ? 'bg-[#0B4F6C] text-white dark:bg-cyan-500 dark:text-slate-950'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'bb-btn-cta'
+                      : 'bb-surface-tint text-slate-600 dark:text-slate-300 hover:opacity-90'
                   }`}
                 >
                   All ({contacts.length})
@@ -432,8 +432,8 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                       onClick={() => setActiveGroup(grp)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#0B4F6C] text-white dark:bg-cyan-500 dark:text-slate-950'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          ? 'bb-btn-cta'
+                          : 'bb-surface-tint text-slate-600 dark:text-slate-300 hover:opacity-90'
                       }`}
                     >
                       {grp} ({count})
@@ -450,7 +450,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     onSubmit={handleSaveContact}
-                    className="p-4 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/70 border border-sky-200 dark:border-slate-700 space-y-3"
+                    className="p-4 rounded-2xl bb-surface-tint border bb-card-border space-y-3"
                   >
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -567,7 +567,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                     <div className="flex justify-end gap-2">
                       <button
                         type="submit"
-                        className="px-4 py-2 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 text-white cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold rounded-xl bb-btn-cta cursor-pointer"
                       >
                         {editingId ? 'Update Contact' : 'Save Contact'}
                       </button>
@@ -578,14 +578,14 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
 
               {/* Multi-Select & Bulk Action Strip */}
               {filteredContacts.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bb-surface-tint border bb-card-border text-xs">
                   <button
                     type="button"
                     onClick={toggleSelectAllVisible}
-                    className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300 hover:text-sky-700 dark:hover:text-cyan-400 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300 hover:text-[var(--bb-600)] dark:hover:text-[var(--bb-400)] cursor-pointer"
                   >
                     {allVisibleSelected ? (
-                      <CheckSquare className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
+                      <CheckSquare className="w-4 h-4 bb-theme-text" />
                     ) : (
                       <Square className="w-4 h-4 text-slate-400" />
                     )}
@@ -607,7 +607,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                       <button
                         type="button"
                         onClick={handleSendBulk}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bb-btn-cta text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                       >
                         <Layers className="w-3.5 h-3.5" />
                         <span>Send {selectedContacts.length} to Bulk Order</span>
@@ -619,8 +619,8 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
 
               {/* Contacts List */}
               {filteredContacts.length === 0 ? (
-                <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-sky-200 dark:border-slate-700 bg-[#F4FAFC]/60 dark:bg-slate-800/30 space-y-2.5">
-                  <Users className="w-8 h-8 mx-auto text-sky-600/60 dark:text-cyan-400/60" />
+                <div className="py-10 px-4 text-center rounded-2xl border border-dashed bb-card-border bb-surface-tint space-y-2.5">
+                  <Users className="w-8 h-8 mx-auto bb-theme-text opacity-70" />
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">
                     {contacts.length === 0 ? 'No saved contacts yet' : 'No contacts match this filter'}
                   </p>
@@ -631,7 +631,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                     <button
                       type="button"
                       onClick={openAddForm}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 text-white cursor-pointer mt-1"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bb-btn-cta cursor-pointer mt-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add First Contact</span>
@@ -639,7 +639,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-sky-200/80 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-hidden">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border bb-card-border bb-surface-card overflow-hidden">
                   {filteredContacts.map((contact) => {
                     const isChecked = selectedIds.includes(contact.id);
                     const matchedBundle = pickBestBundleForContact(contact);
@@ -647,7 +647,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                       <div
                         key={contact.id}
                         className={`p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                          isChecked ? 'bg-sky-50/70 dark:bg-sky-950/30' : 'hover:bg-slate-50/70 dark:hover:bg-slate-900/60'
+                          isChecked ? 'bb-surface-tint' : 'hover:bb-surface-tint'
                         }`}
                       >
                         <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -655,10 +655,10 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                             type="button"
                             onClick={() => toggleSelect(contact.id)}
                             aria-label={`Select ${contact.name}`}
-                            className="mt-0.5 sm:mt-0 text-slate-400 hover:text-sky-600 cursor-pointer shrink-0"
+                            className="mt-0.5 sm:mt-0 text-slate-400 hover:text-[var(--bb-600)] cursor-pointer shrink-0"
                           >
                             {isChecked ? (
-                              <CheckSquare className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
+                              <CheckSquare className="w-4 h-4 bb-theme-text" />
                             ) : (
                               <Square className="w-4 h-4" />
                             )}
@@ -673,7 +673,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                                 · {contact.group}
                               </span>
                               {contact.defaultGb && (
-                                <span className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400 tabular-nums">
+                                <span className="text-[11px] font-semibold bb-theme-text tabular-nums">
                                   · {contact.defaultGb} GB
                                 </span>
                               )}
@@ -697,7 +697,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                                 onClose();
                               }}
                               title={`Buy ${matchedBundle.name} for ${contact.name}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-[#0B4F6C] hover:bg-[#073B4C] text-white cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bb-btn-cta cursor-pointer whitespace-nowrap"
                             >
                               <Zap className="w-3 h-3" />
                               <span>Quick Buy</span>
@@ -708,7 +708,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                             type="button"
                             onClick={() => handleCopyRequestLink(contact)}
                             title="Copy Ask-Someone-To-Pay link"
-                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-cyan-300 hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border bb-card-border bb-theme-text hover:bb-surface-tint cursor-pointer whitespace-nowrap"
                           >
                             {copiedId === contact.id ? (
                               <>
@@ -728,7 +728,7 @@ export const ContactGroupsModal: React.FC<ContactGroupsModalProps> = ({
                             onClick={() => openEditForm(contact)}
                             title="Edit contact"
                             aria-label={`Edit ${contact.name}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-sky-700 dark:hover:text-cyan-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[var(--bb-600)] dark:hover:text-[var(--bb-400)] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>

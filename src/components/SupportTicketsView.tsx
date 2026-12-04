@@ -174,7 +174,7 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
   const statusBadgeClass = (status: TicketStatus) => {
     switch (status) {
       case 'Open':
-        return 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-cyan-300';
+        return 'bb-theme-soft-badge border';
       case 'In Progress':
         return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300';
       case 'Awaiting Customer':
@@ -203,12 +203,12 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
   const activeTicket = tickets.find(t => t.id === selectedTicketId) || null;
 
   return (
-    <div className="min-h-screen bg-[#F4FAFC] dark:bg-slate-950 py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bb-page-canvas py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sky-200/80 dark:border-slate-800 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b bb-card-border pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400 mb-2">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bb-theme-text mb-2">
               <LifeBuoy className="w-4 h-4" />
               <span>Customer Support Desk</span>
             </div>
@@ -225,14 +225,14 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
               <>
                 <button
                   onClick={() => setShowCreateForm(!showCreateForm)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bb-btn-cta text-xs font-bold cursor-pointer transition-all"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{showCreateForm ? 'View Ticket Thread' : 'New Support Ticket'}</span>
                 </button>
                 <button
                   onClick={fetchTickets}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border bb-card-border bb-surface-card text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
                 </button>
@@ -285,8 +285,8 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
         )}
 
         {!isAuthenticated ? (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 p-12 text-center space-y-4">
-            <LifeBuoy className="w-12 h-12 text-sky-700 dark:text-cyan-400 mx-auto" />
+          <div className="bb-surface-card rounded-2xl border bb-card-border p-12 text-center space-y-4">
+            <LifeBuoy className="w-12 h-12 bb-theme-text mx-auto" />
             <h2 className="font-display text-xl font-bold text-slate-950 dark:text-white">
               Sign in to submit and track Support Tickets
             </h2>
@@ -295,7 +295,7 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
             </p>
             <button
               onClick={onOpenAuth}
-              className="px-6 py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer"
+              className="px-6 py-3 rounded-xl bb-btn-cta text-xs font-bold cursor-pointer transition-all"
             >
               Sign In / Create Account
             </button>
@@ -304,7 +304,7 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Sidebar: Ticket List */}
             <div className="lg:col-span-5 space-y-4">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 p-4 space-y-3">
+              <div className="bb-surface-card rounded-2xl border bb-card-border p-4 space-y-3">
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -312,13 +312,13 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search ticket ID, subject, order ref..."
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white"
                   />
                 </div>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 text-xs rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="Open">Open</option>
@@ -331,7 +331,7 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
 
               <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
                 {filteredTickets.length === 0 ? (
-                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-sky-200 dark:border-slate-800 p-8 text-center text-xs text-slate-500">
+                  <div className="bb-surface-card rounded-2xl border border-dashed bb-card-border p-8 text-center text-xs text-slate-500">
                     No support tickets found. Create your first ticket using the panel.
                   </div>
                 ) : (
@@ -344,12 +344,12 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
                       }}
                       className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer ${
                         selectedTicketId === ticket.id && !showCreateForm
-                          ? 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-500 shadow-sm'
-                          : 'bg-white dark:bg-slate-900 border-sky-100 dark:border-slate-800 hover:border-sky-300'
+                          ? 'bb-nav-active bb-theme-border shadow-sm'
+                          : 'bb-surface-card bb-card-border bb-card-border-hover'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="font-mono text-xs font-bold text-sky-700 dark:text-cyan-400">
+                        <span className="font-mono text-xs font-bold bb-theme-text">
                           {ticket.id}
                         </span>
                         <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${statusBadgeClass(ticket.status)}`}>
@@ -374,7 +374,7 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
               {showCreateForm || !activeTicket ? (
                 <form
                   onSubmit={handleCreateTicket}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm p-6 sm:p-8 space-y-5"
+                  className="bb-surface-card rounded-2xl border bb-card-border shadow-sm p-6 sm:p-8 space-y-5"
                 >
                   <div>
                     <h2 className="font-display text-xl font-extrabold text-slate-950 dark:text-white">
@@ -458,18 +458,18 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-sm cursor-pointer disabled:opacity-50"
+                    className="w-full py-3 rounded-xl bb-btn-cta font-bold text-xs cursor-pointer disabled:opacity-50 transition-all"
                   >
                     {isSubmitting ? 'Submitting Ticket...' : 'Submit Support Ticket'}
                   </button>
                 </form>
               ) : (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+                <div className="bb-surface-card rounded-2xl border bb-card-border shadow-sm overflow-hidden flex flex-col">
                   {/* Ticket Detail Header */}
-                  <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-[#F4FAFC] dark:bg-slate-950/50 space-y-2">
+                  <div className="p-6 border-b bb-card-border bb-drawer-head space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-xs font-bold text-sky-700 dark:text-cyan-400">
+                        <span className="font-mono text-xs font-bold bb-theme-text">
                           {activeTicket.id}
                         </span>
                         <span className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded ${statusBadgeClass(activeTicket.status)}`}>
@@ -480,7 +480,7 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
                       {activeTicket.status !== 'Closed' && (
                         <button
                           onClick={() => handleCloseTicket(activeTicket.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border bb-card-border bb-surface-card text-xs font-semibold text-slate-700 dark:text-slate-300 hover:opacity-90 cursor-pointer"
                         >
                           <XCircle className="w-3.5 h-3.5" />
                           <span>Close Ticket</span>
@@ -495,7 +495,7 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
                     <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
                       <span>Category: <strong className="text-slate-700 dark:text-slate-200">{activeTicket.category}</strong></span>
                       {activeTicket.orderReference && (
-                        <span>Order Ref: <strong className="font-mono text-sky-700 dark:text-cyan-400">{activeTicket.orderReference}</strong></span>
+                        <span>Order Ref: <strong className="font-mono bb-theme-text">{activeTicket.orderReference}</strong></span>
                       )}
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
@@ -516,8 +516,8 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
                           <div
                             className={`max-w-[85%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
                               isAdminMsg
-                                ? 'bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-slate-900 dark:text-slate-100'
-                                : 'bg-sky-700 text-white'
+                                ? 'bb-surface-tint border bb-card-border text-slate-900 dark:text-slate-100'
+                                : 'bb-btn-cta'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-4 mb-1 text-[11px] opacity-80 font-semibold">
@@ -533,25 +533,25 @@ export const SupportTicketsView: React.FC<SupportTicketsViewProps> = ({
 
                   {/* Reply Input */}
                   {activeTicket.status !== 'Closed' ? (
-                    <form onSubmit={handleSendReply} className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex gap-2">
+                    <form onSubmit={handleSendReply} className="p-4 border-t bb-card-border bb-surface-tint flex gap-2">
                       <input
                         type="text"
                         value={replyText}
                         onChange={(e) => setReplyText(e.target.value)}
                         placeholder="Write a reply to BundleBay Support..."
-                        className="flex-1 px-4 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        className="flex-1 px-4 py-2.5 text-xs sm:text-sm rounded-xl border bb-card-border bb-surface-card text-slate-900 dark:text-white"
                       />
                       <button
                         type="submit"
                         disabled={isReplying || !replyText.trim()}
-                        className="px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2.5 rounded-xl bb-btn-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Reply</span>
                       </button>
                     </form>
                   ) : (
-                    <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-center text-xs text-slate-500">
+                    <div className="p-4 border-t bb-card-border bb-surface-tint text-center text-xs text-slate-500">
                       This ticket is closed. Open a new ticket if you need further assistance.
                     </div>
                   )}

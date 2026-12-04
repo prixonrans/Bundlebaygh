@@ -13,7 +13,7 @@ import {
 } from './lib/verifiedNumbers';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar, AppView } from './components/Navbar';
-import { DashboardDrawer } from './components/DashboardDrawer';
+import { DashboardDrawer, DrawerTab } from './components/DashboardDrawer';
 import { HeroSection } from './components/HeroSection';
 import { MarketplaceCatalogue } from './components/MarketplaceCatalogue';
 import { PurchaseModal } from './components/PurchaseModal';
@@ -162,6 +162,11 @@ function MarketplaceApp() {
 
   // UI state (Bundles sit behind dashboard buttons by default)
   const [isDashboardOpen, setIsDashboardOpen] = useState(false);
+  const [drawerInitialTab, setDrawerInitialTab] = useState<DrawerTab>('menu');
+  const openDashboard = useCallback((tab: DrawerTab = 'menu') => {
+    setDrawerInitialTab(tab);
+    setIsDashboardOpen(true);
+  }, []);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState(false);
   const [isChatAdminOpen, setIsChatAdminOpen] = useState(false);
@@ -362,7 +367,7 @@ function MarketplaceApp() {
         }
 
         // If any Firestore order is still active/non-terminal and wasn't freshly synced by serverOrders,
-        // query /api/customer/orders?orderIds=... so serverless cold-starts still pull live DataMart delivery status.
+        // query /api/customer/orders?orderIds=... so serverless cold-starts still pull live DataSika delivery status.
         const serverIds = new Set(serverOrders.map(o => o.id.toUpperCase()));
         const unsyncedActiveIds = firestoreOrders
           .filter(
@@ -756,7 +761,7 @@ function MarketplaceApp() {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip flex flex-col bg-[#F4FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip flex flex-col bb-page-canvas bb-theme-canvas text-slate-900 dark:text-slate-100 transition-colors">
       {/* Keyboard Accessibility Skip Link */}
       <a href="#main-content" className="skip-to-content">
         Skip to main content
@@ -776,7 +781,8 @@ function MarketplaceApp() {
 
       {/* Top Bar Navigation */}
       <Navbar
-        onOpenDashboard={() => setIsDashboardOpen(true)}
+        onOpenDashboard={() => openDashboard('menu')}
+        onOpenAppearance={() => openDashboard('appearance')}
         onOpenAuth={() => setIsAuthModalOpen(true)}
         onNavigate={navigateTo}
         onOpenBulkPurchase={() => setIsBulkModalOpen(true)}
@@ -788,6 +794,7 @@ function MarketplaceApp() {
       {/* Smooth Slide-out Dashboard Drawer */}
       <DashboardDrawer
         isOpen={isDashboardOpen}
+        initialTab={drawerInitialTab}
         onClose={() => setIsDashboardOpen(false)}
         onNavigate={navigateTo}
         onSelectNetworkBundle={(net) => {
@@ -837,7 +844,7 @@ function MarketplaceApp() {
           onOpenContacts={() => setIsContactsOpen(true)}
           onOpenWallet={() => openWalletModal()}
           onOpenAuth={() => setIsAuthModalOpen(true)}
-          onOpenDashboard={() => setIsDashboardOpen(true)}
+          onOpenAppearance={() => openDashboard('appearance')}
           onOpenChatAdmin={() => setIsChatAdminOpen(true)}
           ordersCount={orders.length}
         />
@@ -1091,7 +1098,7 @@ function MarketplaceApp() {
       {/* Slim Mobile Bottom Quick-Access Bar (symmetrical 5-col grid + safe-area auto-fit) */}
       <nav
         aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-sky-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t bb-card-border bb-surface-card backdrop-blur-xl px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center no-print"
       >
         <button
           type="button"
@@ -1101,7 +1108,7 @@ function MarketplaceApp() {
           }}
           className={`flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
             currentView === 'marketplace' && !bundlesOpen
-              ? 'text-sky-700 dark:text-cyan-400 bg-sky-50/70 dark:bg-slate-800/60'
+              ? 'bb-nav-active border'
               : 'text-slate-500 dark:text-slate-400'
           }`}
         >
@@ -1118,7 +1125,7 @@ function MarketplaceApp() {
           }}
           className={`flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
             currentView === 'marketplace' && bundlesOpen
-              ? 'text-sky-700 dark:text-cyan-400 bg-sky-50/70 dark:bg-slate-800/60'
+              ? 'bb-nav-active border'
               : 'text-slate-500 dark:text-slate-400'
           }`}
         >
@@ -1129,7 +1136,7 @@ function MarketplaceApp() {
         <button
           type="button"
           onClick={() => setIsBulkModalOpen(true)}
-          className="flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-700 cursor-pointer"
+          className="flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:bb-theme-text cursor-pointer"
         >
           <Layers className="w-4 h-4 mb-0.5 shrink-0" />
           <span>Bulk</span>
@@ -1140,7 +1147,7 @@ function MarketplaceApp() {
           onClick={() => navigateTo('tracking')}
           className={`flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
             currentView === 'tracking'
-              ? 'text-sky-700 dark:text-cyan-400 bg-sky-50/70 dark:bg-slate-800/60'
+              ? 'bb-nav-active border'
               : 'text-slate-500 dark:text-slate-400'
           }`}
         >
@@ -1150,8 +1157,8 @@ function MarketplaceApp() {
 
         <button
           type="button"
-          onClick={() => setIsDashboardOpen(true)}
-          className="flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-sky-700 cursor-pointer"
+          onClick={() => openDashboard('menu')}
+          className="flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:bb-theme-text cursor-pointer"
         >
           <Menu className="w-4 h-4 mb-0.5 shrink-0" />
           <span>Menu</span>
@@ -1166,10 +1173,10 @@ function MarketplaceApp() {
           transition={{ type: 'spring', stiffness: 400, damping: 24 }}
           onClick={() => setIsAIAssistantOpen(true)}
           aria-label="Open BundleBay AI Customer Support"
-          className="flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-[#0B4F6C] dark:bg-cyan-500 text-white dark:text-slate-950 shadow-xl hover:shadow-2xl transition-shadow focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer group"
+          className="flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bb-btn-cta transition-all focus:outline-none cursor-pointer group"
         >
           <BundleBayLogo size="xs" />
-          <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">BundleBay Assistant</span>
+          <span className="hidden sm:inline text-xs font-bold whitespace-nowrap">BundleBay Assistant</span>
         </motion.button>
       </div>
 

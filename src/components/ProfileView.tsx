@@ -33,7 +33,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { getCustomerAuthHeaders } from '../lib/authHeaders';
 import { auth } from '../lib/firebase';
-import { useTheme, ColorTheme } from '../context/ThemeContext';
+import { useTheme, THEME_OPTIONS } from '../context/ThemeContext';
 import { detectGhanaNetworkFast } from '../lib/momoLookup';
 import { OrderRecord, TransactionRecord } from '../types';
 import { BundleBayLogo } from './BundleBayLogo';
@@ -48,64 +48,6 @@ interface ProfileViewProps {
 }
 
 type ProfileTab = 'overview' | 'wallet' | 'orders' | 'appearance' | 'security';
-
-interface ThemeOption {
-  id: ColorTheme;
-  label: string;
-  subtitle: string;
-  swatchClass: string;
-  barClass: string;
-  bgPreviewClass: string;
-  accentHex: string;
-}
-
-const THEME_OPTIONS: ThemeOption[] = [
-  {
-    id: 'ocean',
-    label: 'Sea-Blue & Aqua',
-    subtitle: 'Coastal default',
-    swatchClass: 'bg-sky-600',
-    barClass: 'from-[#062838] to-[#0284C7]',
-    bgPreviewClass: 'bg-[#F4FAFC]',
-    accentHex: '#0284c7'
-  },
-  {
-    id: 'gold',
-    label: 'Gold & White',
-    subtitle: 'Warm prestige',
-    swatchClass: 'bg-amber-500',
-    barClass: 'from-amber-700 to-amber-500',
-    bgPreviewClass: 'bg-[#FFFDF7]',
-    accentHex: '#d97706'
-  },
-  {
-    id: 'emerald',
-    label: 'Midnight Emerald',
-    subtitle: 'Crisp forest',
-    swatchClass: 'bg-emerald-600',
-    barClass: 'from-emerald-800 to-emerald-500',
-    bgPreviewClass: 'bg-[#F4FBF8]',
-    accentHex: '#059669'
-  },
-  {
-    id: 'sapphire',
-    label: 'Royal Sapphire',
-    subtitle: 'Deep cobalt',
-    swatchClass: 'bg-blue-600',
-    barClass: 'from-blue-800 to-blue-500',
-    bgPreviewClass: 'bg-[#F4F8FF]',
-    accentHex: '#2563eb'
-  },
-  {
-    id: 'amber',
-    label: 'Sunset Amber',
-    subtitle: 'Vibrant citrus',
-    swatchClass: 'bg-orange-600',
-    barClass: 'from-orange-700 to-orange-500',
-    bgPreviewClass: 'bg-[#FFF8F4]',
-    accentHex: '#ea580c'
-  }
-];
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   onBackToStore,
@@ -125,7 +67,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     logout,
     signInWithGoogle
   } = useAuth();
-  const { theme, setTheme, isDark, toggleDark } = useTheme();
+  const { theme, setTheme, isDark, toggleDark, activeThemeMeta } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
   const [name, setName] = useState(user?.displayName || '');
@@ -356,12 +298,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         ? 'text-emerald-600 dark:text-emerald-400'
         : order.lifecycleStatus === 'refunded' || order.lifecycleStatus === 'failed'
         ? 'text-rose-600 dark:text-rose-400'
-        : 'text-sky-700 dark:text-cyan-400';
+        : 'bb-theme-text';
 
     return (
       <div
         key={order.id}
-        className="px-4 py-3.5 hover:bg-[#F4FAFC] dark:hover:bg-slate-800/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        className="px-4 py-3.5 hover:bg-[var(--bb-surface-soft)] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3.5 min-w-0">
           <div
@@ -415,7 +357,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               localStorage.setItem('bundlebay_selected_track_order', order.id);
               onNavigate('tracking');
             }}
-            className="min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 text-sky-900 dark:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
+            className="min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-xl border bb-card-border bb-card-border-hover bb-surface-card hover:bg-[var(--bb-surface-soft)] bb-theme-text transition-colors cursor-pointer inline-flex items-center gap-1"
           >
             <span>Track</span>
             <ArrowRight className="w-3 h-3" />
@@ -426,20 +368,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4FAFC] dark:bg-slate-950 pb-24">
-      {/* Compact Coastal Top Strip */}
-      <div className="border-b border-sky-200/70 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md">
+    <div className="min-h-screen bb-page-canvas pb-24">
+      {/* Compact Top Strip */}
+      <div className="border-b bb-card-border bb-surface-card backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackToStore}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F4FAFC] dark:bg-slate-800 hover:bg-sky-100/70 dark:hover:bg-slate-700 border border-sky-200/80 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bb-surface-tint bb-card-border bb-card-border-hover border text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Marketplace</span>
             </button>
-            <div className="hidden sm:block h-4 w-px bg-sky-200 dark:bg-slate-800" />
+            <div className="hidden sm:block h-4 w-px bg-slate-200 dark:bg-slate-800" />
             <span className="hidden sm:inline font-display font-bold text-sm text-slate-950 dark:text-white">
               Account &amp; Wallet Hub
             </span>
@@ -449,16 +391,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('tracking')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-[var(--bb-surface-soft)] cursor-pointer"
             >
-              <Package className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-400" />
+              <Package className="w-3.5 h-3.5 bb-theme-text" />
               <span className="hidden sm:inline">Track Orders</span>
             </button>
 
             <button
               type="button"
               onClick={() => onNavigate('transactions')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-[var(--bb-surface-soft)] cursor-pointer"
             >
               <Receipt className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span className="hidden sm:inline">Receipts</span>
@@ -477,7 +419,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-bold bg-[#0B4F6C] hover:bg-[#073B4C] text-white rounded-xl transition-colors cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-bold bb-btn-cta rounded-xl transition-colors cursor-pointer"
               >
                 <User className="w-3.5 h-3.5" />
                 <span>Sign In</span>
@@ -505,29 +447,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT RAIL: Virtual Member Wallet Card + Real Activity Snapshot */}
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
-            {/* Virtual BundleBay Coastal Pass Card */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#051F2D] via-[#0B4F6C] to-[#0284C7] text-white p-6 shadow-xl">
+            {/* Virtual BundleBay Member Pass Card */}
+            <div className="relative overflow-hidden rounded-3xl bb-hero-card border p-6 shadow-xl">
               {/* Decorative subtle concentric rings */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full border border-white/15"
+                className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full border border-current opacity-15"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-32 h-32 rounded-full border border-cyan-300/20"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-16 -left-16 w-44 h-44 rounded-full bg-cyan-400/15 blur-2xl"
+                className="pointer-events-none absolute -top-8 -right-8 w-32 h-32 rounded-full border border-current opacity-20"
               />
 
               <div className="relative space-y-5">
                 {/* Card Top Identity */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-white/12 border border-white/20 flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bb-hero-chip border flex items-center justify-center shrink-0">
                       {user?.displayName ? (
-                        <span className="font-display text-lg font-black text-white">
+                        <span className="font-display text-lg font-black">
                           {user.displayName.charAt(0).toUpperCase()}
                         </span>
                       ) : (
@@ -535,23 +473,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan-200/90">
+                      <p className="text-[10px] font-mono uppercase tracking-[0.18em] bb-hero-muted">
                         {user ? 'BundleBay Member' : 'Guest Session'}
                       </p>
-                      <h1 className="font-display text-base font-extrabold text-white truncate">
+                      <h1 className="font-display text-base font-extrabold truncate">
                         {user?.displayName || 'BundleBay Guest'}
                       </h1>
                     </div>
                   </div>
-                  <CreditCard className="w-5 h-5 text-cyan-200/70 shrink-0" />
+                  <CreditCard className="w-5 h-5 bb-hero-subtext shrink-0" />
                 </div>
 
                 {/* Balance Readout */}
                 <div className="pt-1">
-                  <span className="text-[11px] font-semibold text-cyan-100/80 block">
+                  <span className="text-[11px] font-semibold bb-hero-subtext block">
                     Available Wallet Balance
                   </span>
-                  <div className="font-display text-3xl sm:text-4xl font-black tracking-tight text-white tabular-nums mt-0.5">
+                  <div className="font-display text-3xl sm:text-4xl font-black tracking-tight tabular-nums mt-0.5">
                     {user
                       ? walletLoading
                         ? 'Syncing...'
@@ -561,12 +499,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
 
                 {/* Account Number / Phone Line */}
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-current/15 text-xs">
                   <div className="min-w-0">
-                    <span className="text-[10px] uppercase tracking-wider text-cyan-200/75 block">
+                    <span className="text-[10px] uppercase tracking-wider bb-hero-muted block">
                       {user?.phone ? `Primary SIM${detectedPhoneNetwork ? ` · ${detectedPhoneNetwork}` : ''}` : 'Email'}
                     </span>
-                    <span className="font-mono text-xs font-semibold text-white truncate block">
+                    <span className="font-mono text-xs font-semibold truncate block">
                       {user?.phone || user?.email || 'Not linked yet'}
                     </span>
                   </div>
@@ -575,9 +513,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       type="button"
                       onClick={handleCopyPhone}
                       title="Copy mobile number"
-                      className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+                      className="p-2 rounded-lg bb-hero-chip border transition-colors cursor-pointer shrink-0"
                     >
-                      {copiedPhone ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedPhone ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   )}
                 </div>
@@ -587,7 +525,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={() => (user ? onOpenWallet?.() : onOpenAuth?.())}
-                    className="min-h-[42px] px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-md"
+                    className="min-h-[42px] px-3 py-2 rounded-xl bb-btn-hero font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-md"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{user ? 'Top Up Wallet' : 'Sign In'}</span>
@@ -595,7 +533,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTab('security')}
-                    className="min-h-[42px] px-3 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="min-h-[42px] px-3 py-2 rounded-xl bb-hero-chip border font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <User className="w-3.5 h-3.5" />
                     <span>{user ? 'Edit Profile' : 'Setup'}</span>
@@ -605,13 +543,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* Unified Clean Metrics & Carrier Breakdown (No nested card sandwiches) */}
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="rounded-3xl bb-surface-card border bb-card-border shadow-sm overflow-hidden">
               <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 dark:divide-slate-800">
                 <div className="p-4">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Total Spent
                   </span>
-                  <span className="font-display text-lg font-extrabold text-sky-700 dark:text-cyan-400 tabular-nums mt-0.5 block">
+                  <span className="font-display text-lg font-extrabold bb-theme-text tabular-nums mt-0.5 block">
                     GH₵ {totalSpent.toFixed(2)}
                   </span>
                 </div>
@@ -693,7 +631,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {/* RIGHT WORKSPACE: Segmented Tabbed Content */}
           <main className="lg:col-span-8 space-y-5 min-w-0">
             {/* Scrollable Segmented Workspace Tabs */}
-            <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-2xs overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bb-surface-card border bb-card-border shadow-2xs overflow-x-auto no-scrollbar">
               {tabs.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
@@ -703,8 +641,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     onClick={() => setActiveTab(tab.id)}
                     className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-[#0B4F6C] text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-[#F4FAFC] dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white'
+                        ? 'bb-btn-cta'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-[var(--bb-surface-soft)] hover:text-slate-950 dark:hover:text-white'
                     }`}
                   >
                     {tab.icon}
@@ -713,8 +651,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <span
                         className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
                           isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-sky-100 dark:bg-slate-800 text-sky-800 dark:text-cyan-300'
+                            ? 'bg-black/15 dark:bg-white/20'
+                            : 'bb-nav-active border'
                         }`}
                       >
                         {tab.badge}
@@ -741,11 +679,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('tracking')}
-                      className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-400 dark:hover:border-cyan-500 text-left transition-all cursor-pointer group"
+                      className="p-4 rounded-2xl bb-surface-card border bb-card-border bb-card-border-hover text-left transition-all cursor-pointer group"
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <Package className="w-5 h-5 text-sky-700 dark:text-cyan-400" />
-                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-sky-600 group-hover:translate-x-0.5 transition-all" />
+                        <Package className="w-5 h-5 bb-theme-text" />
+                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[var(--bb-accent-text)] group-hover:translate-x-0.5 transition-all" />
                       </div>
                       <p className="font-display font-bold text-sm text-slate-950 dark:text-white">Live Order Tracker</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Verify payment or mark completed</p>
@@ -754,11 +692,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('transactions')}
-                      className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-400 dark:hover:border-cyan-500 text-left transition-all cursor-pointer group"
+                      className="p-4 rounded-2xl bb-surface-card border bb-card-border bb-card-border-hover text-left transition-all cursor-pointer group"
                     >
                       <div className="flex items-center justify-between mb-2">
                         <Receipt className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-sky-600 group-hover:translate-x-0.5 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[var(--bb-accent-text)] group-hover:translate-x-0.5 transition-all" />
                       </div>
                       <p className="font-display font-bold text-sm text-slate-950 dark:text-white">Receipt Vault</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Inspect Paystack &amp; wallet receipts</p>
@@ -767,22 +705,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveTab('appearance')}
-                      className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 hover:border-sky-400 dark:hover:border-cyan-500 text-left transition-all cursor-pointer group"
+                      className="p-4 rounded-2xl bb-surface-card border bb-card-border bb-card-border-hover text-left transition-all cursor-pointer group"
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <Palette className="w-5 h-5 text-amber-500" />
-                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-sky-600 group-hover:translate-x-0.5 transition-all" />
+                        <Palette className="w-5 h-5 bb-theme-text" />
+                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[var(--bb-accent-text)] group-hover:translate-x-0.5 transition-all" />
                       </div>
                       <p className="font-display font-bold text-sm text-slate-950 dark:text-white">Storefront Theme</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {THEME_OPTIONS.find(t => t.id === theme)?.label} · {isDark ? 'Dark' : 'Light'}
+                        {activeThemeMeta.name} · {isDark ? 'Dark' : 'Light'}
                       </p>
                     </button>
                   </div>
 
                   {/* Latest Orders Summary */}
-                  <section className="rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-                    <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <section className="rounded-3xl bb-surface-card border bb-card-border shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b bb-card-border flex items-center justify-between gap-3">
                       <div>
                         <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
                           Recent Bundle Orders
@@ -795,7 +733,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setActiveTab('orders')}
-                          className="text-xs font-bold text-sky-700 dark:text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                          className="text-xs font-bold bb-theme-text hover:underline inline-flex items-center gap-1 cursor-pointer"
                         >
                           <span>View all ({displayOrders.length})</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -805,14 +743,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                     {displayOrders.length === 0 ? (
                       <div className="p-8 text-center space-y-2.5">
-                        <Package className="w-8 h-8 text-sky-300 dark:text-slate-700 mx-auto" />
+                        <Package className="w-8 h-8 text-slate-300 dark:text-slate-700 mx-auto" />
                         <p className="text-xs text-slate-500 dark:text-slate-400">
                           No orders placed yet. Pick a bundle from the marketplace to get started.
                         </p>
                         <button
                           type="button"
                           onClick={onBackToStore}
-                          className="min-h-[38px] px-4 py-2 rounded-xl bg-[#0B4F6C] hover:bg-[#073B4C] text-white text-xs font-bold cursor-pointer"
+                          className="min-h-[38px] px-4 py-2 rounded-xl bb-btn-cta text-xs font-bold cursor-pointer"
                         >
                           Browse Bundles
                         </button>
@@ -825,8 +763,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </section>
 
                   {/* Latest Wallet Activity Summary */}
-                  <section className="rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-                    <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <section className="rounded-3xl bb-surface-card border bb-card-border shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b bb-card-border flex items-center justify-between gap-3">
                       <div>
                         <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">
                           Recent Wallet Activity
@@ -838,7 +776,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveTab('wallet')}
-                        className="text-xs font-bold text-sky-700 dark:text-cyan-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold bb-theme-text hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>Full ledger</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -852,7 +790,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           <button
                             type="button"
                             onClick={onOpenAuth}
-                            className="min-h-[38px] px-4 py-2 rounded-xl bg-[#0B4F6C] text-white font-bold cursor-pointer shrink-0"
+                            className="min-h-[38px] px-4 py-2 rounded-xl bb-btn-cta font-bold cursor-pointer shrink-0"
                           >
                             Sign In
                           </button>
@@ -917,12 +855,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.18 }}
-                  className="rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
+                  className="rounded-3xl bb-surface-card border bb-card-border shadow-sm overflow-hidden"
                 >
-                  <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="p-6 border-b bb-card-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2">
-                        <Wallet className="w-5 h-5 text-sky-700 dark:text-cyan-400" />
+                        <Wallet className="w-5 h-5 bb-theme-text" />
                         <span>Wallet Ledger &amp; Top-Ups</span>
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -934,7 +872,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <button
                         type="button"
                         onClick={() => (user ? onOpenWallet() : onOpenAuth?.())}
-                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0B4F6C] hover:bg-[#073B4C] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
+                        className="min-h-[40px] px-4 py-2 rounded-xl bb-btn-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>{user ? 'Top Up / Gift Voucher' : 'Sign In for Wallet'}</span>
@@ -943,7 +881,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
 
                   {user && walletTransactions.length > 0 && (
-                    <div className="px-6 py-3 bg-[#F9FDFF] dark:bg-slate-950/40 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                    <div className="px-6 py-3 bb-surface-tint border-b bb-card-border flex items-center gap-2">
                       {(['all', 'credits', 'debits'] as const).map(f => (
                         <button
                           key={f}
@@ -951,8 +889,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           onClick={() => setWalletFilter(f)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize cursor-pointer transition-colors ${
                             walletFilter === f
-                              ? 'bg-[#0B4F6C] text-white'
-                              : 'text-slate-600 dark:text-slate-400 hover:bg-sky-100/60 dark:hover:bg-slate-800'
+                              ? 'bb-btn-cta'
+                              : 'text-slate-600 dark:text-slate-400 hover:bg-black/5 dark:hover:bg-white/5'
                           }`}
                         >
                           {f === 'all' ? 'All Entries' : f === 'credits' ? 'Top-Ups & Credits' : 'Purchases'}
@@ -963,7 +901,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                   {!user ? (
                     <div className="p-8 text-center space-y-3 text-xs text-slate-600 dark:text-slate-400">
-                      <Wallet className="w-10 h-10 text-sky-300 dark:text-slate-700 mx-auto" />
+                      <Wallet className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
                       <p className="max-w-md mx-auto">
                         Sign in to keep a persistent BundleBay Wallet balance, claim gift vouchers, and check out in one tap.
                       </p>
@@ -971,7 +909,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <button
                           type="button"
                           onClick={onOpenAuth}
-                          className="min-h-[40px] px-5 py-2 rounded-xl bg-[#0B4F6C] hover:bg-[#073B4C] text-white font-bold cursor-pointer"
+                          className="min-h-[40px] px-5 py-2 rounded-xl bb-btn-cta font-bold cursor-pointer"
                         >
                           Sign In / Register
                         </button>
@@ -979,7 +917,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </div>
                   ) : filteredWalletTxns.length === 0 ? (
                     <div className="p-10 text-center space-y-2 text-xs text-slate-500 dark:text-slate-400">
-                      <Wallet className="w-9 h-9 text-sky-300 dark:text-slate-700 mx-auto" />
+                      <Wallet className="w-9 h-9 text-slate-300 dark:text-slate-700 mx-auto" />
                       <p>No matching wallet transactions found.</p>
                     </div>
                   ) : (
@@ -994,7 +932,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         return (
                           <div
                             key={wt.id}
-                            className="px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-[#F4FAFC] dark:hover:bg-slate-800/40"
+                            className="px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-[var(--bb-surface-soft)]"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div
@@ -1051,13 +989,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.18 }}
-                  className="rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
+                  className="rounded-3xl bb-surface-card border bb-card-border shadow-sm overflow-hidden"
                 >
-                  <div className="p-6 border-b border-slate-100 dark:border-slate-800 space-y-4">
+                  <div className="p-6 border-b bb-card-border space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2">
-                          <Package className="w-5 h-5 text-sky-700 dark:text-cyan-400" />
+                          <Package className="w-5 h-5 bb-theme-text" />
                           <span>Order History</span>
                         </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1067,7 +1005,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigate('tracking')}
-                        className="min-h-[38px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                        className="min-h-[38px] px-4 py-2 rounded-xl bb-btn-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                       >
                         <span>Open Order Tracker</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -1083,8 +1021,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             onClick={() => setOrderFilter(f)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize cursor-pointer transition-colors ${
                               orderFilter === f
-                                ? 'bg-[#0B4F6C] text-white'
-                                : 'text-slate-600 dark:text-slate-400 bg-[#F4FAFC] dark:bg-slate-800 hover:bg-sky-100/70'
+                                ? 'bb-btn-cta'
+                                : 'text-slate-600 dark:text-slate-400 bb-surface-tint hover:opacity-85'
                             }`}
                           >
                             {f}
@@ -1099,7 +1037,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           value={orderSearch}
                           onChange={(e) => setOrderSearch(e.target.value)}
                           placeholder="Filter by ID, phone, bundle..."
-                          className="w-full pl-8 pr-3 py-2 rounded-xl border border-sky-200 dark:border-slate-700 bg-[#F9FDFF] dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-600"
+                          className="w-full pl-8 pr-3 py-2 rounded-xl border bb-card-border bb-surface-tint text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                         />
                       </div>
                     </div>
@@ -1107,7 +1045,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                   {filteredOrders.length === 0 ? (
                     <div className="p-10 text-center space-y-3 text-xs text-slate-500 dark:text-slate-400">
-                      <Package className="w-9 h-9 text-sky-300 dark:text-slate-700 mx-auto" />
+                      <Package className="w-9 h-9 text-slate-300 dark:text-slate-700 mx-auto" />
                       <p>No orders match your filter.</p>
                     </div>
                   ) : (
@@ -1129,14 +1067,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   className="space-y-5"
                 >
                   {/* Color Theme Swatch Preview Cards */}
-                  <section className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm space-y-5">
-                    <div className="border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                  <section className="p-6 rounded-3xl bb-surface-card border bb-card-border shadow-sm space-y-5">
+                    <div className="border-b bb-card-border pb-3.5">
                       <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2">
-                        <Palette className="w-5 h-5 text-sky-700 dark:text-cyan-400" />
+                        <Palette className="w-5 h-5 bb-theme-text" />
                         <span>Color Accent &amp; Surface Mode</span>
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Personalize BundleBay&apos;s coastal palette and brightness. Changes apply immediately.
+                        Switches the entire storefront palette, hero cards, surfaces, and highlights immediately.
                       </p>
                     </div>
 
@@ -1150,26 +1088,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             onClick={() => setTheme(opt.id)}
                             className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                               selected
-                                ? 'border-sky-600 dark:border-cyan-400 ring-2 ring-sky-500/20 bg-sky-50/50 dark:bg-slate-800/80'
-                                : 'border-sky-100 dark:border-slate-800 bg-[#F9FDFF] dark:bg-slate-950/60 hover:border-sky-300'
+                                ? 'bb-nav-active bb-theme-border ring-2 ring-[var(--bb-500)]/20'
+                                : 'bb-card-border bb-card-border-hover bb-surface-tint'
                             }`}
                           >
                             {/* Miniature UI Preview Header */}
-                            <div className={`h-11 rounded-xl ${opt.bgPreviewClass} border border-black/5 p-2 flex items-center justify-between mb-2.5`}>
-                              <div className={`h-3 w-12 rounded-full bg-gradient-to-r ${opt.barClass}`} />
+                            <div
+                              className="h-11 rounded-xl border border-black/10 dark:border-white/10 p-2 flex items-center justify-between mb-2.5"
+                              style={{ backgroundColor: opt.secondarySwatchColor }}
+                            >
+                              <div
+                                className="h-3 w-12 rounded-full"
+                                style={{ backgroundColor: opt.swatchColor }}
+                              />
                               <div
                                 className="h-4 w-8 rounded-md"
-                                style={{ backgroundColor: opt.accentHex }}
+                                style={{ backgroundColor: opt.lightMetaColor }}
                               />
                             </div>
                             <div className="flex items-center justify-between gap-2">
                               <div>
-                                <p className="text-xs font-bold text-slate-950 dark:text-white">{opt.label}</p>
+                                <p className="text-xs font-bold text-slate-950 dark:text-white">{opt.name}</p>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400">{opt.subtitle}</p>
                               </div>
                               <span
                                 data-theme-swatch="true"
-                                className={`w-4 h-4 rounded-full ${opt.swatchClass} shrink-0 shadow-xs`}
+                                style={{ backgroundColor: opt.swatchColor }}
+                                className="w-4 h-4 rounded-full shrink-0 shadow-xs border border-black/10"
                               />
                             </div>
                           </button>
@@ -1178,7 +1123,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </div>
 
                     {/* Light vs Dark Visual Selector */}
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                    <div className="pt-3 border-t bb-card-border space-y-2.5">
                       <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
                         Display Mode
                       </span>
@@ -1190,15 +1135,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           }}
                           className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
                             !isDark
-                              ? 'border-sky-600 bg-sky-50/60 text-sky-950 ring-2 ring-sky-500/20'
-                              : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
+                              ? 'bb-nav-active bb-theme-border ring-2 ring-[var(--bb-500)]/20'
+                              : 'bb-card-border bb-surface-tint text-slate-700 dark:text-slate-300 bb-card-border-hover'
                           }`}
                         >
                           <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                             <Sun className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-xs font-bold">Coastal Light</p>
+                            <p className="text-xs font-bold">{activeThemeMeta.name} Light</p>
                             <p className="text-[11px] opacity-75">High-contrast daytime</p>
                           </div>
                         </button>
@@ -1210,15 +1155,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           }}
                           className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
                             isDark
-                              ? 'border-cyan-400 bg-slate-800 text-white ring-2 ring-cyan-400/20'
-                              : 'border-sky-100 bg-[#F9FDFF] text-slate-700 hover:border-sky-300'
+                              ? 'bb-nav-active bb-theme-border ring-2 ring-[var(--bb-500)]/20'
+                              : 'bb-card-border bb-surface-tint text-slate-700 dark:text-slate-300 bb-card-border-hover'
                           }`}
                         >
-                          <div className="w-9 h-9 rounded-xl bg-slate-800 text-cyan-400 flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center shrink-0">
                             <Moon className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-xs font-bold">Midnight Slate</p>
+                            <p className="text-xs font-bold">Midnight Dark</p>
                             <p className="text-[11px] opacity-75">Low-glare nighttime</p>
                           </div>
                         </button>
@@ -1227,9 +1172,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </section>
 
                   {/* Store Entrance Speed Popups */}
-                  <section className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <section className="p-6 rounded-3xl bb-surface-card border bb-card-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bb-nav-active border flex items-center justify-center shrink-0">
                         <Bell className="w-5 h-5" />
                       </div>
                       <div>
@@ -1270,9 +1215,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   className="grid grid-cols-1 md:grid-cols-2 gap-5"
                 >
                   {/* Personal Profile Form / Guest Auth */}
-                  <section className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm space-y-5">
-                    <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white pb-3 border-b border-slate-100 dark:border-slate-800">
-                      <User className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+                  <section className="p-6 rounded-3xl bb-surface-card border bb-card-border shadow-sm space-y-5">
+                    <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white pb-3 border-b bb-card-border">
+                      <User className="w-4 h-4 bb-theme-text" />
                       <span>Personal Details</span>
                     </div>
 
@@ -1313,7 +1258,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           <button
                             type="button"
                             onClick={onOpenAuth}
-                            className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#0B4F6C] hover:bg-[#073B4C] text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                            className="w-full min-h-[44px] py-3 px-4 rounded-xl bb-btn-cta font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
                           >
                             <Mail className="w-4 h-4" />
                             <span>Email &amp; Password Sign In / Register</span>
@@ -1330,7 +1275,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="Enter your full name"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-[#F9FDFF] dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-600"
+                            className="w-full px-3.5 py-2.5 rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                           />
                         </div>
 
@@ -1340,7 +1285,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                               Primary Ghana Mobile Number
                             </label>
                             {detectedPhoneNetwork && (
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400">
+                              <span className="text-[10px] font-bold uppercase tracking-wider bb-theme-text">
                                 {detectedPhoneNetwork} Detected
                               </span>
                             )}
@@ -1352,7 +1297,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
                               placeholder="024XXXXXXX"
-                              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-[#F9FDFF] dark:bg-slate-950 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-sky-600"
+                              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                             />
                           </div>
                         </div>
@@ -1372,7 +1317,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <button
                           type="submit"
                           disabled={isSaving}
-                          className="w-full min-h-[44px] py-3 px-4 text-xs font-bold rounded-xl bg-[#0B4F6C] hover:bg-[#073B4C] text-white transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2"
+                          className="w-full min-h-[44px] py-3 px-4 text-xs font-bold rounded-xl bb-btn-cta transition-colors cursor-pointer flex items-center justify-center gap-2"
                         >
                           <Save className="w-4 h-4" />
                           <span>{isSaving ? 'Saving Changes...' : 'Save Profile Changes'}</span>
@@ -1382,9 +1327,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </section>
 
                   {/* Security Credentials & Session Controls */}
-                  <section className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 shadow-sm space-y-5 flex flex-col justify-between">
+                  <section className="p-6 rounded-3xl bb-surface-card border bb-card-border shadow-sm space-y-5 flex flex-col justify-between">
                     <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white pb-3 border-b border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-2 text-sm font-bold text-slate-950 dark:text-white pb-3 border-b bb-card-border">
                         <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         <span>Account Security &amp; Credentials</span>
                       </div>
@@ -1392,8 +1337,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         Your session is protected with Firebase Authentication and server-side Paystack verification for all wallet top-ups and bundle orders.
                       </p>
                       {user?.createdAt && (
-                        <div className="p-3.5 rounded-2xl bg-[#F4FAFC] dark:bg-slate-950/60 border border-sky-100 dark:border-slate-800 flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
-                          <Clock className="w-4 h-4 text-sky-600 dark:text-cyan-400 shrink-0" />
+                        <div className="p-3.5 rounded-2xl bb-surface-tint border bb-card-border flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
+                          <Clock className="w-4 h-4 bb-theme-text shrink-0" />
                           <span>
                             Member since{' '}
                             <strong className="text-slate-950 dark:text-white">
@@ -1413,10 +1358,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         type="button"
                         onClick={handleResetPassword}
                         disabled={!user?.email}
-                        className="w-full min-h-[44px] py-2.5 px-3.5 text-xs font-bold rounded-xl bg-[#F4FAFC] dark:bg-slate-800 hover:bg-sky-100/70 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-colors flex items-center justify-between cursor-pointer disabled:opacity-50 border border-sky-200/80 dark:border-slate-700"
+                        className="w-full min-h-[44px] py-2.5 px-3.5 text-xs font-bold rounded-xl bb-surface-tint hover:opacity-90 text-slate-800 dark:text-slate-200 transition-colors flex items-center justify-between cursor-pointer disabled:opacity-50 border bb-card-border"
                       >
                         <div className="flex items-center gap-2">
-                          <KeyRound className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+                          <KeyRound className="w-4 h-4 bb-theme-text" />
                           <span>Reset Password</span>
                         </div>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400">

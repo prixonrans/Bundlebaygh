@@ -39,16 +39,16 @@ interface CopilotMsg {
 }
 
 const PRIORITY_STYLE: Record<string, string> = {
-  urgent: 'bg-rose-950/90 text-rose-300 border-rose-700',
-  high: 'bg-amber-950/90 text-amber-300 border-amber-700',
-  normal: 'bg-sky-950/80 text-sky-300 border-sky-800',
-  low: 'bg-neutral-800 text-neutral-300 border-neutral-700'
+  urgent: 'bg-rose-50 dark:bg-rose-950/90 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-700',
+  high: 'bg-amber-50 dark:bg-amber-950/90 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700',
+  normal: 'bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+  low: 'bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 border-slate-200 dark:border-neutral-700'
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  new: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-  acknowledged: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-  resolved: 'bg-neutral-800 text-neutral-400 border-neutral-700'
+  new: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40',
+  acknowledged: 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/40',
+  resolved: 'bg-slate-100 dark:bg-neutral-800 text-slate-500 dark:text-neutral-400 border-slate-200 dark:border-neutral-700'
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -66,7 +66,7 @@ function renderFormattedText(text: string): React.ReactNode {
     const renderBold = (raw: string) =>
       raw.split(/(\*\*[^*\n]+\*\*)/g).map((part, idx) =>
         part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-          <strong key={idx} className="text-white font-bold">
+          <strong key={idx} className="font-bold">
             {part.slice(2, -2)}
           </strong>
         ) : (
@@ -77,7 +77,7 @@ function renderFormattedText(text: string): React.ReactNode {
     if (bullet) {
       return (
         <div key={i} className="flex items-start gap-2 pl-1 mt-1 first:mt-0">
-          <span className="text-amber-400 font-bold shrink-0">•</span>
+          <span className="bb-theme-text font-bold shrink-0">•</span>
           <span className="flex-1">{renderBold(bullet[1])}</span>
         </div>
       );
@@ -286,16 +286,16 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg sm:text-xl font-bold font-display text-white">
+            <h2 className="text-lg sm:text-xl font-bold font-display text-slate-900 dark:text-white">
               AI Copilot &amp; Customer Request Notifications
             </h2>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
                 {unreadCount} New
               </span>
             )}
           </div>
-          <p className="text-xs text-neutral-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
             Converse normally with your Control Centre AI or trigger live storefront automations, and manage real-time customer requests sent by the storefront AI.
           </p>
         </div>
@@ -303,9 +303,9 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
         <button
           type="button"
           onClick={() => onRefreshRequests()}
-          className="self-start inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-xs font-semibold text-neutral-300 cursor-pointer"
+          className="self-start inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border bb-card-border bb-surface-card bb-card-border-hover text-xs font-semibold text-slate-700 dark:text-neutral-300 cursor-pointer"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
+          <RefreshCw className="w-3.5 h-3.5 bb-theme-text" />
           <span>Sync Requests</span>
         </button>
       </div>
@@ -313,19 +313,19 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
       {/* Split Workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* LEFT: Conversational Admin AI Copilot */}
-        <section className="xl:col-span-7 rounded-2xl border border-neutral-800 bg-neutral-900/90 flex flex-col h-[640px] overflow-hidden shadow-xl">
+        <section className="xl:col-span-7 rounded-2xl border bb-card-border bb-surface-card flex flex-col h-[640px] overflow-hidden shadow-lg">
           {/* Chat Header */}
-          <div className="px-4 py-3 border-b border-neutral-800 bg-neutral-950/70 flex items-center justify-between gap-2">
+          <div className="px-4 py-3 border-b bb-card-border bb-drawer-head flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <BundleBayLogo size="sm" />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-white">BundleBay Admin Copilot</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">BundleBay Admin Copilot</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold">
                     BundleBay AI · 36 Tools
                   </span>
                 </div>
-                <p className="text-[11px] text-neutral-400">Ask anything or issue full store commands (persisted)</p>
+                <p className="text-[11px] text-slate-500 dark:text-neutral-400">Ask anything or issue full store commands (persisted)</p>
               </div>
             </div>
 
@@ -345,7 +345,7 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                   }
                 }}
                 title="Reset conversation"
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 cursor-pointer disabled:opacity-50"
+                className="p-1.5 rounded-lg text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer disabled:opacity-50"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -353,32 +353,32 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
           </div>
 
           {/* Quick Admin Prompt Chips */}
-          <div className="px-3 py-2 border-b border-neutral-800/80 bg-neutral-950/40 flex items-center gap-2 overflow-x-auto text-[11px]">
+          <div className="px-3 py-2 border-b bb-card-border bb-surface-tint flex items-center gap-2 overflow-x-auto text-[11px]">
             <button
               type="button"
               onClick={() => handleSendChat('Summarize all unread customer AI requests and recommend priority actions.')}
-              className="px-2.5 py-1 rounded-full bg-neutral-900 border border-neutral-700 hover:border-amber-400 text-neutral-300 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border bb-card-border-hover text-slate-700 dark:text-neutral-300 whitespace-nowrap cursor-pointer"
             >
               Summarize unread requests
             </button>
             <button
               type="button"
               onClick={() => handleSendChat('Give me a live snapshot of store revenue, orders, wallet balances, and network status.')}
-              className="px-2.5 py-1 rounded-full bg-neutral-900 border border-neutral-700 hover:border-amber-400 text-neutral-300 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border bb-card-border-hover text-slate-700 dark:text-neutral-300 whitespace-nowrap cursor-pointer"
             >
               Live store metrics
             </button>
             <button
               type="button"
               onClick={() => handleSendChat('Check if any orders are currently in manual_review or failed status.')}
-              className="px-2.5 py-1 rounded-full bg-neutral-900 border border-neutral-700 hover:border-amber-400 text-neutral-300 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border bb-card-border-hover text-slate-700 dark:text-neutral-300 whitespace-nowrap cursor-pointer"
             >
               Flagged / failed orders
             </button>
             <button
               type="button"
               onClick={() => setInputText('Create a promo code ')}
-              className="px-2.5 py-1 rounded-full bg-neutral-900 border border-neutral-700 hover:border-amber-400 text-neutral-300 whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border bb-card-border-hover text-slate-700 dark:text-neutral-300 whitespace-nowrap cursor-pointer"
             >
               + Promo via AI
             </button>
@@ -386,9 +386,9 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
 
           {/* Focused Request Banner */}
           {focusedRequest && (
-            <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 flex items-center justify-between gap-2 text-[11px]">
-              <div className="flex items-center gap-2 min-w-0 text-amber-200">
-                <BellRing className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <div className="px-4 py-2 bb-theme-soft-badge border-b bb-card-border flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-2 min-w-0">
+                <BellRing className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">
                   Focused on <strong className="font-mono">{focusedRequest.id}</strong>: {focusedRequest.title}
                 </span>
@@ -396,7 +396,7 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setFocusedRequestId(null)}
-                className="text-amber-300 hover:text-white cursor-pointer shrink-0"
+                className="opacity-80 hover:opacity-100 cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -413,18 +413,18 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                 <div
                   className={`max-w-[88%] rounded-2xl p-3.5 leading-relaxed ${
                     m.role === 'user'
-                      ? 'bg-amber-400 text-neutral-950 font-semibold rounded-tr-none'
-                      : 'bg-neutral-950/90 text-neutral-200 border border-neutral-800 rounded-tl-none'
+                      ? 'bb-btn-cta font-semibold rounded-tr-none'
+                      : 'bb-surface-tint text-slate-800 dark:text-neutral-200 border bb-card-border rounded-tl-none'
                   }`}
                 >
                   <div className="break-words">{renderFormattedText(m.text)}</div>
 
                   {m.actionsExecuted && m.actionsExecuted.length > 0 && (
-                    <div className="mt-2.5 pt-2 border-t border-neutral-800 flex flex-wrap gap-1.5">
+                    <div className="mt-2.5 pt-2 border-t bb-card-border flex flex-wrap gap-1.5">
                       {m.actionsExecuted.map((act, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold"
                         >
                           <Zap className="w-2.5 h-2.5" />
                           <span>{act}</span>
@@ -434,7 +434,7 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 mt-1 px-1 text-[10px] text-neutral-500">
+                <div className="flex items-center gap-2 mt-1 px-1 text-[10px] text-slate-500 dark:text-neutral-500">
                   <span>{m.time}</span>
                   {m.role === 'assistant' && (
                     <button
@@ -444,12 +444,12 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                         setCopiedId(m.id);
                         setTimeout(() => setCopiedId(prev => (prev === m.id ? null : prev)), 1500);
                       }}
-                      className="inline-flex items-center gap-0.5 hover:text-neutral-300 cursor-pointer"
+                      className="inline-flex items-center gap-0.5 hover:text-slate-700 dark:hover:text-neutral-300 cursor-pointer"
                     >
                       {copiedId === m.id ? (
                         <>
-                          <Check className="w-2.5 h-2.5 text-emerald-400" />
-                          <span className="text-emerald-400">Copied</span>
+                          <Check className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
                         </>
                       ) : (
                         <>
@@ -464,8 +464,8 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
             ))}
 
             {isSending && (
-              <div className="flex items-center gap-2 text-neutral-400 text-xs py-1">
-                <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+              <div className="flex items-center gap-2 text-slate-500 dark:text-neutral-400 text-xs py-1">
+                <Loader2 className="w-4 h-4 animate-spin bb-theme-text" />
                 <span>Thinking &amp; running live admin tools...</span>
               </div>
             )}
@@ -477,19 +477,19 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
               e.preventDefault();
               handleSendChat();
             }}
-            className="p-3 border-t border-neutral-800 bg-neutral-950/80 flex items-center gap-2"
+            className="p-3 border-t bb-card-border bb-drawer-head flex items-center gap-2"
           >
             <input
               type="text"
               value={inputText}
               onChange={e => setInputText(e.target.value)}
               placeholder="Talk normally or ask AI to inspect orders, update bundles, reply to requests..."
-              className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border border-neutral-700 bg-neutral-900 text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border bb-card-border bb-surface-card text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
             />
             <button
               type="submit"
               disabled={!inputText.trim() || isSending}
-              className="p-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 disabled:opacity-50 text-neutral-950 font-bold cursor-pointer"
+              className="p-2.5 rounded-xl bb-btn-cta disabled:opacity-50 font-bold cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -497,11 +497,11 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
         </section>
 
         {/* RIGHT: Customer AI Request Notifications Inbox */}
-        <section className="xl:col-span-5 rounded-2xl border border-neutral-800 bg-neutral-900/90 flex flex-col h-[640px] overflow-hidden shadow-xl">
-          <div className="px-4 py-3 border-b border-neutral-800 bg-neutral-950/70 flex items-center justify-between gap-2">
+        <section className="xl:col-span-5 rounded-2xl border bb-card-border bb-surface-card flex flex-col h-[640px] overflow-hidden shadow-lg">
+          <div className="px-4 py-3 border-b bb-card-border bb-drawer-head flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <BellRing className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-xs font-bold text-white">Customer AI Requests Inbox</h3>
+              <BellRing className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <h3 className="text-xs font-bold text-slate-900 dark:text-white">Customer AI Requests Inbox</h3>
             </div>
 
             <div className="flex items-center gap-1 text-[10px]">
@@ -512,8 +512,8 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                   onClick={() => setReqFilter(f)}
                   className={`px-2 py-1 rounded-lg font-bold capitalize cursor-pointer ${
                     reqFilter === f
-                      ? 'bg-amber-400 text-neutral-950'
-                      : 'bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800'
+                      ? 'bb-btn-cta'
+                      : 'bb-surface-card text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white border bb-card-border'
                   }`}
                 >
                   {f}
@@ -524,9 +524,9 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
 
           <div className="flex-1 overflow-y-auto p-3 space-y-3">
             {filteredRequests.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center px-6 py-12 text-neutral-500 text-xs space-y-2">
-                <BellRing className="w-8 h-8 text-neutral-700" />
-                <p className="font-semibold text-neutral-400">No customer AI requests in this filter yet.</p>
+              <div className="h-full flex flex-col items-center justify-center text-center px-6 py-12 text-slate-500 dark:text-neutral-500 text-xs space-y-2">
+                <BellRing className="w-8 h-8 text-slate-300 dark:text-neutral-700" />
+                <p className="font-semibold text-slate-700 dark:text-neutral-400">No customer AI requests in this filter yet.</p>
                 <p>
                   Whenever a customer asks the storefront AI to notify admin, report an issue, or request a custom bulk quote, it appears here immediately.
                 </p>
@@ -540,27 +540,27 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                     key={item.id}
                     className={`rounded-xl border p-3.5 space-y-2.5 transition-colors ${
                       item.status === 'new'
-                        ? 'bg-neutral-950 border-emerald-500/40'
-                        : 'bg-neutral-950/60 border-neutral-800'
+                        ? 'bb-surface-card border-emerald-500/40'
+                        : 'bb-surface-tint bb-card-border'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-[10px] font-bold text-amber-400">{item.id}</span>
+                          <span className="font-mono text-[10px] font-bold bb-theme-text">{item.id}</span>
                           <span className={`text-[10px] px-1.5 py-0.5 rounded border font-bold uppercase ${PRIORITY_STYLE[item.priority] || PRIORITY_STYLE.normal}`}>
                             {item.priority}
                           </span>
                           <span className={`text-[10px] px-1.5 py-0.5 rounded border font-bold uppercase ${STATUS_STYLE[item.status] || STATUS_STYLE.new}`}>
                             {item.status}
                           </span>
-                          <span className="text-[10px] text-neutral-400 font-medium">
+                          <span className="text-[10px] text-slate-500 dark:text-neutral-400 font-medium">
                             {CATEGORY_LABEL[item.category] || item.category}
                           </span>
                         </div>
-                        <h4 className="text-xs font-bold text-white leading-snug">{item.title}</h4>
+                        <h4 className="text-xs font-bold text-slate-900 dark:text-white leading-snug">{item.title}</h4>
                       </div>
-                      <span className="text-[10px] text-neutral-500 shrink-0">
+                      <span className="text-[10px] text-slate-500 dark:text-neutral-500 shrink-0">
                         {new Date(item.createdAt).toLocaleString([], {
                           month: 'short',
                           day: 'numeric',
@@ -570,30 +570,30 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-neutral-300 leading-relaxed">{item.summary}</p>
+                    <p className="text-[11px] text-slate-700 dark:text-neutral-300 leading-relaxed">{item.summary}</p>
 
                     {item.customerMessage && item.customerMessage !== item.summary && (
-                      <div className="p-2 rounded-lg bg-neutral-900 border border-neutral-800 text-[11px] text-neutral-400 italic">
+                      <div className="p-2 rounded-lg bb-surface-card border bb-card-border text-[11px] text-slate-600 dark:text-neutral-400 italic">
                         “{item.customerMessage}”
                       </div>
                     )}
 
                     {/* Customer metadata */}
-                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-neutral-400">
+                    <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-600 dark:text-neutral-400">
                       {(item.customerName || item.customerEmail) && (
                         <span className="inline-flex items-center gap-1">
-                          <Mail className="w-3 h-3 text-cyan-400" />
+                          <Mail className="w-3 h-3 bb-theme-text" />
                           <span>{item.customerName ? `${item.customerName} · ` : ''}{item.customerEmail || ''}</span>
                         </span>
                       )}
                       {item.customerPhone && (
                         <span className="inline-flex items-center gap-1 font-mono">
-                          <Phone className="w-3 h-3 text-emerald-400" />
+                          <Phone className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                           <span>{item.customerPhone}</span>
                         </span>
                       )}
                       {item.relatedOrderId && (
-                        <span className="inline-flex items-center gap-1 font-mono text-amber-300">
+                        <span className="inline-flex items-center gap-1 font-mono bb-theme-text">
                           <Package className="w-3 h-3" />
                           <span>{item.relatedOrderId}</span>
                         </span>
@@ -601,23 +601,23 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                     </div>
 
                     {item.adminReply && (
-                      <div className="p-2 rounded-lg bg-emerald-950/40 border border-emerald-800/50 text-[11px] text-emerald-200">
-                        <span className="font-bold text-emerald-400">Admin Reply Sent:</span> {item.adminReply}
+                      <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-[11px] text-emerald-800 dark:text-emerald-200">
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">Admin Reply Sent:</span> {item.adminReply}
                       </div>
                     )}
 
                     {item.adminNote && (
-                      <div className="text-[10px] text-neutral-400">
-                        <span className="font-bold text-neutral-300">Note:</span> {item.adminNote}
+                      <div className="text-[10px] text-slate-600 dark:text-neutral-400">
+                        <span className="font-bold text-slate-800 dark:text-neutral-300">Note:</span> {item.adminNote}
                       </div>
                     )}
 
                     {/* Action Row */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-neutral-800/80">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t bb-card-border">
                       <button
                         type="button"
                         onClick={() => handleDiscussWithAi(item)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 text-[10px] font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bb-theme-soft-badge border text-[10px] font-bold cursor-pointer"
                       >
                         <Bot className="w-3 h-3" />
                         <span>Ask AI</span>
@@ -628,9 +628,9 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                           type="button"
                           disabled={isUpdating}
                           onClick={() => handleUpdateRequest(item.id, { status: 'acknowledged' })}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bb-surface-card border bb-card-border bb-card-border-hover text-slate-700 dark:text-neutral-200 text-[10px] font-bold cursor-pointer disabled:opacity-50"
                         >
-                          <Clock className="w-3 h-3 text-amber-400" />
+                          <Clock className="w-3 h-3 bb-theme-text" />
                           <span>Acknowledge</span>
                         </button>
                       )}
@@ -640,7 +640,7 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                           type="button"
                           disabled={isUpdating}
                           onClick={() => handleUpdateRequest(item.id, { status: 'resolved' })}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-600/20 hover:bg-emerald-100 dark:hover:bg-emerald-600/30 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer disabled:opacity-50"
                         >
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Resolve</span>
@@ -658,7 +658,7 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                             setNoteDraft(item.adminNote || '');
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-cyan-300 text-[10px] font-bold cursor-pointer ml-auto"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bb-surface-card border bb-card-border bb-card-border-hover bb-theme-text text-[10px] font-bold cursor-pointer ml-auto"
                       >
                         <MessageSquare className="w-3 h-3" />
                         <span>Reply / Note</span>
@@ -666,7 +666,7 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                     </div>
 
                     {isReplying && (
-                      <div className="pt-2 space-y-2 border-t border-neutral-800">
+                      <div className="pt-2 space-y-2 border-t bb-card-border">
                         <textarea
                           rows={2}
                           value={replyDraft}
@@ -676,20 +676,20 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                               ? `Send in-app notification reply to ${item.customerEmail}...`
                               : 'Save resolution message (guest has no account email for push alert)...'
                           }
-                          className="w-full px-2.5 py-2 text-[11px] rounded-lg bg-neutral-900 border border-neutral-700 text-white focus:outline-none focus:ring-1 focus:ring-amber-400"
+                          className="w-full px-2.5 py-2 text-[11px] rounded-lg bb-surface-card border bb-card-border text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                         />
                         <input
                           type="text"
                           value={noteDraft}
                           onChange={e => setNoteDraft(e.target.value)}
                           placeholder="Optional internal admin note..."
-                          className="w-full px-2.5 py-1.5 text-[11px] rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-200 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                          className="w-full px-2.5 py-1.5 text-[11px] rounded-lg bb-surface-card border bb-card-border text-slate-900 dark:text-neutral-200 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                         />
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setReplyOpenId(null)}
-                            className="px-2.5 py-1 text-[10px] text-neutral-400 hover:text-white cursor-pointer"
+                            className="px-2.5 py-1 text-[10px] text-slate-500 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -703,7 +703,7 @@ export const AdminAiCopilotPanel: React.FC<AdminAiCopilotPanelProps> = ({
                                 adminNote: noteDraft.trim() || undefined
                               })
                             }
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-500 disabled:opacity-50 text-neutral-950 text-[10px] font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bb-btn-cta disabled:opacity-50 text-[10px] font-bold cursor-pointer"
                           >
                             {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <AlertTriangle className="w-3 h-3 hidden" />}
                             <span>Send &amp; Save</span>

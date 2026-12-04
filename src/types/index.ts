@@ -1,9 +1,30 @@
-/**
- * BundleBay V2 Type Definitions
- * Complete Ghanaian Mobile Data Marketplace & Multi-Admin Control Centre
- */
-
 export type MobileNetwork = 'MTN' | 'Telecel' | 'AT';
+export type BundleCategory = 'data' | 'mashup';
+
+export interface DataBundle {
+  id: string;
+  network: MobileNetwork;
+  bundleCategory?: BundleCategory;
+  comboCost?: number;
+  mb?: number;
+  onnetMins?: number;
+  offnetMins?: number;
+  smsCount?: number;
+  name: string;
+  volumeGb: number;
+  priceGhs: number;
+  wholesalePriceGhs?: number;
+  datasikaProductId?: string;
+  validity: string;
+  validityDays?: number;
+  inStock: boolean;
+  isPopular?: boolean;
+  isBestValue?: boolean;
+  description: string;
+  providerPlanCode?: string;
+  datamartPlanCode?: string;
+  isCustom?: boolean;
+}
 
 export type OrderLifecycleStatus =
   | 'awaiting_payment'
@@ -16,31 +37,40 @@ export type OrderLifecycleStatus =
   | 'refunded'
   | 'manual_review';
 
-export interface DataBundle {
-  id: string;
-  network: MobileNetwork;
-  name: string;
-  volumeGb: number;
-  priceGhs: number;
-  validity: string;
-  description: string;
-  isPopular?: boolean;
-  isBestValue?: boolean;
-  inStock: boolean;
-  datamartPlanCode: string;
-  bundleCategory?: 'data' | 'mashup';
-  comboCost?: number;
-  mb?: number;
-  onnetMins?: number;
-  offnetMins?: number;
-  smsCount?: number;
-  validityDays?: number;
+export type OrderPaymentStatus = 'pending' | 'unpaid' | 'processing' | 'verified' | 'failed' | 'refunded';
+export type OrderFulfillmentStatus = 'pending' | 'processing' | 'delivered' | 'failed' | 'manual_review';
+export type PaymentChannel = 'Mobile Money' | 'Card' | 'Paystack' | 'BundleBay Wallet' | 'Sandbox Simulator' | string;
+
+export interface DeferredVerificationState {
+  status: 'pending' | 'verified' | 'timed_out_placed' | 'ineligible_placed';
+  startedAt: string;
+  attempts: number;
+  lastAttemptAt?: string;
+  resolvedAt?: string;
+  completedAt?: string;
+  maxDeadlineAt?: string;
+  placementOutcome?: string;
+  lastError?: string;
+  placedReason?: string;
+}
+
+export interface OrderVerificationMetadata {
+  accepted: boolean;
+  normalized: string;
+  verifiedAt: string;
+  apiStatus: string;
+  reason?: string | null;
+  verificationMs?: number;
+  storedVerified?: boolean;
+  gatewayMessage?: string;
+  rateLimited?: boolean;
 }
 
 export interface OrderRecord {
-  id: string; // Format: BB-XXXX-XXXX-XXX (and legacy BB-XXXX-XXXX)
+  id: string;
   userId?: string;
   userEmail?: string;
+  customerName?: string;
   network: MobileNetwork;
   bundleId: string;
   bundleName: string;
@@ -48,101 +78,255 @@ export interface OrderRecord {
   recipientPhone: string;
   normalizedNumber?: string;
   priceGhs: number;
-  originalPriceGhs?: number;
-  promoCode?: string;
-  discountGhs?: number;
-  paymentStatus: 'unpaid' | 'verified' | 'failed' | 'refunded';
-  fulfillmentStatus: 'pending' | 'processing' | 'delivered' | 'failed' | 'manual_review';
-  lifecycleStatus: OrderLifecycleStatus;
-  paymentReference: string;
-  paymentChannel?: string;
-  idempotencyKey?: string;
-  providerOrderReference?: string;
-  providerTransactionRef?: string;
-  providerAltReferences?: string[];
-  providerFulfillmentStatus?: string;
-  providerEta?: string;
-  verificationResult?: DataMartVerificationDetails;
-  verificationTimestamp?: string;
-  createdAt: string;
-  updatedAt: string;
-  notes?: string;
-  cancellationReason?: string;
-  cancelledBy?: string;
-  flaggedForReview?: boolean;
-  flaggedReason?: string;
-  deferredVerification?: DeferredVerificationState;
-  hiddenFromCustomer?: boolean;
-  bulkBatchId?: string;
+  supplierCostGhs?: number;
+  basePriceGhs?: number;
   agentId?: string;
   agentSlug?: string;
   agentStoreName?: string;
   agentMarkupGhs?: number;
+  giftVoucherCode?: string;
+  giftVoucherAmountGhs?: number;
+  originalPriceGhs?: number;
+  discountGhs?: number;
+  promoCode?: string;
+  bulkBatchId?: string;
+  paymentReference: string;
+  paymentChannel?: PaymentChannel;
+  paymentStatus: OrderPaymentStatus;
+  fulfillmentStatus: OrderFulfillmentStatus;
+  lifecycleStatus: OrderLifecycleStatus;
+  providerTransactionRef?: string;
+  providerOrderReference?: string;
+  providerAltReferences?: string[];
+  providerFulfillmentStatus?: string;
+  providerEta?: string;
+  heldForReview?: boolean;
+  supplierRefunded?: boolean;
+  correlationId?: string;
+  idempotencyKey?: string;
+  flaggedForReview?: boolean;
+  flaggedReason?: string;
+  hiddenFromCustomer?: boolean;
+  cancellationReason?: string;
+  cancelledBy?: string;
+  deferredVerification?: DeferredVerificationState;
+  verificationTimestamp?: string;
+  verificationMetadata?: OrderVerificationMetadata;
+  verificationResult?: OrderVerificationMetadata;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MomoLookupResult {
+  success?: boolean;
+  phone?: string;
+  network: MobileNetwork | 'Unknown';
+  registeredName: string | null;
+  status: 'registered' | 'not_registered' | 'unavailable' | 'unconfigured';
+  bankCode?: string;
+  source?: string;
+  message?: string;
+  note?: string;
+  checkedAt?: string;
+}
+
+export interface NumberVerificationResult {
+  valid: boolean;
+  formattedNumber: string;
+  detectedNetwork: MobileNetwork | 'Unknown';
+  matchesSelectedNetwork: boolean;
+  carrierStatus?: string;
+  error?: string;
+  momoLookup?: MomoLookupResult;
+  storedVerified?: boolean;
+  verificationMs?: number;
+  dataMartVerification?: OrderVerificationMetadata;
+}
+
+export interface GiftVoucherRecord {
+  id: string;
+  code: string;
+  amountGhs: number;
+  currency?: string;
+  status: 'active' | 'claimed' | 'revoked' | 'expired';
+  createdAt: string;
+  createdBy?: string;
+  createdByUid?: string;
+  createdByEmail?: string;
+  createdByName?: string;
+  issuerType?: string;
+  sourceOrderId?: string;
+  agentId?: string;
+  agentSlug?: string;
+  agentStoreName?: string;
+  recipientHint?: string;
+  note?: string;
+  message?: string;
+  expiresAt?: string;
+  claimedAt?: string;
+  claimedByUserId?: string;
+  claimedByUid?: string;
+  claimedByEmail?: string;
+  claimedOrderId?: string;
+}
+
+export interface SavedFavoriteNumber {
+  id: string;
+  label: string;
+  phone: string;
+  network: MobileNetwork;
+  momoName?: string;
+  savedAt: string;
+}
+
+export interface VerifiedNumberRecord {
+  normalizedNumber: string;
+  network: MobileNetwork;
+  accepted: boolean;
+  source: 'live_gateway' | 'order_verified' | 'admin';
+  verifiedAt: string;
+  expiresAt: string;
+  lastUsedAt?: string;
+  hitCount?: number;
+}
+
+export interface AgentSiteRecord {
+  id: string;
+  slug: string;
+  storeName: string;
+  tagline?: string;
+  heroBadge?: string;
+  ownerUid?: string;
+  ownerName?: string;
+  ownerEmail: string;
+  supportPhone?: string;
+  supportEmail?: string;
+  supportWhatsapp?: string;
+  themeColor?: 'ocean' | 'emerald' | 'indigo' | 'amber';
+  markupPercent: number;
+  markupFixedGhs: number;
+  bundlePriceOverrides?: Record<string, number>;
+  enabledNetworks?: {
+    MTN: boolean;
+    Telecel: boolean;
+    AT: boolean;
+  };
+  commissionRatePercent?: number;
+  status: 'active' | 'paused' | 'suspended';
+  totalOrders?: number;
+  ordersCount?: number;
+  completedOrdersCount?: number;
+  totalRevenueGhs?: number;
+  totalMarkupEarnedGhs?: number;
+  totalCommissionGhs?: number;
+  totalRegisteredCustomers?: number;
+  registeredCustomersCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AgentSite = AgentSiteRecord;
+
+export interface AgentCustomerRecord {
+  id: string;
+  agentId: string;
+  agentSlug: string;
+  agentStoreName?: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  phone?: string;
+  status: 'active' | 'suspended';
+  orderCount: number;
+  ordersCount?: number;
+  totalSpentGhs: number;
+  registeredAt: string;
+  lastOrderAt?: string;
+}
+
+export interface BulkOrderLineDraft {
+  id: string;
+  recipientPhone: string;
+  network: MobileNetwork;
+  bundleId: string;
+  bundleName: string;
+  volumeGb: number;
+  priceGhs: number;
+  valid: boolean;
+  error?: string;
+  normalizedPhone?: string;
+  momoName?: string;
+  mtnEligible?: boolean;
+  mtnEligibilityStatus?: 'verified' | 'rejected' | 'unavailable' | 'not_applicable';
+  mtnEligibilityMessage?: string;
+}
+
+export interface SavedPhoneContact {
+  id: string;
+  name: string;
+  phone: string;
+  network: MobileNetwork;
+  momoName?: string;
+  createdAt: string;
+}
+
+export interface ContactGroup {
+  id: string;
+  name: string;
+  description?: string;
+  defaultBundleId?: string;
+  contacts: SavedPhoneContact[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface TransactionRecord {
   id: string;
   orderId: string;
-  reference: string;
+  userEmail?: string;
+  customerEmail?: string;
+  customerPhone: string;
   amountGhs: number;
-  currency: 'GHS';
-  paymentMethod: string;
-  status: 'success' | 'failed' | 'abandoned' | 'refunded';
+  currency?: string;
+  reference: string;
+  channel?: string;
+  paymentMethod?: string;
+  status: 'success' | 'pending' | 'failed' | 'refunded';
   verified: boolean;
   paidAt: string;
-  customerPhone: string;
-  customerEmail: string;
-  refundDetails?: {
-    refundedAt: string;
-    reason: string;
-    amount: number;
-  };
 }
 
-export type UserRole = 'customer' | 'admin' | 'super_admin';
-
-export interface AdminPermissions {
-  canViewOrders: boolean;
-  canManageOrders: boolean;
-  canCancelOrders: boolean;
-  canViewCustomers: boolean;
-  canManageCustomers: boolean;
-  canManageProducts: boolean;
-  canViewTransactions: boolean;
-  canReviewFailed: boolean;
-  canManageSupport: boolean;
-  canViewAnalytics: boolean;
-  canManageNotifications: boolean;
-  canManageSettings: boolean;
-  canManageAdmins: boolean;
-}
-
-export interface UserAccount {
+export interface CustomerRecord {
   uid: string;
-  email: string;
   displayName: string;
-  phone?: string;
-  role: UserRole;
-  isEmailVerified: boolean;
-  createdAt: string;
-  permissions?: AdminPermissions;
-  mfaEnabled?: boolean;
-  status?: 'active' | 'suspended';
+  email: string;
+  phone: string;
+  status: 'active' | 'suspended';
+  suspensionReason?: string;
   suspendedUntil?: string;
   suspensionDuration?: string;
-  lastLoginAt?: string;
   walletBalanceGhs?: number;
+  totalToppedUpGhs?: number;
+  walletUpdatedAt?: string;
+  registeredAgentId?: string;
+  registeredAgentSlug?: string;
+  registeredAgentName?: string;
+  createdAt: string;
+  orderCount: number;
+  totalSpentGhs: number;
+  lastOrderDate?: string;
 }
 
 export type WalletTransactionType =
   | 'topup'
   | 'purchase'
   | 'refund'
-  | 'voucher_mint'
-  | 'voucher_claim'
   | 'admin_credit'
   | 'admin_debit'
-  | 'admin_set';
+  | 'admin_set'
+  | 'voucher_claim'
+  | 'voucher_mint';
 
 export interface WalletTransactionRecord {
   id: string;
@@ -156,61 +340,76 @@ export interface WalletTransactionRecord {
   balanceAfterGhs: number;
   reference: string;
   orderId?: string;
+  agentStoreName?: string;
   note: string;
   adminEmail?: string;
   createdAt: string;
-  status: 'pending' | 'completed' | 'failed';
-  agentId?: string;
-  agentSlug?: string;
-  agentStoreName?: string;
+  status: 'completed' | 'pending' | 'failed';
 }
 
-export interface CustomerRecord {
-  uid: string;
-  displayName: string;
-  email: string;
-  phone: string;
-  status: 'active' | 'suspended';
-  suspendedUntil?: string;
-  suspensionDuration?: string;
-  createdAt: string;
-  orderCount: number;
-  totalSpentGhs: number;
-  walletBalanceGhs?: number;
-  walletUpdatedAt?: string;
-  totalToppedUpGhs?: number;
-  walletTransactionsCount?: number;
-  lastOrderDate?: string;
-  suspensionReason?: string;
-  registeredAgentId?: string;
-  registeredAgentSlug?: string;
-  registeredAgentName?: string;
-}
-
-export interface AdminAuditLog {
+export interface NotificationRecord {
   id: string;
-  timestamp: string;
-  adminEmail: string;
-  adminRole: UserRole;
-  action: string;
-  targetRecord?: string;
-  reason?: string;
-  details: Record<string, unknown>;
-  beforeState?: Record<string, unknown>;
-  afterState?: Record<string, unknown>;
+  userId: string;
+  userEmail: string;
+  type: 'order_update' | 'wallet' | 'price_alert' | 'support' | 'support_ticket' | 'system';
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+  linkView?: string;
+  referenceId?: string;
+}
+
+export type AppNotification = NotificationRecord;
+
+export type AdminRole = 'super_admin' | 'admin' | 'customer';
+
+export interface AdminPermissions {
+  canViewOrders?: boolean;
+  canManageOrders: boolean;
+  canCancelOrders: boolean;
+  canViewCustomers?: boolean;
+  canManageCustomers: boolean;
+  canManageProducts: boolean;
+  canViewTransactions?: boolean;
+  canReviewFailed?: boolean;
+  canManageSupport?: boolean;
+  canViewAnalytics: boolean;
+  canManageNotifications?: boolean;
+  canManageSettings: boolean;
+  canManageAdmins?: boolean;
+  canManageTeam?: boolean;
+}
+
+export interface UserAccount {
+  uid: string;
+  email: string;
+  displayName: string;
+  phone: string;
+  walletBalanceGhs?: number;
+  role: AdminRole;
+  permissions?: AdminPermissions;
+  isEmailVerified?: boolean;
+  mfaEnabled?: boolean;
+  status: 'active' | 'suspended';
+  suspensionReason?: string;
+  suspendedUntil?: string;
+  lastLoginAt?: string;
+  createdAt: string;
 }
 
 export interface AdminInvitation {
   id: string;
+  token: string;
+  inviteCode?: string;
   email: string;
-  role: 'admin' | 'super_admin';
+  role: 'super_admin' | 'admin';
   permissions: AdminPermissions;
   invitedBy: string;
-  createdAt: string;
+  status: 'pending' | 'accepted' | 'expired' | 'revoked';
   expiresAt: string;
-  status: 'pending' | 'accepted' | 'revoked';
-  inviteCode: string;
-  token: string;
+  createdAt: string;
+  acceptedAt?: string;
 }
 
 export interface NetworkSpeedNotice {
@@ -221,20 +420,12 @@ export interface NetworkSpeedNotice {
   enabled: boolean;
 }
 
-export interface PublicPromoSummary {
-  id: string;
-  code: string;
-  discountType: 'percent' | 'fixed';
-  discountValue: number;
-  minOrderGhs?: number;
-  description?: string;
-  expiresAt?: string;
-}
-
 export interface FounderMilestone {
   phase: string;
   title: string;
   description: string;
+  year?: string;
+  detail?: string;
 }
 
 export interface FounderContentConfig {
@@ -256,25 +447,56 @@ export interface FounderContentConfig {
   founderNote: string;
   milestones: FounderMilestone[];
   updatedAt?: string;
+  updatedBy?: string;
 }
+
+export type FounderContent = FounderContentConfig;
 
 export interface SystemConfiguration {
   mtnEnabled: boolean;
-  telecelEnabled: boolean;
-  atEnabled: boolean;
   mashupEnabled?: boolean;
   mashupOpen?: boolean;
-  whatsappSupportNumber: string;
-  backupSupportNumbers: string[];
-  maintenanceMode: boolean;
+  telecelEnabled: boolean;
+  atEnabled: boolean;
+  maintenanceMode?: boolean;
   maintenanceMessage?: string;
+  whatsappSupportNumber: string;
+  backupSupportNumbers?: string[];
+  whatsappGroupUrl?: string;
   promosVisible?: boolean;
   promoBannerHeadline?: string;
   paystackConfigured: boolean;
   datamartConfigured: boolean;
-  geminiConfigured: boolean;
+  datasikaConfigured?: boolean;
+  geminiConfigured?: boolean;
+  unavailableNetworks?: string[];
   speedNotices: NetworkSpeedNotice[];
   founderContent?: FounderContentConfig;
+}
+
+export interface ProviderWalletSnapshot {
+  configured: boolean;
+  ok: boolean;
+  balanceGhs: number;
+  currency: string;
+  spendCapGhs: number | null;
+  spentGhs: number | null;
+  capRemainingGhs: number | null;
+  spendableBalanceGhs: number;
+  asOf?: string;
+  error?: string;
+}
+
+export interface ProviderCatalogSnapshot {
+  configured: boolean;
+  ok: boolean;
+  available: boolean;
+  unavailableNetworks: string[];
+  reason?: string | null;
+  enabledServices?: string[];
+  bundlesCount: number;
+  syncedAt?: string;
+  error?: string;
 }
 
 export interface PromoCodeRecord {
@@ -287,8 +509,18 @@ export interface PromoCodeRecord {
   usedCount: number;
   active: boolean;
   description?: string;
-  expiresAt?: string;
   createdAt: string;
+  expiresAt?: string;
+}
+
+export interface PublicPromoSummary {
+  id?: string;
+  code: string;
+  discountType: 'percent' | 'fixed';
+  discountValue: number;
+  minOrderGhs?: number;
+  description?: string;
+  expiresAt?: string;
 }
 
 export interface SystemHealthReport {
@@ -302,69 +534,100 @@ export interface SystemHealthReport {
   paystackMode: 'live' | 'test' | 'unconfigured';
   paystackKeyMatch: boolean;
   datamartConfigured: boolean;
+  datasikaConfigured?: boolean;
   geminiConfigured: boolean;
   sessionSecretConfigured: boolean;
   adminAccessKeyConfigured: boolean;
   webhookUrl: string;
   appUrlConfigured: boolean;
-  maintenanceMode: boolean;
+  maintenanceMode?: boolean;
+  providerWallet?: ProviderWalletSnapshot;
+  providerCatalog?: ProviderCatalogSnapshot;
   warnings: string[];
   checkedAt: string;
 }
 
-export interface DeferredVerificationState {
-  status: 'pending' | 'verified' | 'timed_out_placed' | 'ineligible_placed';
-  attempts: number;
-  startedAt: string;
-  lastAttemptAt?: string;
-  completedAt?: string;
-  maxDeadlineAt?: string;
-  lastError?: string;
-  placementOutcome?: 'placed_after_verify' | 'placed_for_admin_review' | 'placed_on_gateway' | 'manual_review';
+export interface AdminAuditLog {
+  id: string;
+  timestamp: string;
+  adminEmail: string;
+  role?: AdminRole;
+  adminRole?: AdminRole;
+  action: string;
+  targetRecord?: string;
+  beforeState?: any;
+  afterState?: any;
+  reason?: string;
+  details?: any;
+  metadata?: any;
 }
 
-export interface DataMartVerificationDetails {
-  accepted: boolean;
-  normalized: string;
-  reason: string | null;
-  verifiedAt: string;
-  apiStatus: 'success' | 'rejected' | 'unavailable' | 'unconfigured_key' | 'deferred_background';
-  gatewayMessage?: string;
-  storedVerified?: boolean;
-  verificationMs?: number;
+export interface AnalyticsSummary {
+  totalRevenueGhs: number;
+  verifiedPaymentRevenueGhs: number;
+  deliveredRevenueGhs: number;
+  totalSupplierCostGhs?: number;
+  estimatedNetProfitGhs?: number;
+  verifiedTransactionsCount: number;
+  totalOrders: number;
+  completedOrders: number;
+  pendingOrders: number;
+  processingOrders: number;
+  reviewOrders: number;
+  heldForReviewOrders?: number;
+  supplierRefundedOrders?: number;
+  failedOrders: number;
+  successRate: number;
+  networkBreakdown: {
+    MTN: number;
+    Telecel: number;
+    AT: number;
+  };
+  openTicketsCount?: number;
+  totalTicketsCount?: number;
+  activeAlertsCount?: number;
+  triggeredAlertsCount?: number;
+  verificationChecksCount?: number;
+  unreadAiRequestsCount?: number;
 }
 
-export interface MomoLookupResult {
-  status: 'registered' | 'not_registered' | 'unavailable' | 'unconfigured';
-  registeredName: string | null;
-  network: MobileNetwork | 'Unknown';
-  bankCode?: string;
-  message?: string;
-  checkedAt: string;
-}
+export type AdminAiRequestCategory =
+  | 'support'
+  | 'order_issue'
+  | 'pricing'
+  | 'bulk'
+  | 'technical'
+  | 'general'
+  | 'custom_bulk_quote'
+  | 'wallet_billing'
+  | 'network_outage'
+  | 'feature_request'
+  | 'general_escalation';
 
-export interface NumberVerificationResult {
-  valid: boolean;
-  formattedNumber: string;
-  detectedNetwork: MobileNetwork | 'Unknown';
-  matchesSelectedNetwork: boolean;
-  error?: string;
-  carrierStatus?: 'ACTIVE' | 'INACTIVE' | 'PORTED';
-  dataMartVerification?: DataMartVerificationDetails;
-  momoLookup?: MomoLookupResult;
-  storedVerified?: boolean;
-  verificationMs?: number;
-}
+export type AdminAiRequestPriority = 'low' | 'normal' | 'high' | 'urgent';
 
-export interface VerifiedNumberRecord {
-  normalizedNumber: string;
-  network: MobileNetwork;
-  accepted: boolean;
-  source: 'live_gateway' | 'order_verified';
-  verifiedAt: string;
-  expiresAt: string;
-  lastUsedAt?: string;
-  hitCount?: number;
+export interface AdminAiRequestNotification {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  status: 'new' | 'acknowledged' | 'resolved';
+  category: AdminAiRequestCategory;
+  priority: AdminAiRequestPriority;
+  title: string;
+  summary: string;
+  customerMessage: string;
+  customerEmail?: string;
+  customerName?: string;
+  customerPhone?: string;
+  conversationId?: string;
+  urgency?: 'normal' | 'high';
+  relatedOrderId?: string;
+  agentId?: string;
+  agentSlug?: string;
+  adminNote?: string;
+  adminReply?: string;
+  acknowledgedBy?: string;
+  resolvedBy?: string;
 }
 
 export type AssistantAction =
@@ -387,16 +650,16 @@ export type AssistantAction =
       orderId: string;
     }
   | {
+      type: 'save_favorite_number';
+      label: string;
+      phone: string;
+      network: MobileNetwork;
+    }
+  | {
       type: 'create_price_alert';
       label: string;
       bundleId: string;
       targetPriceGhs: number;
-    }
-  | {
-      type: 'save_favorite_number';
-      label: string;
-      phone: string;
-      network: MobileNetwork | 'Unknown';
     }
   | {
       type: 'navigate_view';
@@ -405,49 +668,47 @@ export type AssistantAction =
         | 'marketplace'
         | 'budget-planner'
         | 'tracking'
-        | 'price-alerts'
-        | 'support-tickets'
         | 'transactions'
         | 'profile'
-        | 'faq'
         | 'about'
+        | 'price-alerts'
+        | 'support-tickets'
+        | 'faq'
+        | 'terms'
+        | 'privacy'
+        | 'refund-policy'
         | 'agent-portal';
     }
   | {
       type: 'notify_admin';
       label: string;
       requestId: string;
-      status: 'new' | 'acknowledged' | 'resolved';
+      status?: string;
     }
   | {
       type: 'clear_failed_orders';
       label: string;
-      clearedIds?: string[];
+      clearedIds: string[];
     };
 
-export type PriceAlertStatus = 'active' | 'paused' | 'triggered';
-
-export interface PriceAlert {
+export interface PersistedAiChatMessage {
   id: string;
-  userId: string;
-  userEmail: string;
-  network: MobileNetwork;
-  bundleId: string;
-  bundleName: string;
-  bundleSize: string;
-  currentPriceGhs: number;
-  targetPriceGhs: number;
-  status: PriceAlertStatus;
-  createdAt: string;
-  updatedAt: string;
-  lastCheckedAt: string;
-  triggeredAt?: string;
-  triggeredPriceGhs?: number;
-  lastNotifiedPrice?: number;
-  notificationChannelMessage?: string;
+  role: 'user' | 'assistant';
+  text: string;
+  time?: string;
+  createdAt?: string;
+  isAiGrounded?: boolean;
+  actions?: AssistantAction[];
+  actionsExecuted?: any[];
 }
 
 export type TicketCategory =
+  | 'Missing Bundle / Non-Delivery'
+  | 'Payment Not Reflected'
+  | 'Wrong Number Entered'
+  | 'Refund Request'
+  | 'General Inquiry'
+  | 'MTN Number Barring Inquiry'
   | 'Payment issue'
   | 'Bundle not received'
   | 'Wrong recipient number'
@@ -456,175 +717,73 @@ export type TicketCategory =
   | 'Refund request'
   | 'Other';
 
-export type TicketStatus =
-  | 'Open'
-  | 'In Progress'
-  | 'Awaiting Customer'
-  | 'Resolved'
-  | 'Closed';
+export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
+export type TicketStatus = 'Open' | 'In Progress' | 'Awaiting Customer' | 'Resolved' | 'Closed';
 
 export interface TicketMessage {
   id: string;
-  ticketId: string;
-  senderRole: 'customer' | 'admin';
+  ticketId?: string;
+  senderRole: 'customer' | 'admin' | 'system';
+  senderEmail: string;
   senderName: string;
-  senderEmail?: string;
   body: string;
   createdAt: string;
   isInternalNote?: boolean;
 }
 
 export interface SupportTicket {
-  id: string; // Format: BB-TKT-XXXXXX
-  userId: string;
-  userEmail: string;
-  customerName?: string;
-  category: TicketCategory;
-  subject: string;
-  description: string;
+  id: string;
+  orderId?: string;
   orderReference?: string;
+  userId?: string;
+  userEmail: string;
+  userName?: string;
+  customerName?: string;
+  phone?: string;
+  category: TicketCategory;
+  priority?: TicketPriority;
   status: TicketStatus;
+  subject: string;
+  description?: string;
   assignedAdminEmail?: string;
+  messages: TicketMessage[];
+  internalNotes?: any[];
   createdAt: string;
   updatedAt: string;
-  messages: TicketMessage[];
-  internalNotes?: TicketMessage[];
 }
 
-export interface AppNotification {
+export interface PriceAlert {
   id: string;
-  userId: string;
+  userId?: string;
   userEmail: string;
-  type: 'price_alert' | 'support_ticket' | 'order_update' | 'wallet' | 'system';
-  title: string;
-  message: string;
-  read: boolean;
+  phone?: string;
+  bundleId: string;
+  bundleSize?: string;
+  network: MobileNetwork;
+  bundleName: string;
+  currentPriceAtCreation?: number;
+  currentPriceGhs?: number;
+  targetPriceGhs: number;
+  status: 'active' | 'triggered' | 'cancelled' | 'paused';
+  triggeredAt?: string;
+  triggeredPriceGhs?: number;
+  lastCheckedAt?: string;
+  lastNotifiedPrice?: number;
+  notificationChannelMessage?: string;
   createdAt: string;
-  linkView?: string;
-  referenceId?: string;
+  updatedAt: string;
 }
 
-export interface VerificationLogEntry {
+export interface VerificationLog {
   id: string;
   phone: string;
   normalized: string;
   network: MobileNetwork;
   accepted: boolean;
   apiStatus: string;
-  reason?: string;
-  checkedAt: string;
+  reason?: string | null;
   userEmail?: string;
+  checkedAt: string;
 }
 
-export type AdminAiRequestCategory =
-  | 'order_issue'
-  | 'custom_bulk_quote'
-  | 'wallet_billing'
-  | 'network_outage'
-  | 'feature_request'
-  | 'general_escalation';
-
-export type AdminAiRequestPriority = 'low' | 'normal' | 'high' | 'urgent';
-
-export interface AdminAiRequestNotification {
-  id: string;
-  category: AdminAiRequestCategory;
-  priority: AdminAiRequestPriority;
-  title: string;
-  summary: string;
-  customerMessage: string;
-  customerName?: string;
-  customerEmail?: string;
-  customerPhone?: string;
-  relatedOrderId?: string;
-  agentId?: string;
-  agentSlug?: string;
-  status: 'new' | 'acknowledged' | 'resolved';
-  adminNote?: string;
-  adminReply?: string;
-  createdAt: string;
-  updatedAt: string;
-  acknowledgedBy?: string;
-  resolvedBy?: string;
-}
-
-export interface AgentSite {
-  id: string;
-  slug: string;
-  storeName: string;
-  tagline?: string;
-  ownerUid?: string;
-  ownerEmail: string;
-  ownerName: string;
-  supportPhone: string;
-  supportEmail?: string;
-  markupPercent: number;
-  markupFixedGhs?: number;
-  status: 'active' | 'suspended';
-  registeredCustomersCount: number;
-  ordersCount: number;
-  completedOrdersCount: number;
-  totalRevenueGhs: number;
-  totalMarkupEarnedGhs: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface GiftVoucherRecord {
-  id: string;
-  code: string;
-  amountGhs: number;
-  currency: 'GHS';
-  createdByUid: string;
-  createdByEmail: string;
-  createdByName?: string;
-  issuerType: 'customer' | 'agent' | 'admin';
-  agentId?: string;
-  agentSlug?: string;
-  agentStoreName?: string;
-  recipientHint?: string;
-  message?: string;
-  status: 'active' | 'claimed' | 'revoked' | 'expired';
-  claimedByUid?: string;
-  claimedByEmail?: string;
-  claimedAt?: string;
-  expiresAt?: string;
-  createdAt: string;
-}
-
-export interface AgentCustomerRecord {
-  id: string;
-  agentId: string;
-  agentSlug: string;
-  agentStoreName: string;
-  uid: string;
-  email: string;
-  displayName: string;
-  phone: string;
-  status: 'active' | 'suspended';
-  registeredAt: string;
-  ordersCount: number;
-  totalSpentGhs: number;
-  lastOrderAt?: string;
-}
-
-export interface PersistedAiChatMessage {
-  id: string;
-  role: 'assistant' | 'user';
-  text: string;
-  time: string;
-  actions?: AssistantAction[];
-  actionsExecuted?: string[];
-  webSources?: Array<{ title: string; uri: string }>;
-  orderCard?: {
-    id: string;
-    status: string;
-    network: string;
-    bundleName: string;
-    recipientPhone: string;
-    eta?: string;
-  };
-  isAiGrounded?: boolean;
-}
-
-
+export type VerificationLogEntry = VerificationLog;

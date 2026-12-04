@@ -48,7 +48,6 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
       if (finishedRef.current) return;
       const elapsed = Math.max(0, now - (startedAtRef.current ?? now));
       const ratio = Math.min(elapsed / totalDurationMs, 1);
-      // Smooth monotonic ease-out curve from 4% -> 100%
       const eased = 1 - Math.pow(1 - ratio, 1.65);
       const rawPct = Math.max(4, Math.min(100, Math.round(4 + eased * 96)));
       const nextProgress = Math.max(highWaterRef.current, rawPct);
@@ -100,9 +99,9 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.02 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#041824] via-[#073B4C] to-[#0B4F6C] text-white px-6 py-8 sm:py-10 select-none"
+          className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bb-splash-shell px-6 py-8 sm:py-10 select-none"
         >
-          {/* Ambient Ocean Bubbles floating from the very bottom */}
+          {/* Ambient Bubbles floating from the very bottom */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             {SPLASH_BUBBLES.map((bubble, idx) => (
               <span
@@ -122,9 +121,10 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
               />
             ))}
 
-            {/* Subtle Coastal Horizon Wave Layer */}
+            {/* Subtle Theme-Tinted Horizon Wave Layer */}
             <svg
-              className="absolute bottom-0 left-0 w-[200%] h-28 sm:h-36 text-cyan-300/[0.08] bb-wave-slow"
+              className="absolute bottom-0 left-0 w-[200%] h-28 sm:h-36 opacity-20 bb-wave-slow"
+              style={{ color: 'var(--bb-wave-crest-1)' }}
               viewBox="0 0 1440 120"
               preserveAspectRatio="none"
             >
@@ -137,13 +137,13 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
 
           {/* Top Bar: Subtle Skip Action */}
           <div className="relative z-10 flex items-center justify-between max-w-4xl w-full mx-auto">
-            <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-200/75">
+            <span className="font-mono text-[11px] uppercase tracking-[0.22em] bb-splash-subtext opacity-85">
               Ghana Mobile Data Marketplace
             </span>
             <button
               type="button"
               onClick={onFinish}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bb-hero-chip border text-xs font-semibold transition-colors cursor-pointer"
             >
               <span>Enter Store</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -156,18 +156,20 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
               {/* Expanding Concentric Signal Rings */}
               <span
                 aria-hidden="true"
-                className="absolute w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border border-cyan-300/35 bb-sonar-ring"
+                className="absolute w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border bb-sonar-ring"
+                style={{ borderColor: 'color-mix(in srgb, var(--bb-splash-accent) 42%, transparent)' }}
               />
               <span
                 aria-hidden="true"
-                className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-[2rem] border border-sky-300/20 bb-sonar-ring-delayed"
+                className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-[2rem] border bb-sonar-ring-delayed"
+                style={{ borderColor: 'color-mix(in srgb, var(--bb-splash-accent) 25%, transparent)' }}
               />
 
               <motion.div
                 initial={{ scale: 0.72, opacity: 0, y: 14 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 280, damping: 20 }}
-                className="relative p-2 rounded-[26px] bg-white/10 backdrop-blur-md border border-white/20 shadow-2xl shadow-cyan-950/50"
+                className="relative p-2 rounded-[26px] bb-splash-chip backdrop-blur-md border border-current/20 shadow-2xl"
               >
                 <BundleBayLogo size="xl" />
               </motion.div>
@@ -181,10 +183,10 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
             >
               <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight">
                 <span>Bundle</span>
-                <span className="text-cyan-300">Bay</span>
-                <span className="text-amber-300 ml-1">GH</span>
+                <span className="bb-splash-accent">Bay</span>
+                <span className="ml-1 opacity-90">GH</span>
               </h1>
-              <p className="text-xs sm:text-sm text-sky-100/80 max-w-md mx-auto">
+              <p className="text-xs sm:text-sm bb-splash-subtext max-w-md mx-auto">
                 Wholesale MTN, Telecel &amp; AT non-expiry data bundles with instant SIM MoMo verification.
               </p>
             </motion.div>
@@ -196,15 +198,18 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
               transition={{ duration: 0.35, delay: 0.22 }}
               className="w-full max-w-xs space-y-2.5 pt-2"
             >
-              <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-current/15 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-sky-300 to-amber-300 transition-[width] duration-100 ease-linear"
-                  style={{ width: `${progress}%` }}
+                  className="h-full rounded-full transition-[width] duration-100 ease-linear"
+                  style={{
+                    width: `${progress}%`,
+                    background: 'linear-gradient(90deg, var(--bb-splash-accent), var(--bb-500), var(--bb-400))'
+                  }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] font-medium text-cyan-100/80">
+              <div className="flex items-center justify-between text-[11px] font-medium bb-splash-subtext">
                 <span className="truncate">{statusLabel}</span>
-                <span className="font-mono font-bold tabular-nums text-amber-300 shrink-0 ml-2">
+                <span className="font-mono font-bold tabular-nums bb-splash-accent shrink-0 ml-2">
                   {progress}%
                 </span>
               </div>
@@ -218,15 +223,15 @@ export const BundleBaySplash: React.FC<BundleBaySplashProps> = ({ isVisible, onF
             transition={{ duration: 0.45, delay: 0.24 }}
             className="relative z-10 flex flex-col items-center gap-2 text-center"
           >
-            <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-white/12 via-cyan-400/15 to-amber-400/15 border border-cyan-200/30 backdrop-blur-md shadow-lg shadow-black/20">
+            <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bb-hero-chip border backdrop-blur-md shadow-lg">
               <BundleBayLogo size="xs" />
-              <span className="text-xs sm:text-sm text-sky-100/90 font-medium tracking-wide">
+              <span className="text-xs sm:text-sm font-medium tracking-wide">
                 Engineered by{' '}
-                <strong className="font-display font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-200">
+                <strong className="font-display font-extrabold bb-splash-accent">
                   Prince Opoku
                 </strong>
               </span>
-              <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-widest text-cyan-200/80 border-l border-white/20 pl-2.5">
+              <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-widest bb-splash-subtext border-l border-current/20 pl-2.5">
                 Prixon
               </span>
             </div>

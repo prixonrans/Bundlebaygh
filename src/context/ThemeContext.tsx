@@ -2,11 +2,70 @@ import React, { createContext, useContext, useState, useLayoutEffect } from 'rea
 
 export type ColorTheme = 'ocean' | 'gold' | 'emerald' | 'sapphire' | 'amber';
 
+export interface ThemeMeta {
+  id: ColorTheme;
+  name: string;
+  subtitle: string;
+  swatchColor: string;
+  secondarySwatchColor: string;
+  lightMetaColor: string;
+  darkMetaColor: string;
+}
+
+export const THEME_OPTIONS: ThemeMeta[] = [
+  {
+    id: 'ocean',
+    name: 'Sea-Blue & Aqua',
+    subtitle: 'Coastal ocean canvas',
+    swatchColor: '#0284c7',
+    secondarySwatchColor: '#0b4f6c',
+    lightMetaColor: '#0284c7',
+    darkMetaColor: '#020617'
+  },
+  {
+    id: 'gold',
+    name: 'Gold & White',
+    subtitle: 'Clean ivory & warm gold',
+    swatchColor: '#f59e0b',
+    secondarySwatchColor: '#ffffff',
+    lightMetaColor: '#facc15',
+    darkMetaColor: '#0b0a08'
+  },
+  {
+    id: 'emerald',
+    name: 'Mint Emerald',
+    subtitle: 'Crisp botanical green',
+    swatchColor: '#059669',
+    secondarySwatchColor: '#d1fae5',
+    lightMetaColor: '#059669',
+    darkMetaColor: '#04100c'
+  },
+  {
+    id: 'sapphire',
+    name: 'Royal Sapphire',
+    subtitle: 'Executive deep blue',
+    swatchColor: '#2563eb',
+    secondarySwatchColor: '#dbeafe',
+    lightMetaColor: '#2563eb',
+    darkMetaColor: '#050914'
+  },
+  {
+    id: 'amber',
+    name: 'Sunset Amber',
+    subtitle: 'Warm tangerine glow',
+    swatchColor: '#ea580c',
+    secondarySwatchColor: '#ffedd5',
+    lightMetaColor: '#ea580c',
+    darkMetaColor: '#120a06'
+  }
+];
+
 interface ThemeContextType {
   theme: ColorTheme;
   setTheme: (theme: ColorTheme) => void;
   isDark: boolean;
   toggleDark: () => void;
+  activeThemeMeta: ThemeMeta;
   primaryColorClass: string;
   primaryBgClass: string;
   primaryHoverBgClass: string;
@@ -15,13 +74,9 @@ interface ThemeContextType {
 
 const VALID_THEMES: ColorTheme[] = ['ocean', 'gold', 'emerald', 'sapphire', 'amber'];
 
-const THEME_COLORS: Record<ColorTheme, string> = {
-  ocean: '#0284c7',
-  gold: '#d97706',
-  emerald: '#059669',
-  sapphire: '#2563eb',
-  amber: '#ea580c'
-};
+function getThemeMeta(theme: ColorTheme): ThemeMeta {
+  return THEME_OPTIONS.find((item) => item.id === theme) || THEME_OPTIONS[0];
+}
 
 function safeReadStorage(key: string): string | null {
   try {
@@ -56,9 +111,10 @@ function applyThemeToDom(theme: ColorTheme, isDark: boolean): void {
     root.style.colorScheme = 'light';
   }
 
+  const meta = getThemeMeta(theme);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', isDark ? '#0f172a' : THEME_COLORS[theme]);
+    metaTheme.setAttribute('content', isDark ? meta.darkMetaColor : meta.lightMetaColor);
   }
 }
 
@@ -92,7 +148,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [theme, isDark]);
 
   const toggleDark = () => {
-    setIsDark(prev => {
+    setIsDark((prev) => {
       const next = !prev;
       safeWriteStorage('bundlebay_dark', next ? 'true' : 'false');
       applyThemeToDom(theme, next);
@@ -107,33 +163,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setThemeState(t);
   };
 
-  // Dynamic theme styling tokens (Ocean Sea-Blue & Aqua default)
-  let primaryColorClass = 'text-sky-700 dark:text-cyan-400';
-  let primaryBgClass = 'bg-sky-700 text-white';
-  let primaryHoverBgClass = 'hover:bg-sky-800';
-  let badgeBgClass = 'bg-sky-50 text-sky-900 border-sky-200 dark:bg-sky-950/40 dark:text-cyan-300 dark:border-sky-800';
+  const activeThemeMeta = getThemeMeta(theme);
 
-  if (theme === 'gold') {
-    primaryColorClass = 'text-amber-600 dark:text-amber-400';
-    primaryBgClass = 'bg-amber-600 text-white';
-    primaryHoverBgClass = 'hover:bg-amber-700';
-    badgeBgClass = 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800';
-  } else if (theme === 'emerald') {
-    primaryColorClass = 'text-emerald-600 dark:text-emerald-400';
-    primaryBgClass = 'bg-emerald-600 text-white';
-    primaryHoverBgClass = 'hover:bg-emerald-700';
-    badgeBgClass = 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800';
-  } else if (theme === 'sapphire') {
-    primaryColorClass = 'text-blue-600 dark:text-blue-400';
-    primaryBgClass = 'bg-blue-600 text-white';
-    primaryHoverBgClass = 'hover:bg-blue-700';
-    badgeBgClass = 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800';
-  } else if (theme === 'amber') {
-    primaryColorClass = 'text-orange-600 dark:text-orange-400';
-    primaryBgClass = 'bg-orange-600 text-white';
-    primaryHoverBgClass = 'hover:bg-orange-700';
-    badgeBgClass = 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800';
-  }
+  // Contrast-safe semantic styling helpers backed by CSS variables
+  const primaryColorClass = 'bb-theme-text';
+  const primaryBgClass = 'bb-btn-cta';
+  const primaryHoverBgClass = '';
+  const badgeBgClass = 'bb-theme-soft-badge';
 
   return (
     <ThemeContext.Provider
@@ -142,6 +178,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setTheme,
         isDark,
         toggleDark,
+        activeThemeMeta,
         primaryColorClass,
         primaryBgClass,
         primaryHoverBgClass,

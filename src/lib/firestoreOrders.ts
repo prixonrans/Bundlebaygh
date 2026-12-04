@@ -90,7 +90,9 @@ export function toTrackingPayload(order: OrderRecord): TrackingOrderDocument | n
     normalizedNumber: normalized,
     priceGhs: Math.max(0, Math.min(100000, Number(order.priceGhs) || 0)),
     paymentReference: clip(order.paymentReference || cleanId, 128) || cleanId,
-    paymentStatus: VALID_PAYMENT.has(order.paymentStatus) ? order.paymentStatus : 'unpaid',
+    paymentStatus: VALID_PAYMENT.has(order.paymentStatus)
+      ? (order.paymentStatus as TrackingOrderDocument['paymentStatus'])
+      : 'unpaid',
     fulfillmentStatus: VALID_FULFILLMENT.has(order.fulfillmentStatus) ? order.fulfillmentStatus : 'pending',
     lifecycleStatus: VALID_LIFECYCLE.has(order.lifecycleStatus) ? order.lifecycleStatus : 'awaiting_payment',
     isGuest: !order.userId,

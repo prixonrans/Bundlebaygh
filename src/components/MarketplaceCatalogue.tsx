@@ -93,7 +93,6 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
 }) => {
   const [hubTab, setHubTab] = useState<HubTab>('bundles');
   const [filterValidity, setFilterValidity] = useState<'all' | 'non-expiry' | '30-days'>('all');
-  const [onlyMashup, setOnlyMashup] = useState(false);
   const [sortBy, setSortBy] = useState<'default' | 'price-asc' | 'volume-desc' | 'value-asc'>('default');
   const [copiedPromoCode, setCopiedPromoCode] = useState<string | null>(null);
   const [compareBundleIds, setCompareBundleIds] = useState<string[]>([]);
@@ -150,10 +149,6 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
 
   const filtered = useMemo(() => {
     return products.filter((bundle) => {
-      if (onlyMashup && bundle.bundleCategory !== 'mashup') {
-        return false;
-      }
-
       if (selectedNetwork !== 'ALL' && bundle.network !== selectedNetwork) {
         return false;
       }
@@ -164,8 +159,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
         const matchNetwork = bundle.network.toLowerCase().includes(q);
         const matchSize = `${bundle.volumeGb}gb`.includes(q) || `${bundle.volumeGb} gb`.includes(q);
         const matchDesc = bundle.description.toLowerCase().includes(q);
-        const matchMashup = bundle.bundleCategory === 'mashup' && ('mashup'.includes(q) || (bundle.comboCost ? String(bundle.comboCost).includes(q) : false));
-        if (!matchName && !matchNetwork && !matchSize && !matchDesc && !matchMashup) {
+        if (!matchName && !matchNetwork && !matchSize && !matchDesc) {
           return false;
         }
       }
@@ -184,7 +178,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
 
       return true;
     });
-  }, [products, selectedNetwork, searchQuery, filterValidity, onlyMashup]);
+  }, [products, selectedNetwork, searchQuery, filterValidity]);
 
   const sortedFiltered = useMemo(() => {
     return [...filtered].sort((a, b) => {
@@ -257,7 +251,6 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
   const renderBundleCard = (bundle: DataBundle, index: number) => {
     const networkDisabled = isNetworkDisabled(bundle.network);
     const canPurchase = bundle.inStock && !networkDisabled;
-    const isMashup = bundle.bundleCategory === 'mashup';
     const pricePerGb = bundle.volumeGb > 0 ? bundle.priceGhs / bundle.volumeGb : 0;
     const isCompared = compareBundleIds.includes(bundle.id);
 
@@ -271,20 +264,15 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
       networkAccent = 'bg-sky-600';
     }
 
-    const etaText = isMashup
-      ? 'Instant–15 mins'
-      : bundle.network === 'MTN'
-      ? '1–4 hours'
-      : bundle.network === 'Telecel'
-      ? '~10 mins'
-      : '5 mins';
+    const etaText =
+      bundle.network === 'MTN'
+        ? '1–4 hours'
+        : bundle.network === 'Telecel'
+        ? '~10 mins'
+        : '5 mins';
 
-    const cardHeadline = isMashup ? `₵${bundle.comboCost || Math.round(bundle.priceGhs)} MashUp` : `${bundle.volumeGb} GB`;
-    const mashupSummary = isMashup
-      ? (bundle.mb || bundle.onnetMins || bundle.offnetMins || bundle.smsCount)
-        ? `${bundle.mb ? `${bundle.mb} MB` : 'Data'}${bundle.onnetMins ? ` · ${bundle.onnetMins}m On-Net` : ''}${bundle.offnetMins ? ` · ${bundle.offnetMins}m Off-Net` : ''}${bundle.smsCount ? ` · ${bundle.smsCount} SMS` : ''}`
-        : 'Data + On-Net/Off-Net Voice + SMS (30 Days)'
-      : bundle.description;
+    const cardHeadline = `${bundle.volumeGb} GB`;
+    const bundleSummary = bundle.description;
 
     return (
       <motion.div
@@ -305,7 +293,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
         tabIndex={canPurchase ? 0 : undefined}
         aria-label={
           canPurchase
-            ? `Buy ${isMashup ? bundle.name : `${bundle.network} ${bundle.volumeGb} GB`} for GH₵ ${bundle.priceGhs.toFixed(2)}`
+            ? `Buy ${bundle.network} ${bundle.volumeGb} GB for GH₵ ${bundle.priceGhs.toFixed(2)}`
             : `${bundle.name} Out of Stock`
         }
         onKeyDown={(e) => {
@@ -314,19 +302,19 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             onSelectBundle(bundle);
           }
         }}
-        className={`relative flex flex-col justify-between p-5 rounded-2xl border transition-all duration-200 bg-white dark:bg-slate-900 ${
+        className={`relative flex flex-col justify-between p-5 rounded-2xl border transition-all duration-200 bb-surface-card ${
           isCompared
-            ? 'border-sky-500 ring-2 ring-sky-500/20 shadow-md shadow-sky-600/10 cursor-pointer group'
+            ? 'bb-theme-border ring-2 ring-[var(--bb-500)]/20 shadow-md cursor-pointer group'
             : canPurchase
-            ? 'border-slate-200/85 dark:border-slate-800 hover:border-sky-500 hover:shadow-lg hover:shadow-sky-700/8 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500'
-            : 'border-slate-200 dark:border-slate-800 opacity-65'
+            ? 'bb-card-border bb-card-border-hover hover:shadow-lg cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bb-500)]'
+            : 'bb-card-border opacity-65'
         }`}
       >
         {/* Clean Unboxed Header Line */}
         <div className="flex items-center justify-between gap-2 mb-3 text-xs">
           <span className={`font-semibold flex items-center gap-1.5 ${networkColor}`}>
             <span data-carrier-badge="true" className={`w-2 h-2 rounded-full ${networkAccent}`} />
-            <span>{isMashup ? 'MTN MashUp' : bundle.network}</span>
+            <span>{bundle.network}</span>
           </span>
 
           {!canPurchase ? (
@@ -334,7 +322,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
               Out of Stock
             </span>
           ) : bundle.isPopular ? (
-            <span className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400 flex items-center gap-1">
+            <span className="text-[11px] font-semibold bb-theme-text flex items-center gap-1">
               <Flame className="w-3 h-3" /> Popular
             </span>
           ) : bundle.isBestValue ? (
@@ -358,14 +346,14 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
           </div>
 
           <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
-            {mashupSummary}
+            {bundleSummary}
           </p>
         </div>
 
         {/* Clean Unboxed Hairline Metadata */}
-        <div className="py-2.5 my-2 border-y border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2 tabular-nums">
+        <div className="py-2.5 my-2 border-y bb-card-border text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2 tabular-nums">
           <span>{bundle.validity} · {etaText}</span>
-          <span>{pricePerGb > 0 ? `GH₵ ${pricePerGb.toFixed(2)}/GB` : '30-Day Combo'}</span>
+          <span>GH₵ {pricePerGb.toFixed(2)}/GB</span>
         </div>
 
         {/* Live Delivery Truck Track / Stopped Driver + STOP Sign */}
@@ -388,9 +376,9 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                 e.stopPropagation();
                 onSelectBundle(bundle);
               }}
-              className="flex-1 min-h-[42px] py-2 px-4 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 text-white transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 min-h-[42px] py-2 px-4 text-xs font-semibold rounded-xl bb-btn-cta transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>{isMashup ? `Buy ₵${bundle.comboCost} MashUp` : `Buy ${bundle.volumeGb} GB`}</span>
+              <span>Buy {bundle.volumeGb} GB</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
           ) : (
@@ -415,8 +403,8 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             title={isCompared ? 'Remove from comparison' : 'Compare bundle value'}
             className={`min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer shrink-0 ${
               isCompared
-                ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-cyan-300'
-                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-sky-400 hover:text-sky-700 dark:hover:text-cyan-400'
+                ? 'bb-nav-active'
+                : 'bb-card-border bb-card-border-hover text-slate-600 dark:text-slate-300 hover:text-[var(--bb-accent-text)]'
             }`}
           >
             {isCompared ? <Check className="w-4 h-4" /> : <Scale className="w-4 h-4" />}
@@ -432,7 +420,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             }}
             aria-label={`Set price alert for ${bundle.network} ${bundle.volumeGb} GB`}
             title="Set price drop alert"
-            className="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-sky-400 hover:text-sky-700 dark:hover:text-cyan-400 transition-colors cursor-pointer shrink-0"
+            className="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border bb-card-border bb-card-border-hover text-slate-600 dark:text-slate-300 hover:text-[var(--bb-accent-text)] transition-colors cursor-pointer shrink-0"
           >
             <BellRing className="w-4 h-4" />
           </motion.button>
@@ -449,7 +437,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22 }}
-          className="relative overflow-hidden px-4 py-3.5 rounded-2xl border border-sky-200 dark:border-cyan-800/70 bg-gradient-to-r from-sky-50/90 via-cyan-50/60 to-emerald-50/40 dark:from-slate-900 dark:via-sky-950/40 dark:to-slate-900 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
+          className="relative overflow-hidden px-4 py-3.5 rounded-2xl border bb-card-border bb-surface-tint flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
         >
           <span
             aria-hidden="true"
@@ -462,7 +450,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             style={{ left: '74%', bottom: '-10px', width: '10px', height: '10px', '--bubble-duration': '6.5s', '--bubble-delay': '1.2s', '--bubble-drift': '-10px' } as React.CSSProperties}
           />
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[var(--theme-accent)] text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bb-btn-cta flex items-center justify-center shrink-0">
               <Tag className="w-4 h-4" />
             </div>
             <p className="font-display text-xs sm:text-sm font-bold text-slate-950 dark:text-white truncate">
@@ -482,7 +470,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                 return (
                   <div
                     key={promo.id}
-                    className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-slate-950 border border-sky-200 dark:border-slate-700 text-xs"
+                    className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bb-surface-card border bb-card-border text-xs"
                   >
                     <span className="font-mono font-bold text-slate-950 dark:text-white">
                       {promo.code}
@@ -494,7 +482,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                       type="button"
                       onClick={() => handleCopyPromo(promo.code)}
                       aria-label={`Copy promo code ${promo.code}`}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-cyan-300 text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bb-nav-active border text-[11px] font-semibold cursor-pointer"
                     >
                       {isCopied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                       <span>{isCopied ? 'Copied' : 'Copy'}</span>
@@ -508,14 +496,14 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
       )}
 
       {/* Single Calm Dispatch & Safety Line (Replaces stacked multi-banner clutter) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b bb-card-border text-xs text-slate-600 dark:text-slate-400">
         <span>
           Standard ETA: MTN 1–4h · Telecel ~10m · AT 5m · Double-check recipient SIM number before payment.
         </span>
         <button
           type="button"
           onClick={onOpenVerifyNumber}
-          className="font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer whitespace-nowrap"
+          className="font-semibold bb-theme-text hover:underline cursor-pointer whitespace-nowrap"
         >
           Verify SIM Number →
         </button>
@@ -557,7 +545,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
               <div
                 role="tablist"
                 aria-label="Storefront workspace view"
-                className="inline-flex items-center p-1 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 w-fit shadow-2xs"
+                className="inline-flex items-center p-1 rounded-2xl border bb-card-border bb-surface-card w-fit shadow-2xs"
               >
                 {(
                   [
@@ -581,7 +569,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                       onClick={() => setHubTab(tab.id)}
                       className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'text-white'
+                          ? ''
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
@@ -589,11 +577,19 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                         <motion.span
                           layoutId="storefront-hub-tab-pill"
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-sky-700 dark:bg-sky-600 shadow-xs"
+                          className="absolute inset-0 rounded-xl bb-btn-cta"
                         />
                       )}
-                      <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
-                      <span className="relative z-10">{tab.label}</span>
+                      <Icon
+                        className="w-3.5 h-3.5 relative z-10 shrink-0"
+                        style={active ? { color: 'var(--bb-cta-text)' } : undefined}
+                      />
+                      <span
+                        className="relative z-10"
+                        style={active ? { color: 'var(--bb-cta-text)' } : undefined}
+                      >
+                        {tab.label}
+                      </span>
                     </button>
                   );
                 })}
@@ -605,7 +601,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                   onSelectNetwork('ALL');
                   onSetBundlesOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer self-start sm:self-auto whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold bb-theme-text hover:underline cursor-pointer self-start sm:self-auto whitespace-nowrap"
               >
                 <span>Open Full Catalogue ({products.length} Packages)</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -638,7 +634,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                           onSelectNetwork(carrier.network);
                           onSetBundlesOpen(true);
                         }}
-                        className={`text-left p-6 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all cursor-pointer group flex flex-col justify-between ${
+                        className={`text-left p-6 rounded-2xl border bb-card-border bb-surface-card transition-all cursor-pointer group flex flex-col justify-between ${
                           carrier.stats.disabled ? 'opacity-70' : carrier.hoverBorder
                         }`}
                       >
@@ -673,7 +669,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                           />
                         </div>
 
-                        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-sky-700 dark:text-cyan-400">
+                        <div className="mt-5 pt-4 border-t bb-card-border flex items-center justify-between text-xs font-semibold bb-theme-text">
                           <span className="tabular-nums">From GH₵ {carrier.stats.lowest.toFixed(2)}</span>
                           <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                         </div>
@@ -698,7 +694,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                           onSelectNetwork('ALL');
                           onSetBundlesOpen(true);
                         }}
-                        className="text-xs font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+                        className="text-xs font-semibold bb-theme-text hover:underline cursor-pointer shrink-0 whitespace-nowrap"
                       >
                         View All {products.length} →
                       </button>
@@ -716,13 +712,13 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                       whileTap={{ scale: 0.99 }}
                       type="button"
                       onClick={onOpenContacts}
-                      className="p-5 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-400 transition-colors text-left cursor-pointer space-y-1.5"
+                      className="p-5 rounded-2xl border bb-card-border bb-card-border-hover bb-surface-card transition-colors text-left cursor-pointer space-y-1.5"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-display text-sm font-bold text-slate-950 dark:text-white">
                           Contacts &amp; Pay Links
                         </span>
-                        <Users className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+                        <Users className="w-4 h-4 bb-theme-text" />
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                         Save family numbers or share 1-tap Pay-For-Me links.
@@ -734,13 +730,13 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                       whileTap={{ scale: 0.99 }}
                       type="button"
                       onClick={() => onNavigate('price-alerts')}
-                      className="p-5 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-400 transition-colors text-left cursor-pointer space-y-1.5"
+                      className="p-5 rounded-2xl border bb-card-border bb-card-border-hover bb-surface-card transition-colors text-left cursor-pointer space-y-1.5"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-display text-sm font-bold text-slate-950 dark:text-white">
                           Price Drop Alerts
                         </span>
-                        <BellRing className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+                        <BellRing className="w-4 h-4 bb-theme-text" />
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                         Get notified when wholesale bundle prices drop to your target.
@@ -868,7 +864,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             className="space-y-6"
           >
-            <div className="flex flex-col gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+            <div className="flex flex-col gap-4 pb-5 border-b bb-card-border">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-start sm:items-center gap-3">
                   {!isSearching && (
@@ -876,7 +872,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                       whileHover={{ x: -2 }}
                       whileTap={{ scale: 0.97 }}
                       onClick={() => onSetBundlesOpen(false)}
-                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-400 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl border bb-card-border bb-card-border-hover bb-surface-card text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Overview</span>
@@ -896,13 +892,13 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                   <button
                     type="button"
                     onClick={onOpenBulkPurchase}
-                    className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bb-btn-cta text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Layers className="w-3.5 h-3.5" />
                     <span>Bulk Order</span>
                   </button>
 
-                  <label className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300">
+                  <label className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border bb-card-border bb-surface-card text-xs text-slate-700 dark:text-slate-300">
                     <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <select
                       aria-label="Sort data bundles"
@@ -922,23 +918,22 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
               {/* Smooth Spring Network & Validity Filter Row */}
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div
-                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs"
+                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border bb-card-border bb-surface-card text-xs"
                   role="group"
                   aria-label="Filter by carrier network"
                 >
                   {(['ALL', 'MTN', 'Telecel', 'AT'] as const).map((net) => {
-                    const active = !onlyMashup && selectedNetwork === net;
+                    const active = selectedNetwork === net;
                     return (
                       <button
                         key={net}
                         type="button"
                         onClick={() => {
-                          setOnlyMashup(false);
                           onSelectNetwork(net);
                         }}
                         className={`relative px-3.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'text-white'
+                            ? ''
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                         }`}
                       >
@@ -946,37 +941,21 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                           <motion.span
                             layoutId="catalogue-network-pill"
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="absolute inset-0 rounded-lg bg-sky-700 dark:bg-sky-600"
+                            className="absolute inset-0 rounded-lg bb-btn-cta"
                           />
                         )}
-                        <span className="relative z-10">{net === 'ALL' ? 'All Carriers' : net}</span>
+                        <span
+                          className="relative z-10"
+                          style={active ? { color: 'var(--bb-cta-text)' } : undefined}
+                        >
+                          {net === 'ALL' ? 'All Carriers' : net}
+                        </span>
                       </button>
                     );
                   })}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectNetwork('MTN');
-                      setOnlyMashup(true);
-                    }}
-                    className={`relative px-3.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                      onlyMashup
-                        ? 'text-white'
-                        : 'text-amber-700 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200'
-                    }`}
-                  >
-                    {onlyMashup && (
-                      <motion.span
-                        layoutId="catalogue-network-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-amber-600 dark:bg-amber-500"
-                      />
-                    )}
-                    <span className="relative z-10">MTN MashUp</span>
-                  </button>
                 </div>
 
-                <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs w-fit">
+                <div className="inline-flex items-center gap-1 p-1 bb-surface-card border bb-card-border rounded-xl text-xs w-fit">
                   {[
                     { id: 'all' as const, label: 'All Validity' },
                     { id: 'non-expiry' as const, label: 'Non-Expiry' },
@@ -990,7 +969,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                         onClick={() => setFilterValidity(tab.id)}
                         className={`relative px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                           isActive
-                            ? 'text-white'
+                            ? ''
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
@@ -998,10 +977,15 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                           <motion.span
                             layoutId="validity-filter-pill"
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="absolute inset-0 bg-[#0B4F6C] dark:bg-sky-600 rounded-lg shadow-xs"
+                            className="absolute inset-0 bb-btn-cta rounded-lg"
                           />
                         )}
-                        <span className="relative z-10">{tab.label}</span>
+                        <span
+                          className="relative z-10"
+                          style={isActive ? { color: 'var(--bb-cta-text)' } : undefined}
+                        >
+                          {tab.label}
+                        </span>
                       </button>
                     );
                   })}
@@ -1010,7 +994,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             </div>
 
             {sortedFiltered.length === 0 ? (
-              <div className="py-16 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 p-8">
+              <div className="py-16 text-center rounded-2xl border border-dashed bb-card-border bb-surface-card p-8">
                 <Wifi className="w-10 h-10 text-slate-400 mx-auto mb-3" />
                 <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                   No bundles found
@@ -1036,17 +1020,17 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="fixed bottom-16 left-4 right-16 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 lg:bottom-6 z-40 max-w-xl bg-slate-950/95 dark:bg-slate-900/95 backdrop-blur-xl text-white border border-cyan-500/35 rounded-2xl shadow-2xl px-4 py-2.5 flex items-center justify-between gap-3 no-print"
+            className="fixed bottom-16 left-4 right-16 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 lg:bottom-6 z-40 max-w-xl bb-hero-card border backdrop-blur-xl rounded-2xl shadow-2xl px-4 py-2.5 flex items-center justify-between gap-3 no-print"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bb-hero-chip border flex items-center justify-center shrink-0">
                 <Scale className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <p className="font-display text-xs font-bold truncate">
                   Comparing {compareBundles.length} of 3 packs
                 </p>
-                <p className="text-[11px] text-slate-300 truncate">
+                <p className="text-[11px] bb-hero-subtext truncate">
                   {compareBundles.map((b) => `${b.network} ${b.volumeGb}GB`).join(' vs ')}
                 </p>
               </div>
@@ -1056,7 +1040,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
               <button
                 type="button"
                 onClick={() => setIsCompareOpen(true)}
-                className="px-3 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 rounded-xl bb-btn-hero text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
                 Compare Now
               </button>
@@ -1064,7 +1048,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                 type="button"
                 onClick={() => setCompareBundleIds([])}
                 aria-label="Clear compared bundles"
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg bb-hero-chip border transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1092,11 +1076,11 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 18, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-              className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-7 space-y-5 overflow-hidden"
+              className="relative w-full max-w-3xl bb-surface-card rounded-3xl border bb-card-border shadow-2xl p-5 sm:p-7 space-y-5 overflow-hidden"
             >
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-start justify-between gap-4 pb-4 border-b bb-card-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bb-nav-active border flex items-center justify-center shrink-0">
                     <Scale className="w-5 h-5" />
                   </div>
                   <div>
@@ -1144,24 +1128,22 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                 }`}
               >
                 {compareBundles.map((bundle) => {
-                  const isMashup = bundle.bundleCategory === 'mashup';
                   const rate = bundle.volumeGb > 0 ? bundle.priceGhs / bundle.volumeGb : 0;
                   const isWinner = compareBundles.length > 1 && bundle.id === bestValueBundleId;
-                  const eta = isMashup
-                    ? 'Instant–15 mins'
-                    : bundle.network === 'MTN'
-                    ? '1–4 hours'
-                    : bundle.network === 'Telecel'
-                    ? '~10 mins'
-                    : '5 mins';
+                  const eta =
+                    bundle.network === 'MTN'
+                      ? '1–4 hours'
+                      : bundle.network === 'Telecel'
+                      ? '~10 mins'
+                      : '5 mins';
 
                   return (
-                    <div
+                      <div
                       key={bundle.id}
                       className={`p-4 rounded-2xl border flex flex-col justify-between space-y-4 ${
                         isWinner
                           ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20'
-                          : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
+                          : 'bb-card-border bb-surface-tint'
                       }`}
                     >
                       <div className="space-y-3">
@@ -1176,7 +1158,7 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                                 : 'bg-sky-600 text-white'
                             }`}
                           >
-                            {isMashup ? 'MTN MashUp' : bundle.network}
+                            {bundle.network}
                           </span>
                           {isWinner ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
@@ -1196,18 +1178,18 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
 
                         <div>
                           <div className="font-display text-2xl font-extrabold text-slate-950 dark:text-white tabular-nums">
-                            {isMashup ? `₵${bundle.comboCost} MashUp` : `${bundle.volumeGb} GB`}
+                            {bundle.volumeGb} GB
                           </div>
-                          <div className="font-display text-lg font-bold text-sky-700 dark:text-cyan-400 tabular-nums">
+                          <div className="font-display text-lg font-bold bb-theme-text tabular-nums">
                             GH₵ {bundle.priceGhs.toFixed(2)}
                           </div>
                         </div>
 
-                        <dl className="space-y-2 pt-3 border-t border-slate-200/80 dark:border-slate-800 text-xs">
+                        <dl className="space-y-2 pt-3 border-t bb-card-border text-xs">
                           <div className="flex justify-between gap-2">
-                            <dt className="text-slate-500 dark:text-slate-400">{isMashup ? 'Type' : 'Rate / GB'}</dt>
+                            <dt className="text-slate-500 dark:text-slate-400">Rate / GB</dt>
                             <dd className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                              {isMashup ? 'Data + Voice + SMS' : `GH₵ ${rate.toFixed(2)}`}
+                              GH₵ {rate.toFixed(2)}
                             </dd>
                           </div>
                           <div className="flex justify-between gap-2">
@@ -1227,13 +1209,13 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                           setIsCompareOpen(false);
                           onSelectBundle(bundle);
                         }}
-                        className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                        className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                           isWinner
-                            ? 'bg-emerald-600 hover:bg-emerald-700'
-                            : 'bg-sky-700 hover:bg-sky-800'
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            : 'bb-btn-cta'
                         }`}
                       >
-                        <span>{isMashup ? `Buy ₵${bundle.comboCost} MashUp` : `Buy ${bundle.volumeGb} GB`}</span>
+                        <span>Buy {bundle.volumeGb} GB</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>

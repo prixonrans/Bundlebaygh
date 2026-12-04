@@ -191,12 +191,12 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
   const visibleAlerts = alerts.filter(a => statusTab === 'all' || a.status === statusTab);
 
   return (
-    <div className="min-h-screen bg-[#F4FAFC] dark:bg-slate-950 py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bb-page-canvas py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sky-200/80 dark:border-slate-800 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b bb-card-border pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400 mb-2">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bb-theme-text mb-2">
               <BellRing className="w-4 h-4" />
               <span>Automated Bundle Price Monitor</span>
             </div>
@@ -211,7 +211,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
           {isAuthenticated && (
             <button
               onClick={fetchAlerts}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-sky-800 dark:text-cyan-300 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border bb-card-border bb-card-border-hover bb-surface-card text-xs font-bold bb-theme-text transition-colors cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh Monitor Status</span>
@@ -220,9 +220,9 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
         </div>
 
         {/* Channel Disclosure Banner */}
-        <div className="p-4 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/90 dark:bg-sky-950/30 text-xs text-sky-900 dark:text-cyan-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-xl border bb-card-border bb-surface-tint text-xs text-slate-700 dark:text-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-sky-700 dark:text-cyan-400 shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 bb-theme-text shrink-0 mt-0.5" />
             <div>
               <span className="font-bold">Notification Delivery Channel: </span>
               <span>
@@ -231,7 +231,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
             </div>
           </div>
           {telemetry.lastRunAt && (
-            <div className="shrink-0 font-mono text-[11px] text-sky-800 dark:text-cyan-300 bg-white/80 dark:bg-slate-900/80 px-3 py-1.5 rounded-lg border border-sky-200 dark:border-slate-700 flex items-center gap-1.5">
+            <div className="shrink-0 font-mono text-[11px] bb-theme-text bb-surface-card px-3 py-1.5 rounded-lg border bb-card-border flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" />
               <span>Last check: {new Date(telemetry.lastRunAt).toLocaleTimeString()}</span>
             </div>
@@ -254,10 +254,10 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Create Alert Card */}
-          <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm p-6 space-y-5 h-fit">
+          <div className="lg:col-span-5 bb-surface-card rounded-2xl border bb-card-border shadow-sm p-6 space-y-5 h-fit">
             <div>
               <h2 className="font-display text-lg font-extrabold text-slate-950 dark:text-white flex items-center gap-2">
-                <Plus className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+                <Plus className="w-4 h-4 bb-theme-text" />
                 <span>Create New Price Alert</span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -282,8 +282,8 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                     }}
                     className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                       networkFilter === net
-                        ? 'bg-sky-700 text-white border-sky-700 shadow-sm'
-                        : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                        ? 'bb-btn-cta bb-theme-border'
+                        : 'bb-surface-tint text-slate-700 dark:text-slate-300 bb-card-border bb-card-border-hover'
                     }`}
                   >
                     {net}
@@ -300,7 +300,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                 <select
                   value={selectedBundleId}
                   onChange={(e) => handleBundleChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-600"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border bb-card-border bb-surface-card text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 >
                   {networkBundles.map(b => (
                     <option key={b.id} value={b.id}>
@@ -311,7 +311,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
               </div>
 
               {selectedBundleObj && (
-                <div className="p-3.5 rounded-xl bg-[#F4FAFC] dark:bg-slate-800/70 border border-sky-100 dark:border-slate-700 flex items-center justify-between text-xs">
+                <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border flex items-center justify-between text-xs">
                   <div>
                     <p className="text-slate-500 dark:text-slate-400">Current Storefront Price</p>
                     <p className="font-bold text-slate-900 dark:text-white text-base tabular-nums">
@@ -338,7 +338,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                   required
                   value={targetPriceInput}
                   onChange={(e) => setTargetPriceInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm font-mono font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-600"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono font-bold rounded-xl border bb-card-border bb-surface-card text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                   placeholder="e.g. 4.20"
                 />
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -350,7 +350,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting || !selectedBundleId}
-                  className="w-full py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full py-3 rounded-xl bb-btn-cta font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? 'Activating Alert...' : 'Activate Price Alert'}
                 </button>
@@ -358,7 +358,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAuth}
-                  className="w-full py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+                  className="w-full py-3 rounded-xl bb-btn-cta font-bold text-xs transition-colors cursor-pointer"
                 >
                   Sign In to Activate Price Alert
                 </button>
@@ -373,15 +373,15 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                 Your Monitored Alerts ({alerts.length})
               </h2>
 
-              <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 rounded-xl border border-sky-100 dark:border-slate-800 text-xs">
+              <div className="flex items-center gap-1 p-1 bb-surface-card rounded-xl border bb-card-border text-xs">
                 {(['all', 'active', 'triggered', 'paused'] as const).map(tab => (
                   <button
                     key={tab}
                     onClick={() => setStatusTab(tab)}
                     className={`px-3 py-1.5 rounded-lg font-semibold capitalize cursor-pointer transition-colors ${
                       statusTab === tab
-                        ? 'bg-sky-700 text-white'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                        ? 'bb-btn-cta'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {tab}
@@ -391,8 +391,8 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
             </div>
 
             {!isAuthenticated ? (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 p-10 text-center space-y-4">
-                <Bell className="w-10 h-10 text-sky-600 mx-auto" />
+              <div className="bb-surface-card rounded-2xl border bb-card-border p-10 text-center space-y-4">
+                <Bell className="w-10 h-10 bb-theme-text mx-auto" />
                 <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                   Sign in to view & manage your Price Alerts
                 </h3>
@@ -401,13 +401,13 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                 </p>
                 <button
                   onClick={onOpenAuth}
-                  className="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bb-btn-cta text-xs font-bold cursor-pointer"
                 >
                   Sign In / Create Account
                 </button>
               </div>
             ) : visibleAlerts.length === 0 ? (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-sky-200 dark:border-slate-800 p-12 text-center space-y-2">
+              <div className="bb-surface-card rounded-2xl border border-dashed bb-card-border p-12 text-center space-y-2">
                 <Bell className="w-9 h-9 text-slate-400 mx-auto" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">No price alerts in this view</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -423,12 +423,12 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                   return (
                     <div
                       key={alert.id}
-                      className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 p-5 shadow-xs space-y-3"
+                      className="bb-surface-card rounded-2xl border bb-card-border p-5 shadow-xs space-y-3"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-sky-700 dark:text-cyan-400">
+                            <span className="text-xs font-bold bb-theme-text">
                               {alert.network}
                             </span>
                             <span className="text-slate-300">·</span>
@@ -440,19 +440,19 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                         </div>
 
                         <span
-                          className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md ${
+                          className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border ${
                             alert.status === 'triggered'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              ? 'bg-emerald-100 border-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300'
                               : alert.status === 'paused'
-                              ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                              : 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-cyan-300'
+                              ? 'bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400'
+                              : 'bb-theme-soft-badge'
                           }`}
                         >
                           {alert.status}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 border-y border-slate-100 dark:border-slate-800 text-xs">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-3 border-y bb-card-border text-xs">
                         <div>
                           <p className="text-slate-500 dark:text-slate-400">Target Price</p>
                           {isEditing ? (
@@ -462,17 +462,17 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                                 step="0.01"
                                 value={editTargetInput}
                                 onChange={(e) => setEditTargetInput(e.target.value)}
-                                className="w-20 px-2 py-1 text-xs font-mono font-bold border border-sky-400 rounded bg-white dark:bg-slate-950"
+                                className="w-20 px-2 py-1 text-xs font-mono font-bold border bb-theme-border rounded bb-surface-card"
                               />
                               <button
                                 onClick={() => handleSaveEdit(alert.id)}
-                                className="px-2 py-1 bg-sky-700 text-white rounded text-[11px] font-bold cursor-pointer"
+                                className="px-2 py-1 bb-btn-cta rounded text-[11px] font-bold cursor-pointer"
                               >
                                 Save
                               </button>
                             </div>
                           ) : (
-                            <p className="font-bold font-mono text-sm text-sky-800 dark:text-cyan-300 tabular-nums">
+                            <p className="font-bold font-mono text-sm bb-theme-text tabular-nums">
                               GH₵ {alert.targetPriceGhs.toFixed(2)}
                             </p>
                           )}
@@ -481,14 +481,14 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                         <div>
                           <p className="text-slate-500 dark:text-slate-400">Current Price</p>
                           <p className="font-bold font-mono text-sm text-slate-900 dark:text-white tabular-nums">
-                            GH₵ {alert.currentPriceGhs.toFixed(2)}
+                            GH₵ {Number(alert.currentPriceGhs ?? alert.currentPriceAtCreation ?? 0).toFixed(2)}
                           </p>
                         </div>
 
                         <div className="col-span-2 sm:col-span-1">
                           <p className="text-slate-500 dark:text-slate-400">Last Checked</p>
                           <p className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
-                            {new Date(alert.lastCheckedAt).toLocaleString()}
+                            {new Date(alert.lastCheckedAt || alert.updatedAt).toLocaleString()}
                           </p>
                         </div>
                       </div>
@@ -496,7 +496,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                       {alert.status === 'triggered' && (
                         <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-emerald-800 dark:text-emerald-300">
-                            Target reached at GH₵ {(alert.triggeredPriceGhs ?? alert.currentPriceGhs).toFixed(2)}!
+                            Target reached at GH₵ {Number(alert.triggeredPriceGhs ?? alert.currentPriceGhs ?? alert.targetPriceGhs).toFixed(2)}!
                           </span>
                           {bundleObj && bundleObj.inStock && (
                             <button
@@ -534,7 +534,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({
                               </>
                             ) : (
                               <>
-                                <PlayCircle className="w-3.5 h-3.5 text-sky-600" />
+                                <PlayCircle className="w-3.5 h-3.5 bb-theme-text" />
                                 <span>{alert.status === 'triggered' ? 'Re-arm Alert' : 'Resume'}</span>
                               </>
                             )}

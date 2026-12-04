@@ -38,33 +38,33 @@ export const BundleBayLogo: React.FC<BundleBayLogoProps> = ({
         className={`${SIZE_MAP[size]} shrink-0 drop-shadow-sm`}
       >
         <defs>
-          {/* Deep Oceanic Ink -> Azure -> Cyan Emblem Backdrop */}
+          {/* Theme-Reactive Emblem Backdrop */}
           <linearGradient id={baseGradId} x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#031525" />
-            <stop offset="52%" stopColor="#073452" />
-            <stop offset="100%" stopColor="#0284C7" />
+            <stop offset="0%" stopColor="var(--bb-logo-dark)" />
+            <stop offset="52%" stopColor="var(--bb-logo-mid)" />
+            <stop offset="100%" stopColor="var(--bb-logo-bright)" />
           </linearGradient>
 
-          {/* Subtle Specular Edge Bezel */}
+          {/* Specular Edge Bezel */}
           <linearGradient id={bevelGradId} x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.65" />
-            <stop offset="45%" stopColor="#38BDF8" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.55" />
+            <stop offset="0%" stopColor="var(--bb-logo-glow)" stopOpacity="0.72" />
+            <stop offset="45%" stopColor="var(--bb-logo-bright)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--bb-logo-glow)" stopOpacity="0.58" />
           </linearGradient>
 
           {/* Crisp Ice-White Primary Ribbon B */}
           <linearGradient id={ribbonFrontId} x1="12" y1="14" x2="36" y2="50" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="100%" stopColor="#E0F2FE" />
+            <stop offset="100%" stopColor="var(--bb-logo-glow)" stopOpacity="0.92" />
           </linearGradient>
 
-          {/* Layered Electric Coastal Cyan Interlocked B */}
+          {/* Layered Theme-Tinted Interlocked B */}
           <linearGradient id={ribbonBackId} x1="28" y1="14" x2="54" y2="50" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#67E8F9" />
-            <stop offset="100%" stopColor="#06B6D4" />
+            <stop offset="0%" stopColor="var(--bb-logo-glow)" />
+            <stop offset="100%" stopColor="var(--bb-400)" />
           </linearGradient>
 
-          {/* Ghanaian Gold Beacon */}
+          {/* Precision Beacon Spark */}
           <linearGradient id={sparkGradId} x1="46" y1="8" x2="56" y2="18" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FEF08A" />
             <stop offset="100%" stopColor="#F59E0B" />
@@ -83,16 +83,16 @@ export const BundleBayLogo: React.FC<BundleBayLogoProps> = ({
           strokeWidth="1.5"
         />
 
-        {/* Subtle Inner Coastal Signal Curve */}
+        {/* Subtle Inner Signal Curve */}
         <path
           d="M8 46C18 54 42 54 56 38"
-          stroke="#38BDF8"
-          strokeOpacity="0.16"
+          stroke="var(--bb-logo-glow)"
+          strokeOpacity="0.22"
           strokeWidth="2.5"
           strokeLinecap="round"
         />
 
-        {/* Secondary Layered B (Coastal Cyan Twin Stem & Bowls) */}
+        {/* Secondary Layered B */}
         <path
           fillRule="evenodd"
           clipRule="evenodd"
@@ -103,11 +103,11 @@ export const BundleBayLogo: React.FC<BundleBayLogoProps> = ({
         {/* Dynamic Slanted Spine Linking Dual B Monogram */}
         <path
           d="M27.8 16H33.4L30.8 46H25.2L27.8 16Z"
-          fill="#0284C7"
-          fillOpacity="0.45"
+          fill="var(--bb-logo-bright)"
+          fillOpacity="0.5"
         />
 
-        {/* Primary Interlocked Architectural B (Ice White) */}
+        {/* Primary Interlocked Architectural B */}
         <path
           fillRule="evenodd"
           clipRule="evenodd"
@@ -115,7 +115,7 @@ export const BundleBayLogo: React.FC<BundleBayLogoProps> = ({
           fill={`url(#${ribbonFrontId})`}
         />
 
-        {/* Ghanaian Gold 4-Point Precision Spark */}
+        {/* 4-Point Precision Spark */}
         <path
           d="M50.5 7.5L52 11.5L56 13L52 14.5L50.5 18.5L49 14.5L45 13L49 11.5L50.5 7.5Z"
           fill={`url(#${sparkGradId})`}
@@ -132,14 +132,14 @@ export const BundleBayLogo: React.FC<BundleBayLogoProps> = ({
               : size === 'md'
               ? 'text-xl sm:text-[22px]'
               : 'text-lg sm:text-xl'
-          } ${inverted ? 'text-white' : 'text-slate-950 dark:text-white'}`}
+          } ${inverted ? 'text-[var(--bb-hero-text)]' : 'text-slate-950 dark:text-white'}`}
         >
           <span>Bundle</span>
-          <span className={inverted ? 'text-cyan-300' : 'text-sky-600 dark:text-cyan-400'}>Bay</span>
+          <span className={inverted ? 'bb-hero-muted' : 'bb-theme-text'}>Bay</span>
           <span
             className={`ml-0.5 font-mono font-bold tracking-normal ${
               size === 'xl' ? 'text-sm sm:text-base' : 'text-[11px]'
-            } ${inverted ? 'text-amber-300' : 'text-amber-600 dark:text-amber-400'}`}
+            } ${inverted ? 'bb-hero-subtext' : 'text-amber-600 dark:text-amber-400'}`}
           >
             GH
           </span>

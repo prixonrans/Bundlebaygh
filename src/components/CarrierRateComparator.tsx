@@ -167,11 +167,11 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-sky-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+    <div className="rounded-2xl border bb-card-border bb-surface-card overflow-hidden shadow-xs">
       {/* Header Bar */}
-      <div className="p-6 sm:p-7 pb-5 border-b border-sky-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 pb-5 border-b bb-card-border flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-sky-700 dark:text-cyan-400 mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold bb-theme-text mb-1">
             <Scale className="w-3.5 h-3.5" />
             <span>Budget Stretcher &amp; Carrier Rate Matrix</span>
           </div>
@@ -186,7 +186,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
         <div
           role="group"
           aria-label="Rate comparison mode"
-          className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F4FAFC] dark:bg-slate-800 border border-sky-200/70 dark:border-slate-700 self-start md:self-auto"
+          className="inline-flex items-center gap-1 p-1 rounded-xl bb-surface-tint border bb-card-border self-start md:self-auto"
         >
           {(
             [
@@ -202,7 +202,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                 onClick={() => setActiveTab(id)}
                 className={`relative px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                   isActive
-                    ? 'text-white'
+                    ? ''
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
@@ -210,11 +210,19 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                   <motion.span
                     layoutId="comparator-mode-pill"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-[#0B4F6C] dark:bg-sky-600 shadow-xs"
+                    className="absolute inset-0 rounded-lg bb-btn-cta"
                   />
                 )}
-                <Icon className="w-3.5 h-3.5 relative z-10" />
-                <span className="relative z-10">{label}</span>
+                <Icon
+                  className="w-3.5 h-3.5 relative z-10"
+                  style={isActive ? { color: 'var(--bb-cta-text)' } : undefined}
+                />
+                <span
+                  className="relative z-10"
+                  style={isActive ? { color: 'var(--bb-cta-text)' } : undefined}
+                >
+                  {label}
+                </span>
               </button>
             );
           })}
@@ -232,7 +240,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
             className="p-6 sm:p-7 space-y-6"
           >
             {/* Budget Controls */}
-            <div className="p-4 sm:p-5 rounded-xl bg-[#F4FAFC] dark:bg-slate-950/60 border border-sky-200/70 dark:border-slate-800 space-y-4">
+            <div className="p-4 sm:p-5 rounded-xl bb-surface-tint border bb-card-border space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <label
@@ -242,7 +250,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                     Enter your data budget (GH₵)
                   </label>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-sky-600 dark:text-cyan-400 shrink-0" />
+                    <Info className="w-3.5 h-3.5 bb-theme-text shrink-0" />
                     <span>Matches one single bundle per number so your order processes cleanly on the carrier network.</span>
                   </p>
                 </div>
@@ -263,7 +271,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                         const val = Number(e.target.value);
                         setBudgetGhs(Number.isFinite(val) ? Math.max(0, Math.min(2000, val)) : 0);
                       }}
-                      className="w-28 pl-11 pr-3 py-2 text-sm font-display font-bold tabular-nums rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="w-28 pl-11 pr-3 py-2 text-sm font-display font-bold tabular-nums rounded-xl border bb-card-border bb-surface-card text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                     />
                   </div>
                 </div>
@@ -278,7 +286,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                   step={5}
                   value={Math.min(350, Math.max(5, budgetGhs || 5))}
                   onChange={(e) => setBudgetGhs(Number(e.target.value))}
-                  className="flex-1 h-2 rounded-lg appearance-none cursor-pointer bg-sky-100 dark:bg-slate-800 accent-sky-700"
+                  className="flex-1 h-2 rounded-lg appearance-none cursor-pointer bb-surface-card accent-[var(--bb-600)]"
                 />
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -291,8 +299,8 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                         onClick={() => setBudgetGhs(preset)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold tabular-nums border transition-colors cursor-pointer whitespace-nowrap min-h-[34px] ${
                           isSelected
-                            ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-cyan-300'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-sky-400'
+                            ? 'bb-nav-active'
+                            : 'bb-card-border bb-surface-card text-slate-600 dark:text-slate-300 hover:bb-card-border-hover'
                         }`}
                       >
                         GH₵ {preset}
@@ -314,10 +322,10 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                     key={res.network}
                     className={`rounded-xl border p-5 flex flex-col justify-between transition-colors ${
                       !res.active
-                        ? 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 opacity-75'
+                        ? 'bb-card-border bb-surface-tint opacity-75'
                         : isWinner
-                        ? 'border-sky-500 bg-sky-50/40 dark:bg-slate-950/60'
-                        : 'border-sky-200/80 dark:border-slate-800 bg-white dark:bg-slate-950/30'
+                        ? 'bb-theme-border bb-surface-tint'
+                        : 'bb-card-border bb-surface-card'
                     }`}
                   >
                     <div className="space-y-4">
@@ -394,7 +402,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setBudgetGhs(Math.ceil(res.nextTierUp!.priceGhs))}
-                                  className="font-mono font-semibold tabular-nums text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                                  className="font-mono font-semibold tabular-nums bb-theme-text hover:underline cursor-pointer"
                                 >
                                   +GH₵ {res.nextTierDeltaGhs.toFixed(2)}
                                 </button>
@@ -422,7 +430,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectBundle(best)}
-                            className="flex-1 py-2.5 px-3.5 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 text-white transition-colors flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] whitespace-nowrap"
+                            className="flex-1 py-2.5 px-3.5 text-xs font-bold rounded-xl bb-btn-cta transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] whitespace-nowrap"
                           >
                             <span>Buy {best.volumeGb}GB</span>
                             <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -432,7 +440,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                             onClick={() => onCreatePriceAlert(best)}
                             title={`Set price drop alert for ${best.name}`}
                             aria-label={`Set price alert for ${best.name}`}
-                            className="p-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-400 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer min-h-[40px]"
+                            className="p-2.5 rounded-xl border bb-card-border bb-surface-card bb-theme-text hover:bb-card-border-hover transition-colors cursor-pointer min-h-[40px]"
                           >
                             <BellRing className="w-3.5 h-3.5" />
                           </button>
@@ -446,7 +454,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                               setBudgetGhs(Math.ceil(res.lowestAvailable.priceGhs));
                             }
                           }}
-                          className="w-full py-2.5 px-3 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-sky-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer min-h-[40px]"
+                          className="w-full py-2.5 px-3 text-xs font-semibold rounded-xl border bb-card-border text-slate-600 dark:text-slate-300 hover:bb-card-border-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer min-h-[40px]"
                         >
                           {res.active && res.lowestAvailable
                             ? `Jump to GH₵ ${Math.ceil(res.lowestAvailable.priceGhs)}`
@@ -491,8 +499,8 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                       onClick={() => setTierFilter(t.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap min-h-[34px] ${
                         selected
-                          ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-cyan-300'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-sky-400'
+                          ? 'bb-nav-active'
+                          : 'bb-card-border bb-surface-card text-slate-600 dark:text-slate-300 hover:bb-card-border-hover'
                       }`}
                     >
                       {t.label}
@@ -503,10 +511,10 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
             </div>
 
             {/* Matrix Table */}
-            <div className="overflow-x-auto rounded-xl border border-sky-200/70 dark:border-slate-800">
+            <div className="overflow-x-auto rounded-xl border bb-card-border">
               <table className="w-full text-left border-collapse min-w-[560px]">
                 <thead>
-                  <tr className="bg-[#F4FAFC] dark:bg-slate-950/70 border-b border-sky-200/70 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <tr className="bb-surface-tint border-b bb-card-border text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4">Bundle Size</th>
                     {CARRIERS.map((net) => (
                       <th key={net} className="py-3 px-4">
@@ -534,7 +542,7 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                   {matrixRows.map((row) => (
                     <tr
                       key={row.volumeGb}
-                      className="hover:bg-sky-50/40 dark:hover:bg-slate-800/30 transition-colors"
+                      className="hover:bb-surface-tint transition-colors"
                     >
                       <td className="py-3 px-4 font-display font-bold text-slate-950 dark:text-white tabular-nums whitespace-nowrap">
                         {row.volumeGb} GB
@@ -581,11 +589,11 @@ export const CarrierRateComparator: React.FC<CarrierRateComparatorProps> = ({
                               className={`w-full text-left px-3 py-2 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-2 group ${
                                 isLowest
                                   ? 'border-emerald-300/80 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/20 hover:border-emerald-500'
-                                  : 'border-transparent hover:border-sky-300 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-900'
+                                  : 'border-transparent hover:bb-card-border-hover hover:bb-surface-card'
                               }`}
                             >
                               <div>
-                                <div className="font-display font-bold text-sm text-slate-950 dark:text-white tabular-nums group-hover:text-sky-700 dark:group-hover:text-cyan-400 transition-colors">
+                                <div className="font-display font-bold text-sm text-slate-950 dark:text-white tabular-nums group-hover:text-[var(--bb-600)] dark:group-hover:text-[var(--bb-400)] transition-colors">
                                   GH₵ {item.priceGhs.toFixed(2)}
                                 </div>
                                 <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">

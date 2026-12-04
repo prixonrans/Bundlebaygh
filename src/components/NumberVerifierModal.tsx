@@ -170,11 +170,11 @@ export const NumberVerifierModal: React.FC<NumberVerifierModalProps> = ({ isOpen
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 36, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 330, damping: 28 }}
-            className="relative z-10 w-full max-w-md bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl rounded-3xl border border-sky-200/80 dark:border-slate-800 shadow-2xl overflow-hidden"
+            className="relative z-10 w-full max-w-md bb-surface-card backdrop-blur-xl rounded-3xl border bb-card-border shadow-2xl overflow-hidden"
           >
-            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-[#F4FAFC] dark:bg-slate-950/50">
+            <div className="p-5 border-b bb-card-border flex items-center justify-between bb-drawer-head">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-700 text-white flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bb-btn-cta flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -212,8 +212,8 @@ export const NumberVerifierModal: React.FC<NumberVerifierModalProps> = ({ isOpen
                       }}
                       className={`min-h-[40px] py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                         network === net
-                          ? 'bg-sky-700 text-white border-sky-700'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                          ? 'bb-btn-cta bb-theme-border'
+                          : 'bb-surface-tint text-slate-700 dark:text-slate-300 bb-card-border hover:bb-card-border-hover'
                       }`}
                     >
                       {net}
@@ -250,12 +250,12 @@ export const NumberVerifierModal: React.FC<NumberVerifierModalProps> = ({ isOpen
                       </div>
                     )}
                     {isLookingUpMomo && !instantMomo ? (
-                      <div className="p-2 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-cyan-300 text-[11px] flex items-center gap-1.5">
+                      <div className="p-2 rounded-lg bb-theme-soft-badge border text-[11px] flex items-center gap-1.5">
                         <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                         <span>Checking registered SIM / MoMo name...</span>
                       </div>
                     ) : instantMomo?.status === 'registered' && instantMomo.registeredName ? (
-                      <div className="p-2 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-cyan-300 text-[11px] font-semibold flex items-center gap-1.5">
+                      <div className="p-2 rounded-lg bb-theme-soft-badge border text-[11px] font-semibold flex items-center gap-1.5">
                         <UserCheck className="w-3.5 h-3.5 shrink-0" />
                         <span>Registered SIM Name: {instantMomo.registeredName} ({instantMomo.network})</span>
                       </div>
@@ -296,7 +296,7 @@ export const NumberVerifierModal: React.FC<NumberVerifierModalProps> = ({ isOpen
               <button
                 type="submit"
                 disabled={isChecking || !phone.trim()}
-                className="w-full min-h-[44px] py-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] py-3 rounded-xl bb-btn-cta font-bold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isChecking ? (
                   <>
@@ -364,7 +364,7 @@ export const NumberVerifierModal: React.FC<NumberVerifierModalProps> = ({ isOpen
                   </div>
                   {result.momoLookup && (
                     result.momoLookup.status === 'registered' && result.momoLookup.registeredName ? (
-                      <div className="p-2 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-cyan-300 text-[11px] font-semibold flex items-center gap-1.5">
+                      <div className="p-2 rounded-lg bb-theme-soft-badge border text-[11px] font-semibold flex items-center gap-1.5">
                         <UserCheck className="w-3.5 h-3.5 shrink-0" />
                         <span>Registered SIM Name: {result.momoLookup.registeredName}</span>
                       </div>

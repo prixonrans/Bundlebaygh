@@ -13,7 +13,7 @@ import {
   MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
-  Sliders,
+  Palette,
   LogOut,
   User as UserIcon,
   Wallet,
@@ -23,6 +23,7 @@ import { motion } from 'motion/react';
 import { AppView } from './Navbar';
 import { MobileNetwork } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 interface WorkspaceSidebarProps {
   currentView: AppView;
@@ -34,7 +35,7 @@ interface WorkspaceSidebarProps {
   onOpenContacts: () => void;
   onOpenWallet: () => void;
   onOpenAuth: () => void;
-  onOpenDashboard: () => void;
+  onOpenAppearance: () => void;
   onOpenChatAdmin: () => void;
   ordersCount: number;
 }
@@ -58,11 +59,12 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   onOpenContacts,
   onOpenWallet,
   onOpenAuth,
-  onOpenDashboard,
+  onOpenAppearance,
   onOpenChatAdmin,
   ordersCount
 }) => {
   const { user, isAuthenticated, walletBalanceGhs, logout } = useAuth();
+  const { activeThemeMeta } = useTheme();
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem('bundlebay_sidebar_collapsed') === '1';
@@ -206,11 +208,11 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   return (
     <aside
       aria-label="Workspace navigation"
-      className={`hidden lg:flex flex-col shrink-0 border-r border-slate-200/80 dark:border-slate-800/90 bg-white/95 dark:bg-slate-950/95 sticky top-16 h-[calc(100vh-4rem)] transition-[width] duration-200 select-none ${
+      className={`hidden lg:flex flex-col shrink-0 border-r bb-card-border bb-surface-card sticky top-16 h-[calc(100vh-4rem)] transition-[width] duration-200 select-none ${
         collapsed ? 'w-[70px]' : 'w-60'
       }`}
     >
-      {/* Calm Workspace Header */}
+      {/* Workspace Header */}
       <div className={`px-3.5 pt-4 pb-2 flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
         {!collapsed && (
           <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 pl-1.5">
@@ -222,7 +224,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           onClick={toggleCollapsed}
           aria-label={collapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="w-8 h-8 rounded-lg text-slate-400 hover:text-sky-700 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          className="w-8 h-8 rounded-lg text-slate-400 hover:bb-theme-text hover:bg-slate-100 dark:hover:bg-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
         >
           {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
@@ -233,7 +235,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         {groups.map((group) => (
           <div key={group.title} className="space-y-1">
             {!collapsed && (
-              <p className="px-2.5 pb-1 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+              <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 {group.title}
               </p>
             )}
@@ -250,7 +252,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                     collapsed ? 'justify-center px-0' : 'justify-between px-2.5'
                   } min-h-[40px] py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
                     item.isActive
-                      ? 'text-sky-900 dark:text-cyan-300 font-semibold'
+                      ? 'font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-900/70'
                   }`}
                 >
@@ -258,21 +260,23 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200/80 dark:border-cyan-800/50"
+                      className="absolute inset-0 rounded-xl border bb-nav-active"
                     />
                   )}
-                  <span className="relative z-10 flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`relative z-10 flex items-center gap-2.5 min-w-0 ${
+                      item.isActive ? 'bb-nav-active !bg-transparent !border-transparent' : ''
+                    }`}
+                  >
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        item.isActive
-                          ? 'text-sky-700 dark:text-cyan-400'
-                          : 'text-slate-400 dark:text-slate-500'
+                        item.isActive ? '' : 'text-slate-400 dark:text-slate-500'
                       }`}
                     />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </span>
                   {!collapsed && item.badgeText && (
-                    <span className="relative z-10 font-mono text-[11px] font-bold tabular-nums text-sky-700 dark:text-cyan-400 ml-2">
+                    <span className="relative z-10 font-mono text-[11px] font-bold tabular-nums bb-theme-text ml-2">
                       {item.badgeText}
                     </span>
                   )}
@@ -284,18 +288,27 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
       </div>
 
       {/* Bottom Utility & Account Footer */}
-      <div className="p-3 border-t border-slate-100 dark:border-slate-800/90 space-y-2">
+      <div className="p-3 border-t bb-card-border space-y-2">
         <div className={`flex items-center gap-1.5 ${collapsed ? 'flex-col' : ''}`}>
           <button
             type="button"
-            onClick={onOpenDashboard}
-            title="Themes, Notifications & Preferences"
-            className={`flex items-center justify-center gap-2 min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F4FAFC] dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-sky-400 transition-colors cursor-pointer ${
+            onClick={onOpenAppearance}
+            title={`Theme: ${activeThemeMeta.name} — Switch color theme`}
+            className={`flex items-center justify-center gap-2 min-h-[38px] rounded-xl border bb-card-border bb-surface-tint text-xs font-semibold text-slate-700 dark:text-slate-200 hover:opacity-90 transition-colors cursor-pointer ${
               collapsed ? 'w-10 px-0' : 'flex-1 px-2.5'
             }`}
           >
-            <Sliders className="w-3.5 h-3.5 text-sky-700 dark:text-cyan-400" />
-            {!collapsed && <span>Preferences</span>}
+            <span
+              data-theme-swatch="true"
+              className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+              style={{ backgroundColor: activeThemeMeta.swatchColor }}
+            />
+            {!collapsed && (
+              <>
+                <span className="truncate">{activeThemeMeta.name.split(' ')[0]} Theme</span>
+                <Palette className="w-3.5 h-3.5 bb-theme-text shrink-0 ml-auto" />
+              </>
+            )}
           </button>
 
           <button
@@ -313,7 +326,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
           <div
             className={`flex items-center ${
               collapsed ? 'justify-center' : 'justify-between gap-2 px-2.5 py-2'
-            } rounded-xl bg-[#F4FAFC] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800`}
+            } rounded-xl bb-surface-tint border bb-card-border`}
           >
             <button
               type="button"
@@ -321,7 +334,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
               className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
               title="Open My Account"
             >
-              <div className="w-8 h-8 rounded-lg bg-sky-700 text-white flex items-center justify-center text-xs font-bold shrink-0">
+              <div className="w-8 h-8 rounded-lg bb-btn-cta flex items-center justify-center text-xs font-bold shrink-0">
                 {user?.displayName ? user.displayName.charAt(0).toUpperCase() : <UserIcon className="w-4 h-4" />}
               </div>
               {!collapsed && (
@@ -352,7 +365,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
             type="button"
             onClick={onOpenAuth}
             title="Sign in or register"
-            className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
+            className="w-full min-h-[40px] px-3 py-2 rounded-xl bb-btn-cta text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
           >
             <UserIcon className="w-3.5 h-3.5 shrink-0" />
             {!collapsed && <span>Sign In</span>}

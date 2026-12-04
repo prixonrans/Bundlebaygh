@@ -74,7 +74,7 @@ function renderInlineTokens(text: string): React.ReactNode {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 underline font-bold text-sky-700 dark:text-cyan-400 hover:text-sky-900 dark:hover:text-cyan-300 break-all"
+            className="inline-flex items-center gap-1 underline font-bold bb-theme-text hover:opacity-80 break-all"
           >
             <span>{cleanPart}</span>
             <ExternalLink className="w-2.5 h-2.5 shrink-0 inline" />
@@ -97,7 +97,7 @@ function renderMessageWithLinks(text: string): React.ReactNode {
     if (bulletMatch) {
       return (
         <div key={lineIdx} className="flex items-start gap-1.5 pl-1 mt-1 first:mt-0">
-          <span className="text-sky-600 dark:text-cyan-400 font-bold shrink-0">•</span>
+          <span className="bb-theme-text font-bold shrink-0">•</span>
           <span className="flex-1">{renderInlineTokens(bulletMatch[1])}</span>
         </div>
       );
@@ -485,14 +485,14 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 330, damping: 28 }}
-            className="relative z-10 w-full sm:max-w-md h-[90vh] sm:h-[620px] bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-sky-200/80 dark:border-slate-800 flex flex-col overflow-hidden"
+            className="relative z-10 w-full sm:max-w-md h-[90vh] sm:h-[620px] bb-surface-card backdrop-blur-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border bb-card-border flex flex-col overflow-hidden"
           >
         
         {/* Header */}
-        <div className="p-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-neutral-950/50">
+        <div className="p-4 border-b bb-card-border flex items-center justify-between bb-drawer-head">
           <div className="flex items-center gap-2.5">
             {brandName || agentSlug ? (
-              <div className="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center font-bold shadow-sm">
+              <div className="w-8 h-8 rounded-full bb-btn-cta flex items-center justify-center font-bold shadow-sm">
                 <Bot className="w-4 h-4" />
               </div>
             ) : (
@@ -540,34 +540,34 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         </div>
 
         {/* Quick prompt chips */}
-        <div className="px-3 py-2 bg-neutral-100/70 dark:bg-neutral-800/40 border-b border-neutral-200/60 dark:border-neutral-800 flex items-center gap-2 overflow-x-auto text-[11px] no-scrollbar">
+        <div className="px-3 py-2 bb-surface-tint border-b bb-card-border flex items-center gap-2 overflow-x-auto text-[11px] no-scrollbar">
           <button
             onClick={() => handleSend("What is the best value data bundle I can get for GH₵ 50?")}
-            className="px-2.5 py-1 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-amber-400 cursor-pointer"
+            className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-[var(--bb-400)] cursor-pointer"
           >
             Best for GH₵ 50
           </button>
           <button
             onClick={() => handleSend("Prepare quick checkout for 10GB MTN data")}
-            className="px-2.5 py-1 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-amber-400 cursor-pointer"
+            className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-[var(--bb-400)] cursor-pointer"
           >
             Quick Buy 10GB MTN
           </button>
           <button
             onClick={() => handleSend("Split GH₵ 100 across 0591234567 MTN and 0501234567 Telecel")}
-            className="px-2.5 py-1 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-amber-400 cursor-pointer"
+            className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-[var(--bb-400)] cursor-pointer"
           >
             Smart Split GH₵ 100
           </button>
           <button
             onClick={() => handleSend("Verify network & MoMo registration for 0591234567")}
-            className="px-2.5 py-1 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-amber-400 cursor-pointer"
+            className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-[var(--bb-400)] cursor-pointer"
           >
             Check SIM &amp; MoMo
           </button>
           <button
             onClick={() => handleSend("Are there any active promo codes right now?")}
-            className="px-2.5 py-1 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-amber-400 cursor-pointer"
+            className="px-2.5 py-1 rounded-full bb-surface-card border bb-card-border whitespace-nowrap text-neutral-700 dark:text-neutral-300 hover:border-[var(--bb-400)] cursor-pointer"
           >
             Active Promos
           </button>
@@ -580,7 +580,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
           {userOrders[0] && (
             <button
               onClick={() => handleSend(`Track my order ${userOrders[0].id}`)}
-              className="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 whitespace-nowrap text-amber-900 dark:text-amber-300 font-bold cursor-pointer"
+              className="px-2.5 py-1 rounded-full bb-nav-active border whitespace-nowrap font-bold cursor-pointer"
             >
               Track {userOrders[0].id}
             </button>
@@ -614,15 +614,15 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               <div
                 className={`max-w-[85%] rounded-2xl p-3 leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-amber-500 text-neutral-950 font-medium rounded-tr-none'
-                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-tl-none border border-neutral-200 dark:border-neutral-700/60'
+                    ? 'bb-btn-cta font-semibold rounded-tr-none'
+                    : 'bb-surface-tint text-neutral-800 dark:text-neutral-200 rounded-tl-none border bb-card-border'
                 }`}
               >
                 <div className="break-words">{renderMessageWithLinks(m.text)}</div>
 
                 {/* Web Citations */}
                 {m.webSources && m.webSources.length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-neutral-200/60 dark:border-neutral-700/60 text-[10px] space-y-1">
+                  <div className="mt-2.5 pt-2 border-t bb-card-border text-[10px] space-y-1">
                     <span className="text-neutral-400 font-semibold block">Sources & Web Knowledge:</span>
                     <div className="flex flex-wrap gap-1.5">
                       {m.webSources.map((src, i) => (
@@ -631,7 +631,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                           href={src.uri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-amber-700 dark:text-amber-400 hover:underline"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bb-surface-card border bb-card-border bb-theme-text hover:underline"
                         >
                           <Globe className="w-2.5 h-2.5" />
                           <span className="max-w-[150px] truncate">{src.title}</span>
@@ -644,8 +644,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
 
                 {/* Automated Action Buttons */}
                 {m.actions && m.actions.length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-neutral-200/60 dark:border-neutral-700/60 space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400 block">
+                  <div className="mt-2.5 pt-2 border-t bb-card-border space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider bb-theme-text block">
                       Quick Actions
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -663,8 +663,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                             onClick={() => handleRunAction(m.id, idx, act)}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer disabled:opacity-60 ${
                               isPrimary
-                                ? 'bg-sky-700 hover:bg-sky-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 shadow-xs'
-                                : 'bg-white dark:bg-neutral-900 hover:bg-sky-50 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-neutral-600'
+                                ? 'bb-btn-cta'
+                                : 'bb-surface-card hover:border-[var(--bb-400)] text-neutral-800 dark:text-neutral-200 border bb-card-border'
                             }`}
                           >
                             {isBusy ? (
@@ -684,19 +684,19 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
 
                 {/* Optional attached order inspection card */}
                 {m.orderCard && (
-                  <div className="mt-3 p-3 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-left space-y-2 shadow-sm">
+                  <div className="mt-3 p-3 rounded-xl bb-surface-card border bb-card-border text-left space-y-2 shadow-sm">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-black text-amber-600 dark:text-amber-400 text-xs">
+                      <span className="font-mono font-black bb-theme-text text-xs">
                         {m.orderCard.id}
                       </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bb-surface-tint font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
                         {m.orderCard.network} Ghana
                       </span>
                     </div>
                     <div className="text-[11px] text-neutral-600 dark:text-neutral-300">
                       <span className="font-semibold text-neutral-900 dark:text-white">{m.orderCard.bundleName}</span> to <span className="font-mono">{m.orderCard.recipientPhone}</span>
                     </div>
-                    <div className="flex items-center justify-between pt-1.5 border-t border-neutral-100 dark:border-neutral-800 text-[11px]">
+                    <div className="flex items-center justify-between pt-1.5 border-t bb-card-border text-[11px]">
                       <span className="font-semibold capitalize text-neutral-900 dark:text-white flex items-center gap-1.5">
                         <span className={`w-2 h-2 rounded-full ${m.orderCard.status === 'completed' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
                         {m.orderCard.status.replace('_', ' ')}
@@ -706,7 +706,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                           onTrackOrder(m.orderCard!.id);
                           onClose();
                         }}
-                        className="text-amber-600 dark:text-amber-400 hover:underline font-bold cursor-pointer flex items-center gap-1"
+                        className="bb-theme-text hover:underline font-bold cursor-pointer flex items-center gap-1"
                       >
                         Track Live Stepper <ArrowRight className="w-3 h-3" />
                       </button>
@@ -742,22 +742,22 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
 
           {isLoading && (
             <div className="flex items-center gap-2 text-neutral-400 text-xs py-2">
-              <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+              <Loader2 className="w-4 h-4 animate-spin bb-theme-text" />
               <span>Thinking with live storefront &amp; telecom data...</span>
             </div>
           )}
         </div>
 
         {/* Escalation bar */}
-        <div className="px-4 py-2 bg-neutral-50 dark:bg-neutral-950/40 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span className="text-neutral-500">Need human help or updates?</span>
+        <div className="px-4 py-2 bb-surface-tint border-t bb-card-border flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="text-neutral-500 dark:text-neutral-400">Need human help or updates?</span>
           <div className="flex items-center gap-3">
             {!agentSlug && (
               <a
                 href={WHATSAPP_GROUP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sky-600 dark:text-cyan-400 hover:underline font-bold flex items-center gap-1"
+                className="bb-theme-text hover:underline font-bold flex items-center gap-1"
               >
                 Join WA Group <ExternalLink className="w-3 h-3" />
               </a>
@@ -786,7 +786,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
             e.preventDefault();
             handleSend();
           }}
-          className="p-3 border-t border-neutral-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex items-center gap-2"
+          className="p-3 border-t bb-card-border bb-surface-card flex items-center gap-2"
         >
           {supportsSpeech && (
             <button
@@ -796,7 +796,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
               className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
                 isListening
                   ? 'bg-rose-500 border-rose-500 text-white animate-pulse'
-                  : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white'
+                  : 'bb-surface-tint bb-card-border text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white'
               }`}
             >
               {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -811,12 +811,12 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                 ? 'Listening for your voice...'
                 : 'Ask anything — bundles, MoMo checks, admin requests, coding, or life...'
             }
-            className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border bb-card-border bb-surface-tint text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
           />
           <button
             type="submit"
             disabled={!inputText.trim() || isLoading}
-            className="p-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 disabled:opacity-50 text-neutral-950 transition-colors cursor-pointer"
+            className="p-2.5 rounded-xl bb-btn-cta disabled:opacity-50 transition-all cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>

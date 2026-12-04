@@ -49,7 +49,7 @@ export const DeliveryTruckTrack: React.FC<DeliveryTruckTrackProps> = ({
       className={`rounded-xl border px-2.5 py-1.5 ${
         stopped
           ? 'border-rose-200/80 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/25'
-          : 'border-sky-100 dark:border-slate-800 bg-sky-50/60 dark:bg-slate-950/60'
+          : 'bb-card-border bb-surface-tint'
       }`}
     >
       <div className="flex items-center justify-between gap-2 text-[10px] font-semibold mb-1">
@@ -57,7 +57,7 @@ export const DeliveryTruckTrack: React.FC<DeliveryTruckTrackProps> = ({
           className={
             stopped
               ? 'text-rose-700 dark:text-rose-300'
-              : 'text-sky-700 dark:text-cyan-400'
+              : 'bb-theme-text'
           }
         >
           {stopped ? `Stopped · ${stoppedReason}` : 'Delivery Route Active'}

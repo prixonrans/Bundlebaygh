@@ -121,13 +121,13 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 340, damping: 28, mass: 0.85 }}
-            className="relative z-20 w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-sky-200/80 dark:border-slate-800 shadow-[0_24px_64px_-16px_rgba(2,132,199,0.28)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[92vh]"
+            className="relative z-20 w-full max-w-lg bb-surface-card rounded-3xl border bb-card-border shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
           >
-            {/* Coastal Header */}
-            <div className="px-5 py-4 sm:px-6 bg-gradient-to-br from-[#062838] via-[#0B4F6C] to-[#0284C7] text-white flex items-center justify-between gap-3 shrink-0">
+            {/* Theme Header */}
+            <div className="px-5 py-4 sm:px-6 bb-hero-card border-b flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-                  <MessageCircle className="w-5 h-5 text-emerald-300" />
+                <div className="w-10 h-10 rounded-xl bb-hero-chip border flex items-center justify-center shrink-0">
+                  <MessageCircle className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
                   <h2
@@ -136,7 +136,7 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
                   >
                     Chat Admin
                   </h2>
-                  <p className="text-xs text-cyan-100/90 truncate">
+                  <p className="text-xs bb-hero-subtext truncate">
                     Direct BundleBay desk · Fast human reply
                   </p>
                 </div>
@@ -146,7 +146,7 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close Chat Admin"
-                className="min-w-[40px] min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="min-w-[40px] min-h-[40px] rounded-xl bb-hero-chip border flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -170,13 +170,13 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
                         onClick={() => setTopicId(topic.id)}
                         className={`min-h-[56px] p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5 ${
                           active
-                            ? 'border-sky-600 dark:border-cyan-400 bg-sky-50/80 dark:bg-cyan-950/30 text-slate-950 dark:text-white'
-                            : 'border-slate-200 dark:border-slate-800 bg-[#F4FAFC]/60 dark:bg-slate-950/40 text-slate-700 dark:text-slate-300 hover:border-sky-300 dark:hover:border-slate-700'
+                            ? 'bb-theme-border bb-nav-active'
+                            : 'bb-card-border bb-surface-tint text-slate-700 dark:text-slate-300 hover:bb-card-border-hover'
                         }`}
                       >
                         <Icon
                           className={`w-4 h-4 mt-0.5 shrink-0 ${
-                            active ? 'text-sky-700 dark:text-cyan-400' : 'text-slate-400'
+                            active ? 'bb-theme-text' : 'text-slate-400'
                           }`}
                         />
                         <span className="min-w-0">
@@ -213,8 +213,8 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
                           onClick={() => setOrderRefInput(active ? '' : ord.id)}
                           className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono tabular-nums transition-colors cursor-pointer ${
                             active
-                              ? 'border-sky-600 dark:border-cyan-400 bg-sky-600 text-white dark:bg-cyan-500 dark:text-slate-950 font-semibold'
-                              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-sky-400'
+                              ? 'bb-theme-border bb-btn-cta font-semibold'
+                              : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300 hover:bb-card-border-hover'
                           }`}
                         >
                           {ord.id} · {ord.network} {ord.bundleSize || ord.bundleName}
@@ -230,7 +230,7 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
                   value={orderRefInput}
                   onChange={(e) => setOrderRefInput(e.target.value)}
                   placeholder="e.g. BB-XXXX-XXXX-XXX or 024XXXXXXX"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-slate-950 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-cyan-400"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border bb-card-border bb-surface-card text-xs sm:text-sm text-slate-950 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[var(--bb-500)]"
                 />
               </div>
 
@@ -248,7 +248,7 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}
                   placeholder="Briefly describe what happened or what you need..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-slate-950 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-cyan-400 resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border bb-card-border bb-surface-card text-xs sm:text-sm text-slate-950 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[var(--bb-500)] resize-none"
                 />
               </div>
 
@@ -260,7 +260,7 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
             </div>
 
             {/* Action Footer */}
-            <div className="px-5 py-4 sm:px-6 bg-[#F4FAFC] dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 space-y-2.5 shrink-0">
+            <div className="px-5 py-4 sm:px-6 bb-drawer-head border-t bb-card-border space-y-2.5 shrink-0">
               <a
                 href={chatHref}
                 target="_blank"
@@ -281,9 +281,9 @@ export const ChatAdminModal: React.FC<ChatAdminModalProps> = ({
                       onClose();
                       onOpenSupportTickets();
                     }}
-                    className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-3 py-2 rounded-xl border bb-card-border bb-surface-card hover:bb-surface-tint text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <LifeBuoy className="w-3.5 h-3.5 text-sky-700 dark:text-cyan-400 shrink-0" />
+                    <LifeBuoy className="w-3.5 h-3.5 bb-theme-text shrink-0" />
                     <span>Support Ticket</span>
                   </button>
                 )}

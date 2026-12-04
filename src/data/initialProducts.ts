@@ -1,632 +1,442 @@
-import { DataBundle } from '../types';
+import { DataBundle, MobileNetwork } from '../types';
 
+/**
+ * BundleBay Initial Verified Telecom Bundle Catalogue
+ * ---------------------------------------------------
+ * Aligned strictly to DataSika Developer API v2 Data Bundles (27 SKUs across
+ * MTN Ghana, Telecel Ghana, and AT / AirtelTigo Ghana).
+ * Customer-facing BundleBay retail selling prices (priceGhs) are preserved,
+ * while wholesalePriceGhs tracks live DataSika API cost per package for admin
+ * margin & profit analytics.
+ */
 export const INITIAL_PRODUCTS: DataBundle[] = [
-  // ==========================================
-  // MTN Ghana Bundles (Direct wholesale rates)
-  // Non-Expiry flexi bundles
-  // ==========================================
+  // =========================================================================
+  // MTN GHANA — 14 Non-Expiry Flexi Bundles (1 GB – 50 GB)
+  // =========================================================================
   {
     id: 'mtn-1gb',
     network: 'MTN',
-    name: 'MTN 1GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 1GB Flexi',
     volumeGb: 1,
     priceGhs: 4.40,
+    wholesalePriceGhs: 3.90,
     validity: 'No Expiry',
-    description: 'High-speed 4G/5G non-expiry flexi data bundle for all MTN SIM cards.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_1GB_FLEXI'
+    isPopular: false,
+    description: 'Essential social & messaging data pack for MTN Ghana.',
+    providerPlanCode: 'DSK_MTN_1GB',
+    datamartPlanCode: 'DSK_MTN_1GB'
   },
   {
     id: 'mtn-2gb',
     network: 'MTN',
-    name: 'MTN 2GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 2GB Flexi',
     volumeGb: 2,
     priceGhs: 8.70,
+    wholesalePriceGhs: 7.80,
     validity: 'No Expiry',
-    description: 'Instant delivery 4G/5G data for everyday browsing and social apps.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_2GB_FLEXI'
+    isPopular: false,
+    description: 'Reliable everyday browsing, email, and social media bundle.',
+    providerPlanCode: 'DSK_MTN_2GB',
+    datamartPlanCode: 'DSK_MTN_2GB'
   },
   {
     id: 'mtn-3gb',
     network: 'MTN',
-    name: 'MTN 3GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 3GB Flexi',
     volumeGb: 3,
     priceGhs: 13.10,
+    wholesalePriceGhs: 11.70,
     validity: 'No Expiry',
-    description: 'Popular everyday non-expiry bundle with fast top-up.',
-    isPopular: true,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_3GB_FLEXI'
+    isPopular: false,
+    description: 'Light streaming & web calls without expiry pressure.',
+    providerPlanCode: 'DSK_MTN_3GB',
+    datamartPlanCode: 'DSK_MTN_3GB'
   },
   {
     id: 'mtn-4gb',
     network: 'MTN',
-    name: 'MTN 4GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 4GB Flexi',
     volumeGb: 4,
     priceGhs: 17.60,
+    wholesalePriceGhs: 15.60,
     validity: 'No Expiry',
-    description: 'Non-expiry high speed 4G internet package.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_4GB_FLEXI'
+    isPopular: false,
+    description: 'Balanced non-expiry MTN data for work & study.',
+    providerPlanCode: 'DSK_MTN_4GB',
+    datamartPlanCode: 'DSK_MTN_4GB'
   },
   {
     id: 'mtn-5gb',
     network: 'MTN',
-    name: 'MTN 5GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 5GB Flexi',
     volumeGb: 5,
     priceGhs: 21.95,
+    wholesalePriceGhs: 19.50,
     validity: 'No Expiry',
-    description: 'Ideal for continuous streaming, Zoom calls, and work on the go.',
-    isPopular: true,
-    isBestValue: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_5GB_FLEXI'
+    isPopular: true,
+    description: 'Top-selling non-expiry pack for regular mobile users.',
+    providerPlanCode: 'DSK_MTN_5GB',
+    datamartPlanCode: 'DSK_MTN_5GB'
   },
   {
     id: 'mtn-6gb',
     network: 'MTN',
-    name: 'MTN 6GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 6GB Flexi',
     volumeGb: 6,
     priceGhs: 26.30,
+    wholesalePriceGhs: 23.40,
     validity: 'No Expiry',
-    description: 'Extended volume non-expiry data for power users.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_6GB_FLEXI'
+    isPopular: false,
+    description: 'Weekly streaming, video conferences & cloud backups.',
+    providerPlanCode: 'DSK_MTN_6GB',
+    datamartPlanCode: 'DSK_MTN_6GB'
   },
   {
     id: 'mtn-8gb',
     network: 'MTN',
-    name: 'MTN 8GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 8GB Flexi',
     volumeGb: 8,
     priceGhs: 35.40,
+    wholesalePriceGhs: 31.20,
     validity: 'No Expiry',
-    description: 'High capacity non-expiry flexi allocation.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_8GB_FLEXI'
+    isPopular: false,
+    description: 'Generous non-expiry MTN bundle for power smartphone users.',
+    providerPlanCode: 'DSK_MTN_8GB',
+    datamartPlanCode: 'DSK_MTN_8GB'
   },
   {
     id: 'mtn-10gb',
     network: 'MTN',
-    name: 'MTN 10GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 10GB Flexi',
     volumeGb: 10,
     priceGhs: 43.60,
+    wholesalePriceGhs: 39.00,
     validity: 'No Expiry',
-    description: 'Top seller! Heavy user favourite with non-expiry validity.',
+    inStock: true,
     isPopular: true,
     isBestValue: true,
-    inStock: true,
-    datamartPlanCode: 'MTN_DATA_10GB_FLEXI'
+    description: 'Most popular 10GB Flexi pack with zero rollover worries.',
+    providerPlanCode: 'DSK_MTN_10GB',
+    datamartPlanCode: 'DSK_MTN_10GB'
   },
   {
     id: 'mtn-15gb',
     network: 'MTN',
-    name: 'MTN 15GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 15GB Flexi',
     volumeGb: 15,
     priceGhs: 65.50,
+    wholesalePriceGhs: 58.50,
     validity: 'No Expiry',
-    description: 'Generous non-expiry bandwidth for heavy streaming and gaming.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_15GB_FLEXI'
+    isPopular: false,
+    description: 'Remote work & HD video bundle on MTN 4G.',
+    providerPlanCode: 'DSK_MTN_15GB',
+    datamartPlanCode: 'DSK_MTN_15GB'
   },
   {
     id: 'mtn-20gb',
     network: 'MTN',
-    name: 'MTN 20GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 20GB Flexi',
     volumeGb: 20,
     priceGhs: 88.50,
+    wholesalePriceGhs: 78.00,
     validity: 'No Expiry',
-    description: 'Power user pack for laptop tethering and HD streaming.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_20GB_FLEXI'
+    isPopular: true,
+    description: 'Heavy-duty monthly data pack for creators & professionals.',
+    providerPlanCode: 'DSK_MTN_20GB',
+    datamartPlanCode: 'DSK_MTN_20GB'
   },
   {
     id: 'mtn-25gb',
     network: 'MTN',
-    name: 'MTN 25GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 25GB Flexi',
     volumeGb: 25,
     priceGhs: 110.75,
+    wholesalePriceGhs: 97.50,
     validity: 'No Expiry',
-    description: 'Massive non-expiry package for remote workers and creators.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_25GB_FLEXI'
+    isPopular: false,
+    description: 'Business hotspot & multi-device sharing allocation.',
+    providerPlanCode: 'DSK_MTN_25GB',
+    datamartPlanCode: 'DSK_MTN_25GB'
   },
   {
     id: 'mtn-30gb',
     network: 'MTN',
-    name: 'MTN 30GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 30GB Flexi',
     volumeGb: 30,
     priceGhs: 132.00,
+    wholesalePriceGhs: 117.00,
     validity: 'No Expiry',
-    description: 'Substantial multi-device hotspot bundle.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_30GB_FLEXI'
+    isPopular: false,
+    description: 'All-month work-from-home fiber alternative for MTN SIMs.',
+    providerPlanCode: 'DSK_MTN_30GB',
+    datamartPlanCode: 'DSK_MTN_30GB'
   },
   {
     id: 'mtn-40gb',
     network: 'MTN',
-    name: 'MTN 40GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 40GB Flexi',
     volumeGb: 40,
     priceGhs: 175.00,
+    wholesalePriceGhs: 156.00,
     validity: 'No Expiry',
-    description: 'Commercial scale 40GB non-expiry flexi pack.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_40GB_FLEXI'
+    isPopular: false,
+    description: 'High-capacity MTN Flexi package for offices and teams.',
+    providerPlanCode: 'DSK_MTN_40GB',
+    datamartPlanCode: 'DSK_MTN_40GB'
   },
   {
     id: 'mtn-50gb',
     network: 'MTN',
-    name: 'MTN 50GB Data',
+    bundleCategory: 'data',
+    name: 'MTN 50GB Flexi',
     volumeGb: 50,
     priceGhs: 220.00,
+    wholesalePriceGhs: 195.00,
     validity: 'No Expiry',
-    description: 'Pro volume pack with dedicated priority routing.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'MTN_DATA_50GB_FLEXI'
+    isPopular: false,
+    description: 'Flagship MTN 50GB Flexi non-expiry powerhouse bundle.',
+    providerPlanCode: 'DSK_MTN_50GB',
+    datamartPlanCode: 'DSK_MTN_50GB'
   },
 
-  // ==========================================
-  // Telecel Ghana Bundles (Direct wholesale rates)
-  // Rollover: Yes, Duration: 60 Days
-  // ==========================================
+  // =========================================================================
+  // TELECEL GHANA — 6 Non-Expiry High-Speed Bundles (10 GB – 50 GB)
+  // =========================================================================
   {
     id: 'telecel-10gb',
     network: 'Telecel',
-    name: 'Telecel 10GB Data',
+    bundleCategory: 'data',
+    name: 'Telecel 10GB Non-Expiry',
     volumeGb: 10,
-    priceGhs: 40.0,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Ultra-fast Telecel 4G+ data with 60 days validity and rollover.',
-    isPopular: true,
+    priceGhs: 40.00,
+    wholesalePriceGhs: 36.50,
+    validity: 'No Expiry',
     inStock: true,
-    datamartPlanCode: 'TEL_DATA_10GB_60D'
+    isPopular: true,
+    description: 'Telecel Fast Lane high-speed 10GB non-expiry package.',
+    providerPlanCode: 'DSK_TEL_10GB',
+    datamartPlanCode: 'DSK_TEL_10GB'
   },
   {
     id: 'telecel-15gb',
     network: 'Telecel',
-    name: 'Telecel 15GB Data',
+    bundleCategory: 'data',
+    name: 'Telecel 15GB Non-Expiry',
     volumeGb: 15,
     priceGhs: 60.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'High-speed Telecel data allocation with 60 days validity.',
-    isPopular: false,
+    wholesalePriceGhs: 55.00,
+    validity: 'No Expiry',
     inStock: true,
-    datamartPlanCode: 'TEL_DATA_15GB_60D'
+    isPopular: false,
+    description: 'Smooth HD streaming & remote desktop Telecel non-expiry pack.',
+    providerPlanCode: 'DSK_TEL_15GB',
+    datamartPlanCode: 'DSK_TEL_15GB'
   },
   {
     id: 'telecel-20gb',
     network: 'Telecel',
-    name: 'Telecel 20GB Data',
+    bundleCategory: 'data',
+    name: 'Telecel 20GB Non-Expiry',
     volumeGb: 20,
     priceGhs: 80.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Reliable 60-day pack with automatic data rollover support.',
-    isPopular: false,
+    wholesalePriceGhs: 72.50,
+    validity: 'No Expiry',
     inStock: true,
-    datamartPlanCode: 'TEL_DATA_20GB_60D'
-  },
-  {
-    id: 'telecel-25gb',
-    network: 'Telecel',
-    name: 'Telecel 25GB Data',
-    volumeGb: 25,
-    priceGhs: 100.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Popular monthly entertainment and office tethering pack.',
     isPopular: true,
     isBestValue: true,
-    inStock: true,
-    datamartPlanCode: 'TEL_DATA_25GB_60D'
+    description: 'Best-selling 20GB Telecel package at GH₵ 4.00/GB.',
+    providerPlanCode: 'DSK_TEL_20GB',
+    datamartPlanCode: 'DSK_TEL_20GB'
   },
   {
     id: 'telecel-30gb',
     network: 'Telecel',
-    name: 'Telecel 30GB Data',
+    bundleCategory: 'data',
+    name: 'Telecel 30GB Non-Expiry',
     volumeGb: 30,
     priceGhs: 120.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Long duration 60-day connection for remote professionals.',
-    isPopular: false,
+    wholesalePriceGhs: 108.00,
+    validity: 'No Expiry',
     inStock: true,
-    datamartPlanCode: 'TEL_DATA_30GB_60D'
-  },
-  {
-    id: 'telecel-35gb',
-    network: 'Telecel',
-    name: 'Telecel 35GB Data',
-    volumeGb: 35,
-    priceGhs: 140.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Extensive 35GB bundle with rollover on subsequent renewal.',
     isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'TEL_DATA_35GB_60D'
+    description: 'Telecel Fast Lane 30GB non-expiry data powerhouse.',
+    providerPlanCode: 'DSK_TEL_30GB',
+    datamartPlanCode: 'DSK_TEL_30GB'
   },
   {
     id: 'telecel-40gb',
     network: 'Telecel',
-    name: 'Telecel 40GB Data',
+    bundleCategory: 'data',
+    name: 'Telecel 40GB Non-Expiry',
     volumeGb: 40,
     priceGhs: 160.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Substantial data volume for multi-device tethering.',
-    isPopular: false,
+    wholesalePriceGhs: 143.50,
+    validity: 'No Expiry',
     inStock: true,
-    datamartPlanCode: 'TEL_DATA_40GB_60D'
-  },
-  {
-    id: 'telecel-45gb',
-    network: 'Telecel',
-    name: 'Telecel 45GB Data',
-    volumeGb: 45,
-    priceGhs: 180.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Continuous high bandwidth connection across Ghana.',
     isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'TEL_DATA_45GB_60D'
+    description: 'Heavy-duty Telecel 40GB non-expiry pack for studios & SMEs.',
+    providerPlanCode: 'DSK_TEL_40GB',
+    datamartPlanCode: 'DSK_TEL_40GB'
   },
   {
     id: 'telecel-50gb',
     network: 'Telecel',
-    name: 'Telecel 50GB Data',
+    bundleCategory: 'data',
+    name: 'Telecel 50GB Non-Expiry',
     volumeGb: 50,
     priceGhs: 200.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Heavy subscriber allocation with 60-day longevity.',
-    isPopular: false,
+    wholesalePriceGhs: 178.00,
+    validity: 'No Expiry',
     inStock: true,
-    datamartPlanCode: 'TEL_DATA_50GB_60D'
-  },
-  {
-    id: 'telecel-100gb',
-    network: 'Telecel',
-    name: 'Telecel 100GB Data',
-    volumeGb: 100,
-    priceGhs: 396.00,
-    validity: '60 Days (Rollover: Yes)',
-    description: 'Massive 100GB enterprise and heavy power-user tier.',
     isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'TEL_DATA_100GB_60D'
+    description: 'Flagship 50GB Telecel Fast Lane non-expiry allocation.',
+    providerPlanCode: 'DSK_TEL_50GB',
+    datamartPlanCode: 'DSK_TEL_50GB'
   },
 
-  // ==========================================
-  // AT Ghana Bundles (formerly AirtelTigo)
-  // Non-Expiry Big Time Bundles
-  // ==========================================
+  // =========================================================================
+  // AT (AIRTELTIGO) GHANA — 7 Big Time Non-Expiry Bundles (1 GB – 50 GB)
+  // =========================================================================
   {
     id: 'at-1gb',
     network: 'AT',
-    name: 'AT 1GB Data',
+    bundleCategory: 'data',
+    name: 'AT 1GB Big Time',
     volumeGb: 1,
     priceGhs: 4.05,
+    wholesalePriceGhs: 3.80,
     validity: 'No Expiry',
-    description: 'Affordable non-expiry AT Big Time internet bundle.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'AT_DATA_1GB_FLEXI'
+    isPopular: false,
+    description: 'Fast non-expiry AT Big Time starter data pack.',
+    providerPlanCode: 'DSK_AT_1GB',
+    datamartPlanCode: 'DSK_AT_1GB'
   },
   {
     id: 'at-2gb',
     network: 'AT',
-    name: 'AT 2GB Data',
+    bundleCategory: 'data',
+    name: 'AT 2GB Big Time',
     volumeGb: 2,
     priceGhs: 8.10,
+    wholesalePriceGhs: 7.80,
     validity: 'No Expiry',
-    description: 'Double volume with uninterrupted non-expiry validity.',
-    isPopular: true,
     inStock: true,
-    datamartPlanCode: 'AT_DATA_2GB_FLEXI'
-  },
-  {
-    id: 'at-3gb',
-    network: 'AT',
-    name: 'AT 3GB Data',
-    volumeGb: 3,
-    priceGhs: 12.15,
-    validity: 'No Expiry',
-    description: 'Everyday non-expiry package for AT subscribers.',
     isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'AT_DATA_3GB_FLEXI'
-  },
-  {
-    id: 'at-4gb',
-    network: 'AT',
-    name: 'AT 4GB Data',
-    volumeGb: 4,
-    priceGhs: 16.20,
-    validity: 'No Expiry',
-    description: 'Best price-to-data ratio for AT subscribers in Ghana.',
-    isPopular: true,
-    isBestValue: true,
-    inStock: true,
-    datamartPlanCode: 'AT_DATA_4GB_FLEXI'
+    description: 'AT Big Time 2GB everyday non-expiry bundle.',
+    providerPlanCode: 'DSK_AT_2GB',
+    datamartPlanCode: 'DSK_AT_2GB'
   },
   {
     id: 'at-5gb',
     network: 'AT',
-    name: 'AT 5GB Data',
+    bundleCategory: 'data',
+    name: 'AT 5GB Big Time',
     volumeGb: 5,
     priceGhs: 20.30,
+    wholesalePriceGhs: 19.30,
     validity: 'No Expiry',
-    description: 'High speed browsing with zero expiry date.',
+    inStock: true,
     isPopular: true,
-    inStock: true,
-    datamartPlanCode: 'AT_DATA_5GB_FLEXI'
-  },
-  {
-    id: 'at-8gb',
-    network: 'AT',
-    name: 'AT 8GB Data',
-    volumeGb: 8,
-    priceGhs: 32.40,
-    validity: 'No Expiry',
-    description: 'Generous non-expiry bandwidth for streaming and social media.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'AT_DATA_8GB_FLEXI'
+    isBestValue: true,
+    description: 'Most popular non-expiry AT Big Time mid-tier allocation.',
+    providerPlanCode: 'DSK_AT_5GB',
+    datamartPlanCode: 'DSK_AT_5GB'
   },
   {
     id: 'at-10gb',
     network: 'AT',
-    name: 'AT 10GB Data',
+    bundleCategory: 'data',
+    name: 'AT 10GB Big Time',
     volumeGb: 10,
     priceGhs: 40.40,
+    wholesalePriceGhs: 37.50,
     validity: 'No Expiry',
-    description: 'Heavy user favourite with non-expiry validity.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'AT_DATA_10GB_FLEXI'
-  },
-  {
-    id: 'at-15gb',
-    network: 'AT',
-    name: 'AT 15GB Data',
-    volumeGb: 15,
-    priceGhs: 60.90,
-    validity: 'No Expiry',
-    description: 'Substantial non-expiry hotspot bundle.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'AT_DATA_15GB_FLEXI'
+    isPopular: true,
+    description: 'Direct non-expiry 10GB AT Big Time monthly allocation.',
+    providerPlanCode: 'DSK_AT_10GB',
+    datamartPlanCode: 'DSK_AT_10GB'
   },
   {
     id: 'at-20gb',
     network: 'AT',
-    name: 'AT 20GB Data',
+    bundleCategory: 'data',
+    name: 'AT 20GB Big Time',
     volumeGb: 20,
     priceGhs: 81.45,
+    wholesalePriceGhs: 75.00,
     validity: 'No Expiry',
-    description: 'Power user pack with direct line credit.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'AT_DATA_20GB_FLEXI'
+    isPopular: false,
+    description: 'Double-capacity AT Big Time pack with no expiry date.',
+    providerPlanCode: 'DSK_AT_20GB',
+    datamartPlanCode: 'DSK_AT_20GB'
   },
   {
     id: 'at-30gb',
     network: 'AT',
-    name: 'AT 30GB Data',
+    bundleCategory: 'data',
+    name: 'AT 30GB Big Time',
     volumeGb: 30,
     priceGhs: 119.90,
+    wholesalePriceGhs: 111.50,
     validity: 'No Expiry',
-    description: 'Work and entertainment package with no expiration.',
-    isPopular: false,
     inStock: true,
-    datamartPlanCode: 'AT_DATA_30GB_FLEXI'
+    isPopular: false,
+    description: 'High-speed AT 30GB bundle for laptops and routers.',
+    providerPlanCode: 'DSK_AT_30GB',
+    datamartPlanCode: 'DSK_AT_30GB'
   },
   {
     id: 'at-50gb',
     network: 'AT',
-    name: 'AT 50GB Data',
+    bundleCategory: 'data',
+    name: 'AT 50GB Big Time',
     volumeGb: 50,
     priceGhs: 201.50,
+    wholesalePriceGhs: 184.50,
     validity: 'No Expiry',
-    description: 'High capacity 50GB non-expiry flexi pack.',
+    inStock: true,
     isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'AT_DATA_50GB_FLEXI'
-  },
-
-  // ==========================================
-  // MTN MashUp Combo Bundles (Data + On-Net/Off-Net Voice + SMS, 30 Days)
-  // Dispatched via POST /api/developer/mashup/purchase using { phoneNumber, comboCost, ref }
-  // ==========================================
-  {
-    id: 'mtn-mashup-10',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 10,
-    mb: 511,
-    onnetMins: 176,
-    offnetMins: 22,
-    smsCount: 45,
-    validityDays: 30,
-    name: 'MTN MashUp ₵10 Combo',
-    volumeGb: 0.5,
-    priceGhs: 13.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵10 combo: 511 MB data, 176 on-net mins, 22 off-net mins, and 45 SMS valid for 30 days.',
-    isPopular: true,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_10'
-  },
-  {
-    id: 'mtn-mashup-20',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 20,
-    validityDays: 30,
-    name: 'MTN MashUp ₵20 Combo',
-    volumeGb: 0,
-    priceGhs: 23.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵20 combo bundle combining 30-day data, on-net & off-net voice minutes, and SMS.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_20'
-  },
-  {
-    id: 'mtn-mashup-30',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 30,
-    validityDays: 30,
-    name: 'MTN MashUp ₵30 Combo',
-    volumeGb: 0,
-    priceGhs: 33.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵30 combo bundle combining 30-day data, on-net & off-net voice minutes, and SMS.',
-    isPopular: true,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_30'
-  },
-  {
-    id: 'mtn-mashup-35',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 35,
-    validityDays: 30,
-    name: 'MTN MashUp ₵35 Combo',
-    volumeGb: 0,
-    priceGhs: 38.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵35 combo bundle combining 30-day data, on-net & off-net voice minutes, and SMS.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_35'
-  },
-  {
-    id: 'mtn-mashup-40',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 40,
-    validityDays: 30,
-    name: 'MTN MashUp ₵40 Combo',
-    volumeGb: 0,
-    priceGhs: 43.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵40 high-data combo pack with voice minutes and SMS valid for 30 days.',
-    isPopular: true,
-    isBestValue: true,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_40'
-  },
-  {
-    id: 'mtn-mashup-50',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 50,
-    validityDays: 30,
-    name: 'MTN MashUp ₵50 Combo',
-    volumeGb: 0,
-    priceGhs: 53.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵50 voice-heavy combo pack trading extra data for generous call minutes and SMS (30 days).',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_50'
-  },
-  {
-    id: 'mtn-mashup-55',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 55,
-    validityDays: 30,
-    name: 'MTN MashUp ₵55 Combo',
-    volumeGb: 0,
-    priceGhs: 58.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵55 combo bundle combining 30-day data, voice minutes, and SMS.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_55'
-  },
-  {
-    id: 'mtn-mashup-60',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 60,
-    validityDays: 30,
-    name: 'MTN MashUp ₵60 Combo',
-    volumeGb: 0,
-    priceGhs: 63.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵60 combo bundle combining 30-day data, voice minutes, and SMS.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_60'
-  },
-  {
-    id: 'mtn-mashup-75',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 75,
-    validityDays: 30,
-    name: 'MTN MashUp ₵75 Combo',
-    volumeGb: 0,
-    priceGhs: 78.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵75 combo bundle combining 30-day data, voice minutes, and SMS.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_75'
-  },
-  {
-    id: 'mtn-mashup-80',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 80,
-    validityDays: 30,
-    name: 'MTN MashUp ₵80 Combo',
-    volumeGb: 0,
-    priceGhs: 83.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵80 combo bundle combining 30-day data, voice minutes, and SMS.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_80'
-  },
-  {
-    id: 'mtn-mashup-85',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 85,
-    validityDays: 30,
-    name: 'MTN MashUp ₵85 Combo',
-    volumeGb: 0,
-    priceGhs: 88.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵85 combo bundle combining 30-day data, voice minutes, and SMS.',
-    isPopular: false,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_85'
-  },
-  {
-    id: 'mtn-mashup-100',
-    network: 'MTN',
-    bundleCategory: 'mashup',
-    comboCost: 100,
-    validityDays: 30,
-    name: 'MTN MashUp ₵100 Combo',
-    volumeGb: 0,
-    priceGhs: 103.0,
-    validity: '30 Days (Data + Voice + SMS)',
-    description: 'MTN MashUp ₵100 flagship combo pack with 30-day data, voice minutes, and SMS.',
-    isPopular: true,
-    inStock: true,
-    datamartPlanCode: 'MTN_COMBO_100'
+    description: 'Maximum 50GB AT Big Time non-expiry office allocation.',
+    providerPlanCode: 'DSK_AT_50GB',
+    datamartPlanCode: 'DSK_AT_50GB'
   }
 ];
+
+export const CANONICAL_SUPPORTED_BUNDLE_IDS = new Set(INITIAL_PRODUCTS.map(p => p.id));
+
+export const CANONICAL_SUPPORTED_KEYS = new Set(
+  INITIAL_PRODUCTS.map(p => `${p.network}:${p.volumeGb}`)
+);
+
+export function getCanonicalInitialProduct(network: MobileNetwork, volumeGb: number): DataBundle | undefined {
+  return INITIAL_PRODUCTS.find(p => p.network === network && p.volumeGb === volumeGb);
+}

@@ -21,19 +21,23 @@ import {
   Layers,
   Scale,
   Plus,
-  Store
+  Store,
+  Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { getCustomerAuthHeaders } from '../lib/authHeaders';
 import { WHATSAPP_GROUP_URL, WHATSAPP_SUPPORT_URL } from '../lib/whatsapp';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, THEME_OPTIONS } from '../context/ThemeContext';
 import { AppNotification, MobileNetwork, OrderRecord } from '../types';
 import { AppView } from './Navbar';
 import { BundleBayLogo } from './BundleBayLogo';
 
+export type DrawerTab = 'menu' | 'notifications' | 'appearance';
+
 interface DashboardDrawerProps {
   isOpen: boolean;
+  initialTab?: DrawerTab;
   onClose: () => void;
   onNavigate: (view: AppView) => void;
   onSelectNetworkBundle: (net: MobileNetwork | 'ALL') => void;
@@ -46,8 +50,6 @@ interface DashboardDrawerProps {
   onOpenChatAdmin?: () => void;
 }
 
-type DrawerTab = 'menu' | 'notifications' | 'appearance';
-
 interface MenuLinkItem {
   label: string;
   subtitle: string;
@@ -59,6 +61,7 @@ interface MenuLinkItem {
 
 export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
   isOpen,
+  initialTab = 'menu',
   onClose,
   onNavigate,
   onSelectNetworkBundle,
@@ -73,9 +76,15 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
   const { user, isAuthenticated, walletBalanceGhs, logout } = useAuth();
   const { theme, setTheme, isDark, toggleDark } = useTheme();
 
-  const [activeTab, setActiveTab] = useState<DrawerTab>('menu');
+  const [activeTab, setActiveTab] = useState<DrawerTab>(initialTab);
   const [liveNotifications, setLiveNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated || !user) return;
@@ -167,7 +176,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
           label: 'All Data Bundles',
           subtitle: 'Compare MTN, Telecel & AT offers',
           icon: Wifi,
-          iconContainerClass: 'bg-sky-100/90 dark:bg-sky-950/70 text-sky-700 dark:text-cyan-300',
+          iconContainerClass: 'bb-nav-active',
           action: () => {
             onSelectNetworkBundle('ALL');
             onClose();
@@ -177,7 +186,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
           label: 'Bulk Data Order',
           subtitle: 'Send bundles to multiple recipients at once',
           icon: Layers,
-          iconContainerClass: 'bg-cyan-100/80 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300',
+          iconContainerClass: 'bb-nav-active',
           action: () => {
             onOpenBulkPurchase();
             onClose();
@@ -207,7 +216,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
           label: 'Contacts & Request Links',
           subtitle: 'Saved phone numbers & shareable links',
           icon: Users,
-          iconContainerClass: 'bg-indigo-100/80 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300',
+          iconContainerClass: 'bb-surface-tint bb-theme-text border bb-card-border',
           action: () => {
             onOpenContacts();
             onClose();
@@ -222,7 +231,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
           label: 'Track Order',
           subtitle: 'Live payment & carrier fulfillment status',
           icon: Package,
-          iconContainerClass: 'bg-sky-100/90 dark:bg-sky-950/70 text-sky-700 dark:text-cyan-300',
+          iconContainerClass: 'bb-nav-active',
           badge: orders.length > 0 ? String(orders.length) : undefined,
           action: () => {
             onNavigate('tracking');
@@ -288,7 +297,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
           label: 'FAQ & Delivery Guide',
           subtitle: 'Speeds, non-expiry rules & refund terms',
           icon: HelpCircle,
-          iconContainerClass: 'bg-sky-100/90 dark:bg-sky-950/70 text-sky-700 dark:text-cyan-300',
+          iconContainerClass: 'bb-nav-active',
           action: () => {
             onNavigate('faq');
             onClose();
@@ -306,14 +315,6 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
         }
       ]
     }
-  ];
-
-  const themeOptions = [
-    { id: 'ocean' as const, label: 'Sea-Blue & Aqua', color: 'bg-sky-600' },
-    { id: 'gold' as const, label: 'Gold & White', color: 'bg-amber-500' },
-    { id: 'emerald' as const, label: 'Midnight Emerald', color: 'bg-emerald-600' },
-    { id: 'sapphire' as const, label: 'Royal Sapphire', color: 'bg-blue-600' },
-    { id: 'amber' as const, label: 'Sunset Amber', color: 'bg-orange-600' }
   ];
 
   return (
@@ -338,10 +339,10 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.9 }}
-              className="w-screen max-w-sm bg-white dark:bg-slate-950 shadow-2xl flex flex-col border-r border-slate-200 dark:border-slate-800"
+              className="w-screen max-w-sm bb-surface-card shadow-2xl flex flex-col border-r bb-card-border"
             >
-              {/* Coastal Identity Header */}
-              <div className="px-5 pt-5 pb-4 bg-gradient-to-b from-[#EFF8FC] to-white dark:from-[#072230] dark:to-slate-950 border-b border-slate-100 dark:border-slate-800/80 space-y-4">
+              {/* Theme-Reactive Identity Header */}
+              <div className="px-5 pt-5 pb-4 bb-drawer-head border-b bb-card-border space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <button
                     type="button"
@@ -357,7 +358,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                   >
                     <BundleBayLogo size="sm" />
                     <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-slate-950 dark:text-white truncate group-hover:text-sky-700 dark:group-hover:text-cyan-300 transition-colors">
+                      <p className="font-display text-sm font-bold text-slate-950 dark:text-white truncate group-hover:bb-theme-text transition-colors">
                         {isAuthenticated ? user?.displayName || 'My Account' : 'BundleBayGH'}
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -378,15 +379,15 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                   </button>
                 </div>
 
-                {/* Signature Deep-Ocean Wallet Strip */}
+                {/* Theme-Matched Signature Wallet Strip */}
                 {onOpenWallet && (
-                  <div className="relative overflow-hidden p-3.5 rounded-2xl bg-gradient-to-br from-[#062838] via-[#0B4F6C] to-[#0284C7] text-white flex items-center justify-between gap-3 shadow-sm">
+                  <div className="relative overflow-hidden p-3.5 rounded-2xl bb-hero-card border flex items-center justify-between gap-3 shadow-sm">
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-cyan-300/15 blur-xl"
+                      className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-white/15 blur-xl"
                     />
                     <div className="relative z-10 min-w-0">
-                      <span className="text-[11px] font-medium text-cyan-200 block">
+                      <span className="text-[11px] font-semibold bb-hero-subtext block">
                         Wallet Balance
                       </span>
                       <span className="font-display text-xl font-bold tabular-nums tracking-tight">
@@ -403,7 +404,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                           onOpenAuth();
                         }
                       }}
-                      className="relative z-10 inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-white text-[#073B4C] text-xs font-bold hover:bg-cyan-50 active:scale-[0.98] transition-all cursor-pointer shrink-0 whitespace-nowrap shadow-xs"
+                      className="relative z-10 inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bb-btn-hero text-xs font-bold active:scale-[0.98] transition-all cursor-pointer shrink-0 whitespace-nowrap shadow-xs"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{isAuthenticated ? 'Top Up' : 'Sign In'}</span>
@@ -412,7 +413,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                 )}
 
                 {/* Segmented Drawer Mode Selector */}
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bb-surface-tint border bb-card-border text-xs">
                   {(
                     [
                       { id: 'menu' as const, label: 'Menu' },
@@ -431,7 +432,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                         onClick={() => setActiveTab(tab.id)}
                         className={`relative min-h-[40px] py-2 px-2 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'text-white'
+                            ? ''
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
                         }`}
                       >
@@ -439,10 +440,15 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                           <motion.span
                             layoutId="drawer-tab-pill"
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="absolute inset-0 rounded-lg bg-sky-700 dark:bg-sky-600 shadow-xs"
+                            className="absolute inset-0 rounded-lg bb-btn-cta"
                           />
                         )}
-                        <span className="relative z-10">{tab.label}</span>
+                        <span
+                          className="relative z-10"
+                          style={active ? { color: 'var(--bb-cta-text)' } : undefined}
+                        >
+                          {tab.label}
+                        </span>
                       </button>
                     );
                   })}
@@ -475,9 +481,10 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                                 onSelectNetworkBundle(c.network);
                                 onClose();
                               }}
+                              data-carrier-badge="true"
                               className={`relative overflow-hidden min-h-[52px] px-2.5 py-2.5 rounded-xl border text-left transition-all active:scale-[0.98] cursor-pointer ${c.surfaceClass}`}
                             >
-                              <span className={`block w-5 h-1 rounded-full mb-1.5 ${c.accentBar}`} />
+                              <span data-carrier-badge="true" className={`block w-5 h-1 rounded-full mb-1.5 ${c.accentBar}`} />
                               <span className={`block font-display text-sm font-bold leading-tight whitespace-nowrap ${c.labelClass}`}>
                                 {c.label}
                               </span>
@@ -523,7 +530,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
 
                                   <span className="flex items-center gap-2 shrink-0">
                                     {item.badge && (
-                                      <span className="font-mono text-xs font-bold text-sky-700 dark:text-cyan-400 tabular-nums">
+                                      <span className="font-mono text-xs font-bold bb-theme-text tabular-nums">
                                         {item.badge}
                                       </span>
                                     )}
@@ -537,7 +544,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                       ))}
 
                       {/* Direct Community & Session Controls */}
-                      <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                      <div className="pt-4 border-t bb-card-border space-y-1.5">
                         {onOpenChatAdmin ? (
                           <button
                             type="button"
@@ -577,7 +584,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                           href={WHATSAPP_GROUP_URL}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full min-h-[46px] flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-sky-700 dark:text-cyan-400 hover:bg-sky-50 dark:hover:bg-sky-950/30 transition-colors"
+                          className="w-full min-h-[46px] flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bb-theme-text hover:bb-surface-tint transition-colors"
                         >
                           <span className="flex items-center gap-3">
                             <Users className="w-4 h-4 shrink-0" />
@@ -617,7 +624,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                           <button
                             type="button"
                             onClick={handleMarkAllRead}
-                            className="text-xs font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                            className="text-xs font-semibold bb-theme-text hover:underline cursor-pointer"
                           >
                             Mark all read
                           </button>
@@ -625,7 +632,7 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                       )}
 
                       {liveNotifications.length === 0 ? (
-                        <div className="py-10 text-center space-y-2 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+                        <div className="py-10 text-center space-y-2 rounded-2xl border border-dashed bb-card-border">
                           <Bell className="w-7 h-7 text-slate-400 mx-auto" />
                           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                             {isAuthenticated ? 'No notifications yet' : 'Sign in for account alerts'}
@@ -648,8 +655,8 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                               }}
                               className={`w-full text-left p-3 rounded-xl text-xs space-y-1 border cursor-pointer ${
                                 n.read
-                                  ? 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 opacity-80'
-                                  : 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800'
+                                  ? 'bb-surface-card bb-card-border opacity-80'
+                                  : 'bb-nav-active'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2 font-semibold text-slate-900 dark:text-white">
@@ -677,41 +684,56 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
                     >
                       <div className="space-y-2.5">
                         <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Color Accent
+                          Full System Color Theme
                         </p>
                         <div className="space-y-2">
-                          {themeOptions.map((opt) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setTheme(opt.id)}
-                              className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                                theme === opt.id
-                                  ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-cyan-200'
-                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-sky-400'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2.5">
-                                <span data-theme-swatch="true" className={`w-3.5 h-3.5 rounded-full ${opt.color}`} />
-                                <span>{opt.label}</span>
-                              </span>
-                              {theme === opt.id && (
-                                <span className="text-[11px] text-sky-700 dark:text-cyan-400">Active</span>
-                              )}
-                            </button>
-                          ))}
+                          {THEME_OPTIONS.map((opt) => {
+                            const selected = theme === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setTheme(opt.id)}
+                                className={`w-full min-h-[50px] flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'bb-nav-active'
+                                    : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300 hover:bb-card-border-hover'
+                                }`}
+                              >
+                                <span className="flex items-center gap-3 text-left">
+                                  <span
+                                    data-theme-swatch="true"
+                                    className="w-6 h-6 rounded-full border border-black/15 dark:border-white/20 shrink-0 shadow-xs"
+                                    style={{
+                                      background: `linear-gradient(135deg, ${opt.swatchColor} 55%, ${opt.secondarySwatchColor} 55%)`
+                                    }}
+                                  />
+                                  <span>
+                                    <span className="block font-bold">{opt.name}</span>
+                                    <span className="block text-[10px] font-normal opacity-80">{opt.subtitle}</span>
+                                  </span>
+                                </span>
+                                {selected && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold">
+                                    <Check className="w-3.5 h-3.5" />
+                                    <span>Active</span>
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                      <div className="pt-4 border-t bb-card-border flex items-center justify-between">
                         <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                          {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                          {isDark ? <Moon className="w-4 h-4 bb-theme-text" /> : <Sun className="w-4 h-4 bb-theme-text" />}
                           <span>{isDark ? 'Dark Mode' : 'Light Mode'}</span>
                         </span>
                         <button
                           type="button"
                           onClick={toggleDark}
-                          className="px-3.5 min-h-[40px] py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-sky-400 cursor-pointer"
+                          className="px-3.5 min-h-[40px] py-2 rounded-xl border bb-card-border bb-surface-tint text-xs font-semibold text-slate-800 dark:text-slate-200 hover:opacity-90 cursor-pointer"
                         >
                           Switch to {isDark ? 'Light' : 'Dark'}
                         </button>

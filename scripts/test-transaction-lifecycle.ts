@@ -1,13 +1,19 @@
 /**
  * BundleBay V2 - Automated End-to-End Backend & Transaction Engine Tests
- * Comprehensive validation of DataMartGH verification, purchases, idempotency and Section 10 criteria
- * Run with: npx tsx scripts/test-transaction-lifecycle.ts
+ * Comprehensive validation of DataSika Developer API v2 integration,
+ * catalog curation, verification, idempotent dispatch, webhooks, and admin telemetry.
+ * Run with: TEST_MODE=true npx tsx scripts/test-transaction-lifecycle.ts
  */
 
 import 'dotenv/config';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3000';
 const VALID_CANCEL_CODE = (process.env.ORDER_CANCEL_CODE || 'CANCEL-SECURE-99').replace(/^['"]|['"]$/g, '').trim();
+
+const ADMIN_HEADERS = {
+  'x-admin-token': 'admin_auth_token_bundlebay',
+  'x-admin-role': 'super_admin'
+};
 
 async function testFetch(url: string, options: RequestInit = {}) {
   const headers = {
@@ -20,7 +26,7 @@ async function testFetch(url: string, options: RequestInit = {}) {
 
 async function runTests() {
   console.log('================================================================');
-  console.log('   BUNDLEBAY V2 - DATAMARTGH INTEGRATION & CRITERIA TEST SUITE  ');
+  console.log('   BUNDLEBAY V2 - DATASIKA API V2 & LIFECYCLE TEST SUITE       ');
   console.log('================================================================\n');
 
   let passed = 0;
@@ -37,15 +43,31 @@ async function runTests() {
     }
   }
 
-  // 1. Product Retrieval Test & DataMart Rate Checks
-  await test('Catalogue retrieval with exact DataMart Ghana rates', async () => {
+  // 1. Product Retrieval Test & DataSika 27-Bundle Curation + BundleBay Price Preservation
+  await test('Catalogue retrieval returns exact 27 DataSika bundles with preserved BundleBay prices', async () => {
     const res = await testFetch(`${BASE_URL}/api/products`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    if (!Array.isArray(data.products) || data.products.length < 10) {
-      throw new Error('Catalogue returned unexpected or empty product set');
+    if (!Array.isArray(data.products) || data.products.length !== 27) {
+      throw new Error(`Expected exact 27 DataSika bundles, got ${data.products?.length}`);
     }
 
+    const mtnCount = data.products.filter((p: any) => p.network === 'MTN').length;
+    const telecelCount = data.products.filter((p: any) => p.network === 'Telecel').length;
+    const atCount = data.products.filter((p: any) => p.network === 'AT').length;
+    if (mtnCount !== 14 || telecelCount !== 6 || atCount !== 7) {
+      throw new Error(`Unexpected network counts: MTN=${mtnCount}, Telecel=${telecelCount}, AT=${atCount}`);
+    }
+
+    // MashUp and legacy unsupported bundles must NOT appear
+    const disallowedIds = ['mtn-mashup-10', 'mtn-100gb', 'telecel-5gb', 'telecel-25gb', 'at-3gb', 'at-4gb'];
+    for (const badId of disallowedIds) {
+      if (data.products.some((p: any) => p.id === badId || p.bundleCategory === 'mashup')) {
+        throw new Error(`Unsupported or MashUp SKU leaked into catalog: ${badId}`);
+      }
+    }
+
+    // Verify BundleBay customer selling prices are preserved
     const mtn1gb = data.products.find((p: any) => p.id === 'mtn-1gb');
     if (!mtn1gb || mtn1gb.priceGhs !== 4.40) {
       throw new Error(`Expected MTN 1GB to be GH₵ 4.40, got ${mtn1gb?.priceGhs}`);
@@ -59,6 +81,24 @@ async function runTests() {
     const telecel10gb = data.products.find((p: any) => p.id === 'telecel-10gb');
     if (!telecel10gb || telecel10gb.priceGhs !== 40.0) {
       throw new Error(`Expected Telecel 10GB to be GH₵ 40.00, got ${telecel10gb?.priceGhs}`);
+    }
+
+    const at5gb = data.products.find((p: any) => p.id === 'at-5gb');
+    if (!at5gb || at5gb.priceGhs !== 20.30) {
+      throw new Error(`Expected AT 5GB to be GH₵ 20.30, got ${at5gb?.priceGhs}`);
+    }
+  });
+
+  // 2. Public config checks (no MashUp flags active, DataSika status flag present, white-labeled)
+  await test('System configuration disables legacy MashUp and exposes datasikaConfigured boolean', async () => {
+    const res = await testFetch(`${BASE_URL}/api/config`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const cfg = await res.json();
+    if (cfg.mashupEnabled !== false || cfg.mashupOpen !== false) {
+      throw new Error(`Expected MashUp flags to be false, got enabled=${cfg.mashupEnabled}, open=${cfg.mashupOpen}`);
+    }
+    if (typeof cfg.datasikaConfigured !== 'boolean') {
+      throw new Error('Missing datasikaConfigured boolean on /api/config');
     }
   });
 
@@ -109,7 +149,6 @@ async function runTests() {
       throw new Error(`Expected actual rejection reason containing 'not allowed', got: ${verifyData.error}`);
     }
 
-    // Try creating order with this rejected recipient
     const orderRes = await testFetch(`${BASE_URL}/api/orders/create`, {
       method: 'POST',
       body: JSON.stringify({
@@ -141,7 +180,6 @@ async function runTests() {
 
   // Section 10 - Criterion 4: Unavailable verification API never approves a number
   await test('Criterion 4: Unavailable verification API never automatically approves a number', async () => {
-    // When verification fails / is barred, valid must be false and accepted must be false
     const res = await testFetch(`${BASE_URL}/api/verify-number`, {
       method: 'POST',
       body: JSON.stringify({ phone: '0240000000', network: 'MTN', checkEligibility: true })
@@ -155,13 +193,13 @@ async function runTests() {
     }
   });
 
-  // Section 10 - Criterion 6 & 10: Confirmed Paystack payment triggers provider purchase; stays processing
+  // Section 10 - Criterion 6 & 10: Confirmed Paystack payment triggers DataSika purchase; stays processing
   let paidOrderRef = '';
   let paidOrderId = '';
+  let paidProviderOrderRef = '';
   let testIdempotencyKey = '';
 
-  await test('Criterion 6 & 10: Confirmed Paystack payment triggers provider purchase; stays processing', async () => {
-    // Create new order
+  await test('Criterion 6 & 10: Confirmed Paystack payment triggers DataSika purchase; stays processing', async () => {
     const orderRes = await testFetch(`${BASE_URL}/api/orders/create`, {
       method: 'POST',
       body: JSON.stringify({
@@ -176,7 +214,6 @@ async function runTests() {
     paidOrderId = orderData.order.id;
     testIdempotencyKey = orderData.order.idempotencyKey;
 
-    // Verify payment in test sandbox
     const verifyPayRes = await testFetch(`${BASE_URL}/api/paystack/verify/${paidOrderRef}`, {
       method: 'POST',
       body: JSON.stringify({ testSuccess: true })
@@ -193,6 +230,7 @@ async function runTests() {
     if (!updatedOrder.providerOrderReference) {
       throw new Error('Provider purchase was not triggered or missing providerOrderReference');
     }
+    paidProviderOrderRef = updatedOrder.providerOrderReference;
     if (updatedOrder.fulfillmentStatus !== 'processing' && updatedOrder.fulfillmentStatus !== 'delivered') {
       throw new Error(`Expected fulfillmentStatus processing, got ${updatedOrder.fulfillmentStatus}`);
     }
@@ -200,7 +238,6 @@ async function runTests() {
 
   // Section 10 - Criterion 7: Failed payment never triggers a provider purchase
   await test('Criterion 7: Failed payment never triggers a provider purchase', async () => {
-    // Create new order
     const orderRes = await testFetch(`${BASE_URL}/api/orders/create`, {
       method: 'POST',
       body: JSON.stringify({
@@ -213,7 +250,6 @@ async function runTests() {
     const orderData = await orderRes.json();
     const failRef = orderData.order.paymentReference;
 
-    // Send verification without testSuccess
     const verifyPayRes = await testFetch(`${BASE_URL}/api/paystack/verify/${failRef}`, {
       method: 'POST',
       body: JSON.stringify({ testSuccess: false })
@@ -222,7 +258,6 @@ async function runTests() {
       throw new Error(`Expected 400 for failed payment, got ${verifyPayRes.status}`);
     }
 
-    // Inspect order to ensure provider purchase was NEVER executed
     const checkOrderRes = await testFetch(`${BASE_URL}/api/orders/${orderData.order.id}`);
     const checkOrder = await checkOrderRes.json();
     if (checkOrder.providerOrderReference) {
@@ -235,25 +270,22 @@ async function runTests() {
 
   // Section 10 - Criterion 8 & 9: Duplicate requests do not create duplicate purchases & timeout handling reuses key
   await test('Criterion 8 & 9: Idempotency reuses SAME key and prevents duplicate provider orders', async () => {
-    // Call retry-fulfillment on the paid order
     const retryRes = await testFetch(`${BASE_URL}/api/orders/${paidOrderId}/retry-fulfillment`, {
       method: 'POST'
     });
     const retryData = await retryRes.json();
     if (!retryRes.ok) throw new Error(`Retry failed: ${retryData.error}`);
 
-    // Check that idempotencyKey remained identical
     if (retryData.order.idempotencyKey !== testIdempotencyKey) {
       throw new Error('Idempotency key changed during retry! Must reuse exact same UUID key.');
     }
   });
 
-  // Section 10 - Criterion 11: Confirmed fulfilment updates order history
-  await test('Criterion 11: Order status tracking confirms provider delivery', async () => {
-    // Call tracking sync with DELIVERED reference to verify status reconciliation
+  // Section 10 - Criterion 11: Confirmed fulfillment updates order history
+  await test('Criterion 11: Order status tracking confirms DataSika delivery', async () => {
     const trackRes = await testFetch(`${BASE_URL}/api/orders/${paidOrderId}/track`, {
       method: 'POST',
-      body: JSON.stringify({ providerOrderReference: 'DMGH_DELIVERED_101' })
+      body: JSON.stringify({ providerOrderReference: 'DSK_DELIVERED_101' })
     });
     const trackData = await trackRes.json();
     if (!trackData.providerTracked || trackData.providerStatus !== 'DELIVERED') {
@@ -263,7 +295,6 @@ async function runTests() {
       throw new Error(`Expected order to move to completed/delivered, got ${trackData.order.lifecycleStatus}`);
     }
 
-    // Verify customer transactions include this verified transaction
     const txnRes = await testFetch(`${BASE_URL}/api/customer/transactions?email=test-buyer@bundlebay.com.gh`);
     const txns = await txnRes.json();
     if (!Array.isArray(txns) || txns.length === 0) {
@@ -271,9 +302,74 @@ async function runTests() {
     }
   });
 
+  // DataSika Webhook Lifecycle: held_for_review -> delivered + supplier_reference + white-label check
+  await test('DataSika webhook processes held_for_review, supplier_reference, and hides internal supplier fields from customer API', async () => {
+    const orderRes = await testFetch(`${BASE_URL}/api/orders/create`, {
+      method: 'POST',
+      body: JSON.stringify({
+        bundleId: 'telecel-10gb',
+        recipientPhone: '0201234567',
+        userEmail: 'webhook-buyer@bundlebay.com.gh'
+      })
+    });
+    const created = (await orderRes.json()).order;
+    const payRes = await testFetch(`${BASE_URL}/api/paystack/verify/${created.paymentReference}`, {
+      method: 'POST',
+      body: JSON.stringify({ testSuccess: true })
+    });
+    const paid = (await payRes.json()).order;
+    if (!paid?.providerOrderReference) {
+      throw new Error('Paid Telecel order missing providerOrderReference');
+    }
+
+    // Simulate held_for_review webhook event
+    const holdHook = await testFetch(`${BASE_URL}/api/datasika/webhook`, {
+      method: 'POST',
+      body: JSON.stringify({
+        order_id: paid.providerOrderReference,
+        status: 'processing',
+        held_for_review: true,
+        supplier_reference: 'SUP_REF_HOLD_99',
+        amount_charged: 36.5
+      })
+    });
+    if (!holdHook.ok) throw new Error(`Webhook hold event failed HTTP ${holdHook.status}`);
+
+    // Admin sees internal hold, supplier reference, and cost
+    const adminOrdersRes = await testFetch(`${BASE_URL}/api/admin/orders`, { headers: ADMIN_HEADERS });
+    const adminOrdersData = await adminOrdersRes.json();
+    const adminOrd = adminOrdersData.orders.find((o: any) => o.id === created.id);
+    if (!adminOrd?.heldForReview || adminOrd?.providerTransactionRef !== 'SUP_REF_HOLD_99') {
+      throw new Error(`Admin order missing heldForReview or supplier reference: ${JSON.stringify(adminOrd)}`);
+    }
+
+    // Customer API must NOT expose heldForReview, supplierRefunded, or supplierCostGhs
+    const custOrdRes = await testFetch(`${BASE_URL}/api/orders/${created.id}`);
+    const custOrd = await custOrdRes.json();
+    if ('heldForReview' in custOrd || 'supplierRefunded' in custOrd || 'supplierCostGhs' in custOrd) {
+      throw new Error('Customer endpoint leaked internal supplier telemetry fields!');
+    }
+
+    // Simulate final delivered webhook event
+    const dlvHook = await testFetch(`${BASE_URL}/api/datasika/webhook`, {
+      method: 'POST',
+      body: JSON.stringify({
+        order_id: paid.providerOrderReference,
+        status: 'delivered',
+        held_for_review: false,
+        supplier_reference: 'SUP_REF_DLV_100'
+      })
+    });
+    if (!dlvHook.ok) throw new Error(`Webhook delivered event failed HTTP ${dlvHook.status}`);
+
+    const afterCust = await (await testFetch(`${BASE_URL}/api/orders/${created.id}`)).json();
+    if (afterCust.lifecycleStatus !== 'completed' || afterCust.fulfillmentStatus !== 'delivered') {
+      throw new Error(`Expected delivered webhook to mark completed, got ${afterCust.lifecycleStatus}`);
+    }
+  });
+
   // Section 10 - Criterion 12: Provider errors never produce false success
   await test('Criterion 12: Provider errors never produce false success', async () => {
-    // Create new order with a barred provider test number
     const orderRes = await testFetch(`${BASE_URL}/api/orders/create`, {
       method: 'POST',
       body: JSON.stringify({
@@ -285,14 +381,12 @@ async function runTests() {
     });
     const orderData = await orderRes.json();
 
-    // Pay it
     const verifyPayRes = await testFetch(`${BASE_URL}/api/paystack/verify/${orderData.order.paymentReference}`, {
       method: 'POST',
       body: JSON.stringify({ testSuccess: true })
     });
     const verifyPayData = await verifyPayRes.json();
 
-    // Must NEVER report 'completed' or 'delivered' when provider fails!
     if (!verifyPayData.order) {
       throw new Error(`Response missing order: ${JSON.stringify(verifyPayData)}`);
     }
@@ -304,14 +398,38 @@ async function runTests() {
     }
   });
 
+  // Admin DataSika Telemetry & Catalog Sync
+  await test('Admin provider-wallet, sync-catalog, and system-health report DataSika v2 telemetry', async () => {
+    const walletRes = await testFetch(`${BASE_URL}/api/admin/provider-wallet`, { headers: ADMIN_HEADERS });
+    if (!walletRes.ok) throw new Error(`provider-wallet HTTP ${walletRes.status}`);
+    const walletData = await walletRes.json();
+    if (typeof walletData.wallet?.balanceGhs !== 'number' || typeof walletData.wallet?.spendableBalanceGhs !== 'number') {
+      throw new Error(`Invalid provider wallet telemetry: ${JSON.stringify(walletData)}`);
+    }
+
+    const syncRes = await testFetch(`${BASE_URL}/api/admin/products/sync-catalog`, {
+      method: 'POST',
+      headers: ADMIN_HEADERS
+    });
+    if (!syncRes.ok) throw new Error(`sync-catalog HTTP ${syncRes.status}`);
+    const syncData = await syncRes.json();
+    if (!syncData.success || syncData.productsCount !== 27) {
+      throw new Error(`Expected 27 synced products, got ${JSON.stringify(syncData)}`);
+    }
+
+    const healthRes = await testFetch(`${BASE_URL}/api/admin/system-health`, { headers: ADMIN_HEADERS });
+    if (!healthRes.ok) throw new Error(`system-health HTTP ${healthRes.status}`);
+    const health = await healthRes.json();
+    if (typeof health.datasikaConfigured !== 'boolean') {
+      throw new Error('system-health missing datasikaConfigured field');
+    }
+  });
+
   // Administrative cancellation protection code test
   await test('Security: Order cancellation requires valid secret authorization code', async () => {
     const wrongRes = await testFetch(`${BASE_URL}/api/admin/orders/${paidOrderId}/cancel`, {
       method: 'POST',
-      headers: {
-        'x-admin-token': 'admin_auth_token_bundlebay',
-        'x-admin-role': 'super_admin'
-      },
+      headers: ADMIN_HEADERS,
       body: JSON.stringify({
         confirmationCode: 'WRONG-SECRET',
         reason: 'Accidental click test',
@@ -324,10 +442,7 @@ async function runTests() {
 
     const validRes = await testFetch(`${BASE_URL}/api/admin/orders/${paidOrderId}/cancel`, {
       method: 'POST',
-      headers: {
-        'x-admin-token': 'admin_auth_token_bundlebay',
-        'x-admin-role': 'super_admin'
-      },
+      headers: ADMIN_HEADERS,
       body: JSON.stringify({
         confirmationCode: VALID_CANCEL_CODE,
         reason: 'Customer refund requested',
@@ -336,7 +451,7 @@ async function runTests() {
     });
     const validData = await validRes.json();
     if (!validRes.ok || validData.order.lifecycleStatus !== 'refunded') {
-      throw new Error(`Expected order to move to refunded with valid code`);
+      throw new Error(`Expected order to move to refunded with valid code (${paidProviderOrderRef})`);
     }
   });
 

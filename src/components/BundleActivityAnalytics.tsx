@@ -49,7 +49,7 @@ function getOrderStatusText(order: OrderRecord): { label: string; toneClass: str
     return { label: 'Failed', toneClass: 'text-rose-700 dark:text-rose-400' };
   }
   if (order.paymentStatus === 'verified') {
-    return { label: 'Order Placed', toneClass: 'text-sky-700 dark:text-cyan-400' };
+    return { label: 'Order Placed', toneClass: 'bb-theme-text' };
   }
   return { label: 'Processing', toneClass: 'text-amber-700 dark:text-amber-400' };
 }
@@ -186,8 +186,8 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Left 7 Cols: Clean KPI Strip + Animated Spend Chart */}
-      <div className="lg:col-span-7 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between">
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800 border-b border-slate-100 dark:border-slate-800">
+      <div className="lg:col-span-7 rounded-2xl border bb-card-border bb-surface-card overflow-hidden flex flex-col justify-between">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-slate-800 border-b bb-card-border">
           <div className="p-4 sm:p-5">
             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Orders Placed
@@ -226,7 +226,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-sm sm:text-base font-bold text-slate-950 dark:text-white flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+                <BarChart3 className="w-4 h-4 bb-theme-text" />
                 <span>Bundle Spend Activity</span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
@@ -235,7 +235,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
               </p>
             </div>
 
-            <div className="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-950 text-xs">
+            <div className="inline-flex items-center p-1 rounded-xl border bb-card-border bb-surface-tint text-xs">
               {([7, 30] as const).map((days) => {
                 const active = rangeDays === days;
                 return (
@@ -248,7 +248,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
                     }}
                     className={`relative px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
                       active
-                        ? 'text-white'
+                        ? ''
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -256,10 +256,15 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
                       <motion.span
                         layoutId="activity-range-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-sky-700 dark:bg-sky-600"
+                        className="absolute inset-0 rounded-lg bb-btn-cta"
                       />
                     )}
-                    <span className="relative z-10">{days}D</span>
+                    <span
+                      className="relative z-10"
+                      style={active ? { color: 'var(--bb-cta-text)' } : undefined}
+                    >
+                      {days}D
+                    </span>
                   </button>
                 );
               })}
@@ -267,14 +272,14 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
           </div>
 
           {inspectedBucket && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F4FAFC] dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bb-surface-tint border bb-card-border text-xs">
               <span className="font-semibold text-slate-700 dark:text-slate-300">
                 {inspectedBucket.fullDate}
               </span>
               <span className="font-mono text-slate-600 dark:text-slate-300 tabular-nums">
                 {inspectedBucket.ordersCount} order{inspectedBucket.ordersCount === 1 ? '' : 's'} ·{' '}
                 {inspectedBucket.volumeGb} GB ·{' '}
-                <strong className="text-sky-700 dark:text-cyan-400">
+                <strong className="bb-theme-text">
                   GH₵ {inspectedBucket.spendGhs.toFixed(2)}
                 </strong>
               </span>
@@ -284,7 +289,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
           {/* GPU-Animated Responsive Bar Chart */}
           <div className="pt-1">
             <div
-              className="h-36 flex items-end gap-1 sm:gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-1"
+              className="h-36 flex items-end gap-1 sm:gap-1.5 border-b bb-card-border pb-1"
               role="img"
               aria-label={`Daily mobile data spend chart for the last ${rangeDays} days`}
             >
@@ -312,12 +317,18 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
                         delay: Math.min(idx * 0.015, 0.25),
                         ease: [0.16, 1, 0.3, 1]
                       }}
-                      style={{ height: `${heightPct}%`, originY: 1 }}
+                      style={{
+                        height: `${heightPct}%`,
+                        originY: 1,
+                        backgroundColor: hasSpend
+                          ? isInspected
+                            ? 'var(--bb-600)'
+                            : 'var(--bb-500)'
+                          : undefined
+                      }}
                       className={`w-full rounded-t-md transition-colors ${
                         hasSpend
-                          ? isInspected
-                            ? 'bg-sky-600 dark:bg-cyan-400'
-                            : 'bg-sky-500/80 dark:bg-cyan-500/75 group-hover:bg-sky-600 dark:group-hover:bg-cyan-400'
+                          ? 'opacity-90 group-hover:opacity-100'
                           : isInspected
                           ? 'bg-slate-300 dark:bg-slate-700'
                           : 'bg-slate-100 dark:bg-slate-800/90'
@@ -340,18 +351,18 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
       </div>
 
       {/* Right 5 Cols: Recent Orders + Saved Quick Numbers */}
-      <div className="lg:col-span-5 rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 flex flex-col justify-between gap-5">
+      <div className="lg:col-span-5 rounded-2xl border bb-card-border bb-surface-card p-5 sm:p-6 flex flex-col justify-between gap-5">
         <div className="space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-sm sm:text-base font-bold text-slate-950 dark:text-white flex items-center gap-2">
-              <Package className="w-4 h-4 text-sky-700 dark:text-cyan-400" />
+              <Package className="w-4 h-4 bb-theme-text" />
               <span>Recent Orders</span>
             </h3>
             {orders.length > 0 && (
               <button
                 type="button"
                 onClick={() => onTrackOrder(orders[0].id)}
-                className="text-xs font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                className="text-xs font-semibold bb-theme-text hover:underline cursor-pointer"
               >
                 View All →
               </button>
@@ -359,7 +370,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
           </div>
 
           {orders.length === 0 ? (
-            <div className="py-8 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-[#F4FAFC]/60 dark:bg-slate-950/40 text-center space-y-3">
+            <div className="py-8 px-4 rounded-xl border border-dashed bb-card-border bb-surface-tint text-center space-y-3">
               <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 No orders yet on this browser
               </p>
@@ -369,7 +380,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
               <button
                 type="button"
                 onClick={() => onExploreBundles('ALL')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bb-btn-cta text-xs font-bold cursor-pointer"
               >
                 <span>Shop Bundles</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -422,7 +433,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
                         onClick={() => onReorder(order)}
                         title="Buy this bundle again"
                         aria-label={`Reorder ${order.bundleName}`}
-                        className="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-cyan-300 hover:bg-sky-100 dark:hover:bg-sky-900/60 cursor-pointer"
+                        className="p-1.5 rounded-lg border bb-nav-active hover:opacity-90 cursor-pointer"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                       </button>
@@ -434,16 +445,16 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
           )}
         </div>
 
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+        <div className="pt-4 border-t bb-card-border space-y-2.5">
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-sky-700 dark:text-cyan-400" />
+              <Users className="w-3.5 h-3.5 bb-theme-text" />
               <span>Saved Quick Numbers</span>
             </span>
             <button
               type="button"
               onClick={onOpenContacts}
-              className="font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer"
+              className="font-semibold bb-theme-text hover:underline cursor-pointer"
             >
               Manage Contacts
             </button>
@@ -453,10 +464,10 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
             <button
               type="button"
               onClick={onOpenContacts}
-              className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-950/60 hover:border-sky-400 text-xs text-slate-600 dark:text-slate-300 text-left flex items-center justify-between cursor-pointer"
+              className="w-full py-2.5 px-3 rounded-xl border bb-card-border bb-surface-tint hover:bb-card-border-hover text-xs text-slate-600 dark:text-slate-300 text-left flex items-center justify-between cursor-pointer"
             >
               <span className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-sky-700 dark:text-cyan-400" />
+                <Phone className="w-3.5 h-3.5 bb-theme-text" />
                 <span>Save numbers for 1-tap top-up</span>
               </span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -468,7 +479,7 @@ export const BundleActivityAnalytics: React.FC<BundleActivityAnalyticsProps> = (
                   key={item.phone}
                   type="button"
                   onClick={() => onQuickBuyPhone(item.phone, item.network)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-800 hover:border-sky-500 text-[11px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bb-card-border bb-surface-tint hover:bb-card-border-hover text-[11px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer transition-colors"
                 >
                   <span className="font-semibold truncate max-w-[90px]">{item.label}</span>
                   <span className="text-slate-400 font-mono">{item.phone}</span>

@@ -217,7 +217,7 @@ export const LiveDeliveryFeed: React.FC<LiveDeliveryFeedProps> = ({
           animate={{ opacity: 1, x: 0, scale: 1 }}
           exit={{ opacity: 0, y: -10, scale: 0.96 }}
           transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-          className="pointer-events-auto flex items-start gap-2.5 p-3 rounded-2xl border border-sky-200/90 dark:border-slate-700/90 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-lg shadow-sky-950/10 text-xs"
+          className="pointer-events-auto flex items-start gap-2.5 p-3 rounded-2xl border bb-card-border bb-surface-card backdrop-blur-xl shadow-lg text-xs"
         >
           <div className="w-7 h-7 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
             <CheckCircle2 className="w-4 h-4" />

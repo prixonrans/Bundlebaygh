@@ -1,5 +1,86 @@
 [
   {
+    "id": "log_1796376082994_upmis",
+    "timestamp": "2026-12-04T09:21:22.994Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-MSAM-6662-YLC",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7,
+      "walletRefundedGhs": 0
+    }
+  },
+  {
+    "id": "log_1796376082983_mrdx8",
+    "timestamp": "2026-12-04T09:21:22.983Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "PROVIDER_CATALOG_SYNCED",
+    "details": {
+      "itemsCount": 27,
+      "unavailableNetworks": [],
+      "available": true
+    }
+  },
+  {
+    "id": "log_1796375919165_7q58u",
+    "timestamp": "2026-12-04T09:18:39.165Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-J9M2-WA3E-RLK",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7,
+      "walletRefundedGhs": 0
+    }
+  },
+  {
+    "id": "log_1796375919153_xsqis",
+    "timestamp": "2026-12-04T09:18:39.153Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "PROVIDER_CATALOG_SYNCED",
+    "details": {
+      "itemsCount": 27,
+      "unavailableNetworks": [],
+      "available": true
+    }
+  },
+  {
+    "id": "log_1796375844450_gbptf",
+    "timestamp": "2026-12-04T09:17:24.450Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "ORDER_CANCELLED",
+    "details": {
+      "orderId": "BB-LDSD-TK4Z-ELZ",
+      "previousStatus": "completed",
+      "reason": "Customer refund requested",
+      "recipientPhone": "0551234567",
+      "amountGhs": 8.7,
+      "walletRefundedGhs": 0
+    }
+  },
+  {
+    "id": "log_1796375844440_e27dx",
+    "timestamp": "2026-12-04T09:17:24.440Z",
+    "adminEmail": "qa@bundlebay.com.gh",
+    "adminRole": "super_admin",
+    "action": "PROVIDER_CATALOG_SYNCED",
+    "details": {
+      "itemsCount": 27,
+      "unavailableNetworks": [],
+      "available": true
+    }
+  },
+  {
     "id": "log_1796291530409_x4fpo",
     "timestamp": "2026-12-03T09:52:10.409Z",
     "adminEmail": "qa@bundlebay.com.gh",

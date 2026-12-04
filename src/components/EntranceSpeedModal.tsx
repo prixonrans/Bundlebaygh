@@ -87,21 +87,21 @@ export const EntranceSpeedModal: React.FC<EntranceSpeedModalProps> = ({
               damping: 28,
               mass: 0.85
             }}
-            className="relative w-full max-w-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-[0_24px_64px_-12px_rgba(2,132,199,0.22)] dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.65)] border border-sky-200/80 dark:border-slate-800 p-6 sm:p-7 space-y-5 overflow-hidden"
+            className="relative w-full max-w-lg bb-surface-card backdrop-blur-xl rounded-3xl shadow-2xl border bb-card-border p-6 sm:p-7 space-y-5 overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b bb-card-border">
               <div className="flex items-center gap-3">
                 <motion.div
                   initial={{ scale: 0.75, rotate: -10 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: 'spring', stiffness: 360, damping: 20, delay: 0.08 }}
-                  className="w-10 h-10 rounded-2xl bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-cyan-400 flex items-center justify-center shrink-0"
+                  className="w-10 h-10 rounded-2xl bb-theme-soft-badge border bb-theme-text flex items-center justify-center shrink-0"
                 >
                   <Zap className="w-5 h-5 fill-current" />
                 </motion.div>
                 <div>
-                  <span className="text-[11px] font-semibold tracking-wide text-sky-700 dark:text-cyan-400 block">
+                  <span className="text-[11px] font-semibold tracking-wide bb-theme-text block">
                     Live Carrier Dispatch Advisory
                   </span>
                   <h3
@@ -178,13 +178,13 @@ export const EntranceSpeedModal: React.FC<EntranceSpeedModalProps> = ({
             </div>
 
             {/* Action Controls & Don't Show Again */}
-            <div className="pt-3 space-y-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="pt-3 space-y-3 border-t bb-card-border">
               <label className="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={dontShowAgain}
                   onChange={(e) => setDontShowAgain(e.target.checked)}
-                  className="w-4 h-4 rounded accent-sky-600 border-slate-300 dark:border-slate-700 cursor-pointer"
+                  className="w-4 h-4 rounded accent-[var(--bb-600)] border-slate-300 dark:border-slate-700 cursor-pointer"
                 />
                 <span>Don&apos;t show this popup again (re-enable anytime in Profile &amp; Settings)</span>
               </label>
@@ -194,7 +194,7 @@ export const EntranceSpeedModal: React.FC<EntranceSpeedModalProps> = ({
                 whileTap={{ scale: 0.985 }}
                 type="button"
                 onClick={handleClose}
-                className="w-full py-3.5 px-4 text-xs font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white transition-all shadow-md shadow-sky-700/15 cursor-pointer"
+                className="w-full py-3.5 px-4 text-xs font-bold rounded-xl bb-btn-cta transition-all cursor-pointer"
               >
                 Continue to Marketplace
               </motion.button>

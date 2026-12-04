@@ -135,7 +135,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
         setLivePurchasingEnabled(Boolean(d.livePurchasingEnabled));
         setGatewayStatus({
           paystack: Boolean(d.paystackConfigured),
-          datamart: Boolean(d.datamartConfigured)
+          datamart: Boolean(d.datasikaConfigured ?? d.datamartConfigured)
         });
         setMaintenanceMode(Boolean(d.maintenanceMode));
         setMaintenanceMessage(String(d.maintenanceMessage || ''));
@@ -592,16 +592,16 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 34, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 330, damping: 28, mass: 0.85 }}
-            className="relative z-20 w-full max-w-2xl bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl rounded-3xl shadow-[0_24px_68px_-14px_rgba(2,132,199,0.28)] dark:shadow-[0_24px_68px_-14px_rgba(0,0,0,0.8)] border border-sky-200/80 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col"
+            className="relative z-20 w-full max-w-2xl bb-surface-card backdrop-blur-xl rounded-3xl shadow-2xl border bb-card-border overflow-hidden max-h-[92vh] flex flex-col"
           >
             {/* Header */}
-            <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-[#F4FAFC]/80 dark:bg-slate-950/50 shrink-0">
+            <div className="px-5 py-4 sm:px-6 sm:py-5 border-b bb-card-border flex items-center justify-between bb-drawer-head shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#0B4F6C] dark:bg-cyan-500 text-white dark:text-slate-950 flex items-center justify-center shadow-xs shrink-0">
+                <div className="w-10 h-10 rounded-xl bb-btn-cta flex items-center justify-center shrink-0">
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-semibold tracking-wide text-sky-700 dark:text-cyan-400">
+                  <span className="text-[11px] font-semibold tracking-wide bb-theme-text">
                     Multi-Recipient Batch Checkout
                   </span>
                   <h3
@@ -673,7 +673,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                             <button
                               type="button"
                               onClick={onOpenContacts}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-300 border border-sky-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bb-surface-card bb-theme-text border bb-card-border hover:border-[var(--bb-400)] transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <Users className="w-3 h-3" />
                               <span>Pick from Contacts</span>
@@ -682,7 +682,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                           <button
                             type="button"
                             onClick={handleLoadExample}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-cyan-300 border border-sky-200/80 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bb-theme-soft-badge border hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <Zap className="w-3 h-3" />
                             <span>Load Example</span>
@@ -705,7 +705,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                         value={rawText}
                         onChange={(e) => handleTextChange(e.target.value)}
                         placeholder={`Example:\n0591234567 MTN 2, 0501234567 TEL 15, AT 0561234567 20`}
-                        className="w-full p-3.5 text-xs sm:text-sm font-mono rounded-2xl border border-sky-200/90 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-950 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-600 resize-y leading-relaxed"
+                        className="w-full p-3.5 text-xs sm:text-sm font-mono rounded-2xl border bb-card-border bb-surface-tint text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)] resize-y leading-relaxed"
                       />
 
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -717,8 +717,8 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
 
                     {/* Live Parsed Breakdown */}
                     {displayRows.length > 0 && (
-                      <div className="rounded-2xl border border-sky-200/80 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-hidden">
-                        <div className="px-3.5 py-2.5 bg-[#F4FAFC] dark:bg-slate-900/90 border-b border-sky-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="rounded-2xl border bb-card-border bb-surface-card overflow-hidden">
+                        <div className="px-3.5 py-2.5 bb-surface-tint border-b bb-card-border flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-slate-800 dark:text-slate-200">
                             Parsed Recipients ({validRows.length} ready
                             {invalidRows.length > 0 ? ` · ${invalidRows.length} invalid` : ''})
@@ -770,7 +770,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
 
                                 {row.momoLookup && row.valid && (
                                   row.momoLookup.status === 'registered' && row.momoLookup.registeredName ? (
-                                    <p className="text-[11px] text-sky-700 dark:text-cyan-300 font-semibold flex items-center gap-1">
+                                    <p className="text-[11px] bb-theme-text font-semibold flex items-center gap-1">
                                       <UserCheck className="w-3 h-3 shrink-0" />
                                       <span>SIM Name: {row.momoLookup.registeredName}</span>
                                     </p>
@@ -823,7 +823,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                     )}
 
                     {/* Combined Total Live Strip */}
-                    <div className="p-4 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/60 border border-sky-200/80 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                    <div className="p-4 rounded-2xl bb-surface-tint border bb-card-border flex flex-wrap items-center justify-between gap-3">
                       <div className="space-y-0.5">
                         <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                           Batch Summary
@@ -837,7 +837,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                         <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                           Combined Total
                         </div>
-                        <div className="font-display text-xl font-bold text-sky-700 dark:text-cyan-400 tabular-nums">
+                        <div className="font-display text-xl font-bold bb-theme-text tabular-nums">
                           GH₵ {subtotalGhs.toFixed(2)}
                         </div>
                       </div>
@@ -854,7 +854,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                         value={customerEmail}
                         onChange={(e) => setCustomerEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-sky-200/90 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-600"
+                        className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border bb-card-border bb-surface-tint text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                       />
                     </div>
 
@@ -878,7 +878,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                       whileTap={{ scale: 0.985 }}
                       type="submit"
                       disabled={isVerifying || displayRows.length === 0 || validRows.length === 0}
-                      className="w-full py-3.5 px-4 text-xs sm:text-sm font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all shadow-md shadow-sky-700/15 flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-3.5 px-4 text-xs sm:text-sm font-bold rounded-xl bb-btn-cta disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {isVerifying ? (
                         <>
@@ -906,10 +906,10 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                     className="space-y-5"
                   >
                     {/* Verified Recipients Summary List */}
-                    <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-800/50 overflow-hidden">
-                      <div className="px-4 py-2.5 border-b border-sky-200/70 dark:border-slate-700 flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="rounded-2xl border bb-card-border bb-surface-tint overflow-hidden">
+                      <div className="px-4 py-2.5 border-b bb-card-border flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
                         <span>Verified Batch ({validRows.length} Individual Orders)</span>
-                        <span className="tabular-nums text-sky-700 dark:text-cyan-400">{totalVolumeGb} GB Total</span>
+                        <span className="tabular-nums bb-theme-text">{totalVolumeGb} GB Total</span>
                       </div>
 
                       <div className="max-h-52 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-700/70 px-4">
@@ -930,7 +930,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                               </div>
                               {row.momoLookup && (
                                 row.momoLookup.status === 'registered' && row.momoLookup.registeredName ? (
-                                  <p className="text-[11px] text-sky-700 dark:text-cyan-300 font-semibold flex items-center gap-1 pl-4">
+                                  <p className="text-[11px] bb-theme-text font-semibold flex items-center gap-1 pl-4">
                                     <UserCheck className="w-3 h-3 shrink-0" />
                                     <span className="truncate">{row.momoLookup.registeredName}</span>
                                   </p>
@@ -953,7 +953,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                       </div>
 
                       {/* Promo & Combined Payable */}
-                      <div className="p-4 border-t border-sky-200/70 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 space-y-3">
+                      <div className="p-4 border-t bb-card-border bb-surface-card space-y-3">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-500 dark:text-slate-400">Gateway Status</span>
                           <span className={`font-semibold flex items-center gap-1 ${livePurchasingEnabled && !maintenanceMode ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
@@ -983,7 +983,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                   value={promoInput}
                                   onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                                   placeholder="Promo code (optional)"
-                                  className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono uppercase placeholder:normal-case placeholder:font-sans"
+                                  className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white font-mono uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                                 />
                               </div>
                               {promoStatus?.applied ? (
@@ -993,7 +993,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                     setPromoInput('');
                                     setPromoStatus(null);
                                   }}
-                                  className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                  className="px-3 py-2 text-xs font-semibold rounded-xl border bb-card-border text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                                 >
                                   Remove
                                 </button>
@@ -1002,7 +1002,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                   type="button"
                                   onClick={() => handleApplyPromo()}
                                   disabled={isCheckingPromo || !promoInput.trim()}
-                                  className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white cursor-pointer"
+                                  className="px-3.5 py-2 text-xs font-bold rounded-xl bb-btn-cta disabled:opacity-50 cursor-pointer"
                                 >
                                   {isCheckingPromo ? 'Checking...' : 'Apply'}
                                 </button>
@@ -1017,7 +1017,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                     key={promo.id}
                                     type="button"
                                     onClick={() => handleApplyPromo(promo.code)}
-                                    className="px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-cyan-300 font-mono font-semibold cursor-pointer transition-colors"
+                                    className="px-2 py-0.5 rounded-lg bb-theme-soft-badge border hover:opacity-90 font-mono font-semibold cursor-pointer transition-colors"
                                   >
                                     {promo.code} ({promo.discountType === 'percent' ? `${promo.discountValue}%` : `GH₵${promo.discountValue}`})
                                   </button>
@@ -1039,7 +1039,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                           </div>
                         )}
 
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700">
+                        <div className="flex items-center justify-between pt-2 border-t bb-card-border">
                           <span className="text-sm font-semibold text-slate-900 dark:text-white">
                             Combined Payable Total
                           </span>
@@ -1049,7 +1049,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                 GH₵ {subtotalGhs.toFixed(2)}
                               </span>
                             )}
-                            <span className="font-display font-bold text-xl text-sky-700 dark:text-cyan-400 tabular-nums">
+                            <span className="font-display font-bold text-xl bb-theme-text tabular-nums">
                               GH₵ {payableTotalGhs.toFixed(2)}
                             </span>
                           </div>
@@ -1069,14 +1069,14 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                             onClick={() => setPaymentMethod('paystack')}
                             className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                               paymentMethod === 'paystack'
-                                ? 'border-sky-600 bg-sky-50/90 dark:bg-sky-950/50 text-sky-950 dark:text-white ring-2 ring-sky-500/20'
-                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                                ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/20'
+                                : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
                             }`}
                           >
-                            <CreditCard className="w-4 h-4 text-sky-600 dark:text-cyan-400 shrink-0" />
+                            <CreditCard className="w-4 h-4 bb-theme-text shrink-0" />
                             <div className="min-w-0">
                               <div className="text-xs font-bold">Paystack MoMo / Card</div>
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400">Single combined checkout</div>
+                              <div className="text-[10px] opacity-75">Single combined checkout</div>
                             </div>
                           </button>
 
@@ -1086,7 +1086,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                             className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                               paymentMethod === 'wallet'
                                 ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-white ring-2 ring-emerald-500/20'
-                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                                : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -1108,7 +1108,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenTopUp(Math.max(5, Math.ceil(payableTotalGhs - walletBalanceGhs)))}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bb-btn-cta font-bold text-[11px] cursor-pointer"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Top Up Wallet</span>
@@ -1131,7 +1131,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setStep('compose')}
-                        className="px-4 py-3.5 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                        className="px-4 py-3.5 text-xs font-semibold rounded-xl border bb-card-border text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         ← Edit List
                       </button>
@@ -1142,7 +1142,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                         type="button"
                         disabled={paymentMethod === 'wallet' && walletBalanceGhs < payableTotalGhs}
                         onClick={handleExecuteBulkPayment}
-                        className="flex-1 py-3.5 px-4 text-xs sm:text-sm font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all shadow-md shadow-sky-700/20 flex items-center justify-center gap-2 cursor-pointer"
+                        className="flex-1 py-3.5 px-4 text-xs sm:text-sm font-bold rounded-xl bb-btn-cta disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Lock className="w-4 h-4" />
                         <span>
@@ -1164,8 +1164,8 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                     exit={{ opacity: 0, scale: 0.96 }}
                     className="py-12 text-center space-y-5"
                   >
-                    <div className="w-16 h-16 mx-auto rounded-full bg-sky-50 dark:bg-sky-950 border border-sky-200 dark:border-sky-800 flex items-center justify-center">
-                      <Loader2 className="w-8 h-8 text-sky-700 dark:text-cyan-400 animate-spin" />
+                    <div className="w-16 h-16 mx-auto rounded-full bb-theme-soft-badge border flex items-center justify-center">
+                      <Loader2 className="w-8 h-8 bb-theme-text animate-spin" />
                     </div>
                     <div className="space-y-1.5">
                       <h4 className="font-display text-lg font-bold text-slate-950 dark:text-white">
@@ -1182,7 +1182,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                           href={paystackAuthUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-cyan-400 hover:underline"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold bb-theme-text hover:underline"
                         >
                           <span>Continue on Paystack Hosted Checkout</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -1213,7 +1213,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                       </p>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F4FAFC] dark:bg-slate-800/40 divide-y divide-slate-200/70 dark:divide-slate-700 max-h-64 overflow-y-auto">
+                    <div className="rounded-2xl border bb-card-border bb-surface-tint divide-y divide-slate-200/70 dark:divide-slate-700 max-h-64 overflow-y-auto">
                       {completedOrders.map((ord) => {
                         const isManual = ord.lifecycleStatus === 'manual_review';
                         return (
@@ -1244,7 +1244,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                   onTrackOrder(ord.id);
                                   onClose();
                                 }}
-                                className="p-1.5 rounded-lg border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-cyan-400 hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer"
+                                className="p-1.5 rounded-lg border bb-theme-soft-badge hover:opacity-90 cursor-pointer"
                                 title="Track this order"
                               >
                                 <Package className="w-3.5 h-3.5" />
@@ -1266,7 +1266,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                       <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-3 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                        className="px-4 py-3 text-xs font-semibold rounded-xl border bb-card-border text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                       >
                         Done
                       </button>
@@ -1278,7 +1278,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                           }
                           onClose();
                         }}
-                        className="flex-1 py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white shadow-sm cursor-pointer flex items-center justify-center gap-2"
+                        className="flex-1 py-3 px-4 text-xs font-bold rounded-xl bb-btn-cta cursor-pointer flex items-center justify-center gap-2"
                       >
                         <Package className="w-4 h-4" />
                         <span>Track Orders</span>

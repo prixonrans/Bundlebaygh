@@ -88,16 +88,16 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      {/* Coastal Hero Header */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#062838] via-[#0B4F6C] to-[#0284C7] text-white pt-8 pb-20 sm:pt-12 sm:pb-24">
+    <div className="min-h-screen bb-page-canvas text-slate-900 dark:text-slate-100 pb-24">
+      {/* Theme Hero Header */}
+      <section className="relative overflow-hidden bb-hero-card pt-8 pb-20 sm:pt-12 sm:pb-24">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-cyan-400/15 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/15 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-sky-300/10 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-white/10 blur-3xl"
         />
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">
@@ -105,29 +105,29 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
             <button
               type="button"
               onClick={onExploreBundleBay}
-              className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl bb-hero-chip border text-xs font-semibold transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Marketplace</span>
             </button>
 
-            <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-cyan-200/90">
+            <span className="text-[11px] font-mono uppercase tracking-[0.18em] bb-hero-subtext">
               About BundleBay &amp; Founder
             </span>
           </div>
 
           <div className="max-w-3xl space-y-4">
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08]">
               {c.heroHeadline}
             </h1>
 
-            <p className="text-base sm:text-xl font-medium text-cyan-100/95 max-w-2xl leading-relaxed">
+            <p className="text-base sm:text-xl font-medium bb-hero-subtext max-w-2xl leading-relaxed">
               {c.heroSubheadline}
             </p>
 
             <div className="pt-1 flex items-center gap-3">
-              <span className="h-5 w-0.5 bg-amber-400 rounded-full shrink-0" />
-              <p className="text-sm font-semibold text-white/95">
+              <span className="h-5 w-0.5 bg-current rounded-full shrink-0 opacity-75" />
+              <p className="text-sm font-semibold">
                 {c.heroQuote}
               </p>
             </div>
@@ -138,34 +138,34 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
       {/* Main Content Container */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-10 space-y-8">
         {/* Identity + Platform & Founder Overview Split Card */}
-        <section className="bg-white dark:bg-slate-900 rounded-3xl border border-sky-200/80 dark:border-slate-800 shadow-lg overflow-hidden">
+        <section className="bb-surface-card rounded-3xl border bb-card-border shadow-lg overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12">
-            {/* Left Coastal Brand Monogram Showcase */}
-            <div className="md:col-span-4 bg-gradient-to-b from-[#062838] to-[#0B4F6C] text-white p-6 sm:p-8 flex flex-col items-center justify-between text-center gap-6">
+            {/* Left Brand Monogram Showcase */}
+            <div className="md:col-span-4 bb-hero-card p-6 sm:p-8 flex flex-col items-center justify-between text-center gap-6">
               <div className="w-full flex flex-col items-center pt-2">
-                <div className="p-5 rounded-3xl bg-white/10 border border-white/15 shadow-lg mb-5">
+                <div className="p-5 rounded-3xl bb-hero-chip border shadow-lg mb-5">
                   <BundleBayLogo size="xl" />
                 </div>
-                <h2 className="font-display text-lg font-extrabold text-white">
+                <h2 className="font-display text-lg font-extrabold">
                   {c.founderName}
                   {c.alias ? ` (${c.alias})` : ''}
                 </h2>
-                <p className="text-xs font-semibold text-cyan-200 mt-1">
+                <p className="text-xs font-semibold bb-hero-subtext mt-1">
                   {c.roleTitle}
                 </p>
               </div>
 
-              <div className="w-full pt-5 border-t border-white/15 grid grid-cols-1 gap-2.5 text-left text-xs text-cyan-100/90">
+              <div className="w-full pt-5 border-t border-current/15 grid grid-cols-1 gap-2.5 text-left text-xs bb-hero-subtext">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-300 shrink-0" />
                   <span>Paystack MoMo &amp; Wallet Checkout</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>MTN, Telecel &amp; AT Direct Dispatch</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Package className="w-4 h-4 text-amber-300 shrink-0" />
+                  <Package className="w-4 h-4 shrink-0" />
                   <span>No-Sign-In Cross-Device Tracking</span>
                 </div>
               </div>
@@ -174,8 +174,8 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
             {/* Right Story & Platform Overview */}
             <div className="md:col-span-8 p-6 sm:p-10 space-y-6">
               {/* About BundleBay */}
-              <div className="space-y-2.5 pb-6 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400">
+              <div className="space-y-2.5 pb-6 border-b bb-card-border">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider bb-theme-text">
                   <ShieldCheck className="w-4 h-4" />
                   <span>About BundleBay Ghana</span>
                 </div>
@@ -189,7 +189,7 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
 
               {/* Meet the Founder */}
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider bb-theme-text">
                   <UserCheck className="w-4 h-4" />
                   <span>Meet {c.founderName}</span>
                 </div>
@@ -209,13 +209,13 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
 
         {/* Engineering Mindset & Current Mission */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-4">
+          <section className="bb-surface-card rounded-2xl border bb-card-border p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-cyan-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bb-nav-active border flex items-center justify-center shrink-0">
                 <Lightbulb className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400">
+                <p className="text-[11px] font-bold uppercase tracking-wider bb-theme-text">
                   Builder Approach
                 </p>
                 <h3 className="font-display text-lg font-extrabold text-slate-950 dark:text-white">
@@ -228,13 +228,13 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
             </p>
           </section>
 
-          <section className="bg-white dark:bg-slate-900 rounded-2xl border border-sky-200/80 dark:border-slate-800 p-6 sm:p-8 space-y-4">
+          <section className="bb-surface-card rounded-2xl border bb-card-border p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bb-nav-active border flex items-center justify-center shrink-0">
                 <Compass className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-700 dark:text-cyan-400">
+                <p className="text-[11px] font-bold uppercase tracking-wider bb-theme-text">
                   Our Mission
                 </p>
                 <h3 className="font-display text-lg font-extrabold text-slate-950 dark:text-white">
@@ -249,10 +249,10 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
         </div>
 
         {/* The Journey Timeline Grid */}
-        <section className="bg-white dark:bg-slate-900 rounded-3xl border border-sky-200/80 dark:border-slate-800 p-6 sm:p-10 space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <section className="bb-surface-card rounded-3xl border bb-card-border p-6 sm:p-10 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b bb-card-border">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400 mb-1">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider bb-theme-text mb-1">
                 <Milestone className="w-4 h-4" />
                 <span>Building Timeline</span>
               </div>
@@ -269,13 +269,13 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
             {c.milestones.map((item, idx) => (
               <div
                 key={`${item.phase}-${idx}`}
-                className="flex gap-4 p-5 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/50 border border-sky-100 dark:border-slate-800"
+                className="flex gap-4 p-5 rounded-2xl bb-surface-tint border bb-card-border"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#0B4F6C] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                <div className="w-9 h-9 rounded-xl bb-btn-cta font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
                   {String(idx + 1).padStart(2, '0')}
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-cyan-400">
+                  <p className="text-[11px] font-bold uppercase tracking-wider bb-theme-text">
                     {item.phase}
                   </p>
                   <h4 className="font-display text-sm sm:text-base font-bold text-slate-950 dark:text-white">
@@ -291,23 +291,23 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
         </section>
 
         {/* Closing Note from Founder + Action Strip */}
-        <section className="bg-gradient-to-br from-[#062838] via-[#0B4F6C] to-[#0284C7] text-white rounded-3xl shadow-xl p-6 sm:p-10 space-y-6">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-200">
+        <section className="bb-hero-card border rounded-3xl shadow-xl p-6 sm:p-10 space-y-6">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider bb-hero-subtext">
             <Award className="w-4 h-4" />
             <span>A Note from the Founder</span>
           </div>
 
-          <blockquote className="text-base sm:text-xl font-medium leading-relaxed text-white/95 max-w-3xl">
+          <blockquote className="text-base sm:text-xl font-medium leading-relaxed max-w-3xl">
             &ldquo;{c.founderNote}&rdquo;
           </blockquote>
 
-          <div className="pt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 border-t border-white/15">
+          <div className="pt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 border-t border-current/15">
             <div>
-              <p className="font-display italic text-xl font-bold text-cyan-200">
+              <p className="font-display italic text-xl font-bold bb-hero-subtext">
                 — {c.founderName}
                 {c.alias ? ` (${c.alias})` : ''}
               </p>
-              <p className="text-xs text-cyan-100/80 mt-0.5">{c.roleTitle}</p>
+              <p className="text-xs bb-hero-subtext opacity-85 mt-0.5">{c.roleTitle}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -315,7 +315,7 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('faq')}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bb-hero-chip border font-semibold text-xs transition-colors cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4" />
                   <span>Delivery Guide &amp; FAQ</span>
@@ -325,7 +325,7 @@ export const AboutFounderView: React.FC<AboutFounderViewProps> = ({
               <button
                 type="button"
                 onClick={onExploreBundleBay}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm shadow-lg transition-colors cursor-pointer group"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bb-btn-hero font-bold text-xs sm:text-sm shadow-lg transition-colors cursor-pointer group"
               >
                 <span>Explore Data Bundles</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />

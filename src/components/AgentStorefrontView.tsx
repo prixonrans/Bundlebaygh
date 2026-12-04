@@ -58,17 +58,10 @@ interface AgentStorefrontViewProps {
 }
 
 type StoreTab = 'bundles' | 'wallet' | 'orders';
-type NetworkTab = 'MTN' | 'MashUp' | 'Telecel' | 'AT' | 'ALL';
+type NetworkTab = 'MTN' | 'Telecel' | 'AT' | 'ALL';
 
-function CarrierEmblem({ network, isMashup = false, size = 'md' }: { network: MobileNetwork; isMashup?: boolean; size?: 'sm' | 'md' }) {
+function CarrierEmblem({ network, size = 'md' }: { network: MobileNetwork; size?: 'sm' | 'md' }) {
   const dim = size === 'sm' ? 'w-8 h-8 text-[10px]' : 'w-10 h-10 text-[11px]';
-  if (isMashup) {
-    return (
-      <span className={`${dim} rounded-full bg-slate-900 text-amber-300 font-extrabold inline-flex items-center justify-center shrink-0 tracking-tight border border-amber-400/50`}>
-        MU
-      </span>
-    );
-  }
   if (network === 'MTN') {
     return (
       <span className={`${dim} rounded-full bg-[#FFCB05] text-slate-950 font-black inline-flex items-center justify-center shrink-0 tracking-tight border border-amber-500/40`}>
@@ -698,9 +691,9 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
   if (storeLoading) {
     return (
-      <div className="min-h-screen bg-[#F2F7FB] text-slate-900 flex items-center justify-center p-6 font-sans">
-        <div className="flex items-center gap-2.5 text-sm text-slate-600">
-          <Loader2 className="w-4 h-4 animate-spin text-[#0284C7]" />
+      <div className="min-h-screen bb-page-canvas bb-theme-canvas text-slate-900 dark:text-slate-100 flex items-center justify-center p-6 font-sans">
+        <div className="flex items-center gap-2.5 text-sm text-slate-600 dark:text-slate-300">
+          <Loader2 className="w-4 h-4 animate-spin bb-theme-text" />
           <span>Loading storefront...</span>
         </div>
       </div>
@@ -709,27 +702,22 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
   if (storeError || !agent) {
     return (
-      <div className="min-h-screen bg-[#F2F7FB] text-slate-900 flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-3 shadow-xs">
-          <AlertCircle className="w-8 h-8 text-rose-600 mx-auto" />
-          <h1 className="text-lg font-bold text-slate-900">Storefront Unavailable</h1>
-          <p className="text-sm text-slate-600">{storeError || 'This store link is invalid or inactive.'}</p>
+      <div className="min-h-screen bb-page-canvas bb-theme-canvas text-slate-900 dark:text-slate-100 flex items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bb-surface-card border bb-card-border rounded-2xl p-6 text-center space-y-3 shadow-xs">
+          <AlertCircle className="w-8 h-8 text-rose-600 dark:text-rose-400 mx-auto" />
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white">Storefront Unavailable</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{storeError || 'This store link is invalid or inactive.'}</p>
         </div>
       </div>
     );
   }
 
-  const mtnStandardCount = products.filter((p) => p.network === 'MTN' && p.bundleCategory !== 'mashup').length;
-  const mashupCount = products.filter((p) => p.bundleCategory === 'mashup').length;
+  const mtnStandardCount = products.filter((p) => p.network === 'MTN').length;
   const telecelCount = products.filter((p) => p.network === 'Telecel').length;
   const atCount = products.filter((p) => p.network === 'AT').length;
 
   const filteredProducts = products.filter((p) => {
-    if (networkFilter === 'MashUp') {
-      if (p.bundleCategory !== 'mashup') return false;
-    } else if (networkFilter === 'MTN') {
-      if (p.network !== 'MTN' || p.bundleCategory === 'mashup') return false;
-    } else if (networkFilter !== 'ALL' && p.network !== networkFilter) {
+    if (networkFilter !== 'ALL' && p.network !== networkFilter) {
       return false;
     }
 
@@ -739,8 +727,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
         p.name.toLowerCase().includes(q) ||
         p.network.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
-        String(p.volumeGb).includes(q) ||
-        (p.comboCost ? String(p.comboCost).includes(q) || 'mashup'.includes(q) : false)
+        String(p.volumeGb).includes(q)
       );
     }
     return true;
@@ -749,8 +736,6 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
   const networkHeading =
     networkFilter === 'ALL'
       ? 'All data bundles'
-      : networkFilter === 'MashUp'
-      ? 'MTN MashUp bundles'
       : networkFilter === 'AT'
       ? 'AirtelTigo bundles'
       : `${networkFilter} bundles`;
@@ -766,39 +751,26 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
     label: string;
     count: number;
     emblemNet: MobileNetwork;
-    isMashup?: boolean;
     enabled: boolean;
   }> = [
     { id: 'MTN', label: 'MTN', count: mtnStandardCount, emblemNet: 'MTN', enabled: networks.mtnEnabled },
     { id: 'Telecel', label: 'Telecel', count: telecelCount, emblemNet: 'Telecel', enabled: networks.telecelEnabled },
-    { id: 'AT', label: 'AirtelTigo', count: atCount, emblemNet: 'AT', enabled: networks.atEnabled },
-    ...(mashupCount > 0
-      ? [
-          {
-            id: 'MashUp' as const,
-            label: 'MTN MashUp',
-            count: mashupCount,
-            emblemNet: 'MTN' as MobileNetwork,
-            isMashup: true,
-            enabled: networks.mtnEnabled && networks.mashupEnabled !== false
-          }
-        ]
-      : [])
+    { id: 'AT', label: 'AirtelTigo', count: atCount, emblemNet: 'AT', enabled: networks.atEnabled }
   ];
 
   return (
-    <div className="min-h-screen bg-[#F2F7FB] text-slate-900 font-sans flex flex-col">
+    <div className="min-h-screen bb-page-canvas bb-theme-canvas text-slate-900 dark:text-slate-100 font-sans flex flex-col">
       {/* Clean Top Store Bar */}
       <div className="max-w-5xl w-full mx-auto px-4 pt-4">
-        <header className="bg-white border border-slate-200/80 rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <header className="bb-surface-card border bb-card-border rounded-2xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <span className="w-9 h-9 rounded-xl bb-btn-cta flex items-center justify-center shrink-0">
               <Store className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">{agent.storeName}</h1>
+              <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">{agent.storeName}</h1>
               {agent.tagline && (
-                <p className="text-[11px] text-slate-500 truncate">{agent.tagline}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{agent.tagline}</p>
               )}
             </div>
           </div>
@@ -809,16 +781,16 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 <button
                   type="button"
                   onClick={() => setActiveTab('wallet')}
-                  className="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-mono font-bold cursor-pointer hover:bg-sky-100 transition-colors"
+                  className="px-3 py-1.5 rounded-xl bb-nav-active border font-mono font-bold cursor-pointer transition-opacity hover:opacity-90"
                 >
                   GH₵ {walletBalanceGhs.toFixed(2)}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsSupportOpen(true)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bb-surface-tint border bb-card-border bb-card-border-hover text-slate-800 dark:text-slate-100 font-semibold cursor-pointer"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
+                  <MessageSquare className="w-3.5 h-3.5 bb-theme-text" />
                   <span>Help</span>
                 </button>
               </>
@@ -840,7 +812,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 onClick={() => logout()}
                 aria-label="Sign out"
                 title="Sign out"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border bb-card-border bb-surface-card bb-card-border-hover text-slate-600 dark:text-slate-300 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Sign Out</span>
@@ -852,26 +824,26 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
       {maintenanceMode && (
         <div className="max-w-5xl w-full mx-auto px-4 pt-3">
-          <div className="bg-amber-100 border border-amber-300 text-amber-950 rounded-xl text-xs px-4 py-2.5 text-center font-medium">
+          <div className="bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 rounded-xl text-xs px-4 py-2.5 text-center font-medium">
             {maintenanceMessage || 'Storefront checkout is temporarily paused for maintenance. Existing orders continue normally.'}
           </div>
         </div>
       )}
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-4 space-y-4">
-        {/* Vibrant Sky-Blue Store Hero Card */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#29A8E0] via-[#0284C7] to-[#0369A1] text-white p-6 sm:p-7 shadow-sm">
+        {/* Theme-Adaptive Store Hero Card */}
+        <section className="relative overflow-hidden rounded-2xl bb-hero-card p-6 sm:p-7">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/15"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-4 right-10 w-20 h-20 rounded-full bg-cyan-200/15"
+            className="pointer-events-none absolute bottom-4 right-10 w-20 h-20 rounded-full bg-white/10"
           />
 
           <div className="relative z-10 space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-100">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bb-hero-subtext">
               <Store className="w-3.5 h-3.5" />
               <span>Verified Agent Store</span>
             </div>
@@ -880,21 +852,19 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               {agent.storeName}
             </h2>
 
-            <p className="text-xs sm:text-sm text-sky-50/90 leading-relaxed">
-              {agent.tagline || 'Buy MTN, Telecel, AirtelTigo, and MashUp data bundles — instant delivery and secure payment.'}
+            <p className="text-xs sm:text-sm bb-hero-subtext leading-relaxed">
+              {agent.tagline || 'Buy MTN, Telecel, and AirtelTigo data bundles — instant delivery and secure payment.'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-medium text-sky-50">
-              <span className="inline-flex items-center gap-1">
-                <Zap className="w-3.5 h-3.5 text-amber-300" />
+            <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-medium bb-hero-subtext">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border bb-hero-chip">
+                <Zap className="w-3.5 h-3.5" />
                 <span>Instant delivery</span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border bb-hero-chip">
+                <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Secure payment</span>
               </span>
-              <span aria-hidden="true">·</span>
               <span>Support: {agent.supportPhone}</span>
             </div>
           </div>
@@ -902,22 +872,22 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
         {/* MANDATORY CUSTOMER REGISTRATION GATE */}
         {authLoading || statusLoading ? (
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-8 text-center text-sm text-slate-600 shadow-xs">
+          <div className="bb-surface-card border bb-card-border rounded-2xl p-8 text-center text-sm text-slate-600 dark:text-slate-300 shadow-xs">
             Checking customer registration status...
           </div>
         ) : !isAuthenticated ? (
-          <div className="max-w-md mx-auto bg-white border border-slate-200/80 rounded-2xl p-6 space-y-5 shadow-xs">
+          <div className="max-w-md mx-auto bb-surface-card border bb-card-border rounded-2xl p-6 space-y-5 shadow-xs">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-slate-900 font-bold text-base">
-                <Lock className="w-4 h-4 text-[#0284C7]" />
+              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-bold text-base">
+                <Lock className="w-4 h-4 bb-theme-text" />
                 <span>Customer Registration Required</span>
               </div>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 Sign in or create an account to register with <strong>{agent.storeName}</strong> and buy data packages.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl text-xs font-semibold">
+            <div className="grid grid-cols-2 p-1 bb-surface-tint border bb-card-border rounded-xl text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => {
@@ -925,7 +895,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                   setAuthError(null);
                 }}
                 className={`py-2 rounded-lg cursor-pointer transition-colors ${
-                  authMode === 'login' ? 'bg-[#0284C7] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  authMode === 'login' ? 'bb-btn-cta' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Sign In
@@ -937,7 +907,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                   setAuthError(null);
                 }}
                 className={`py-2 rounded-lg cursor-pointer transition-colors ${
-                  authMode === 'signup' ? 'bg-[#0284C7] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  authMode === 'signup' ? 'bb-btn-cta' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Create Account
@@ -948,44 +918,44 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               {authMode === 'signup' && (
                 <>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
                     <input
                       type="text"
                       required
                       value={authName}
                       onChange={(e) => setAuthName(e.target.value)}
                       placeholder="e.g. Kwame Boateng"
-                      className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900"
+                      className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Ghana Phone Number</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ghana Phone Number</label>
                     <input
                       type="tel"
                       required
                       value={authPhone}
                       onChange={(e) => setAuthPhone(e.target.value)}
                       placeholder="024XXXXXXX"
-                      className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-mono"
+                      className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                     />
                   </div>
                 </>
               )}
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
                 <input
                   type="email"
                   required
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900"
+                  className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Password</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Password</label>
                 <input
                   type="password"
                   required
@@ -993,12 +963,12 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900"
+                  className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
               </div>
 
               {authError && (
-                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs">
+                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs">
                   {authError}
                 </div>
               )}
@@ -1006,7 +976,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               <button
                 type="submit"
                 disabled={authSubmitting}
-                className="w-full py-2.5 bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                className="w-full py-2.5 bb-btn-cta disabled:opacity-50 font-semibold rounded-xl cursor-pointer transition-opacity"
               >
                 {authSubmitting
                   ? 'Please wait...'
@@ -1016,56 +986,56 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               </button>
             </form>
 
-            <div className="pt-2 border-t border-slate-200">
+            <div className="pt-2 border-t bb-card-border">
               <button
                 type="button"
                 disabled={authSubmitting}
                 onClick={handleGoogleSignIn}
-                className="w-full py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-xl cursor-pointer"
+                className="w-full py-2.5 border bb-card-border bb-surface-tint bb-card-border-hover text-slate-800 dark:text-slate-100 text-xs font-semibold rounded-xl cursor-pointer"
               >
                 Continue with Google
               </button>
             </div>
           </div>
         ) : !isRegistered ? (
-          <div className="max-w-md mx-auto bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-xs">
+          <div className="max-w-md mx-auto bb-surface-card border bb-card-border rounded-2xl p-6 space-y-4 shadow-xs">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 font-bold text-base text-slate-900">
-                <UserPlus className="w-4 h-4 text-[#0284C7]" />
+              <div className="flex items-center gap-2 font-bold text-base text-slate-900 dark:text-white">
+                <UserPlus className="w-4 h-4 bb-theme-text" />
                 <span>Complete Customer Registration</span>
               </div>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 Before viewing packages or ordering on <strong>{agent.storeName}</strong>, confirm your name and phone number under this store.
               </p>
             </div>
 
             <form onSubmit={handleAgentRegistrationSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900"
+                  className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">10-Digit Ghana Phone Number</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">10-Digit Ghana Phone Number</label>
                 <input
                   type="tel"
                   required
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
                   placeholder="024XXXXXXX"
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-mono"
+                  className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
               </div>
 
               {regError && (
-                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs">
+                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs">
                   {regError}
                 </div>
               )}
@@ -1073,7 +1043,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               <button
                 type="submit"
                 disabled={regSubmitting}
-                className="w-full py-2.5 bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white font-semibold rounded-xl cursor-pointer"
+                className="w-full py-2.5 bb-btn-cta disabled:opacity-50 font-semibold rounded-xl cursor-pointer"
               >
                 {regSubmitting ? 'Registering...' : `Complete Registration with ${agent.storeName}`}
               </button>
@@ -1100,7 +1070,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                   setActiveTab('orders');
                   loadOrders();
                 }}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 border border-slate-200/80 text-[#0284C7] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bb-surface-card bb-card-border-hover border bb-card-border bb-theme-text text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
               >
                 <Search className="w-4 h-4" />
                 <span>Track order ({orders.length})</span>
@@ -1108,14 +1078,14 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
             </div>
 
             {/* Clean Store Section Tabs (Only Real Supported Features) */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-1.5 grid grid-cols-3 gap-1.5 shadow-xs text-xs font-semibold">
+            <div className="bb-surface-card border bb-card-border rounded-2xl p-1.5 grid grid-cols-3 gap-1.5 shadow-xs text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveTab('bundles')}
                 className={`min-h-[44px] py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   activeTab === 'bundles'
-                    ? 'bg-[#0284C7] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bb-btn-cta'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Wifi className="w-3.5 h-3.5 shrink-0" />
@@ -1126,8 +1096,8 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 onClick={() => setActiveTab('wallet')}
                 className={`min-h-[44px] py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   activeTab === 'wallet'
-                    ? 'bg-[#0284C7] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bb-btn-cta'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Wallet className="w-3.5 h-3.5 shrink-0" />
@@ -1141,8 +1111,8 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 }}
                 className={`min-h-[44px] py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   activeTab === 'orders'
-                    ? 'bg-[#0284C7] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bb-btn-cta'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Package className="w-3.5 h-3.5 shrink-0" />
@@ -1154,8 +1124,8 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               <div
                 className={`p-3.5 rounded-xl border text-xs flex items-center justify-between ${
                   checkoutBanner.type === 'success'
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                    : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
                 }`}
               >
                 <span>{checkoutBanner.text}</span>
@@ -1175,8 +1145,8 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 {/* Select Network Bar */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">Select network</h3>
-                    <span className="text-xs text-slate-500">Agent prices · {user?.displayName || user?.email}</span>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">Select network</h3>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">Agent prices · {user?.displayName || user?.email}</span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1189,16 +1159,16 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                           onClick={() => setNetworkFilter(net.id)}
                           className={`p-3 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
                             active
-                              ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-sm'
-                              : 'bg-white border-slate-200/80 text-slate-900 hover:border-sky-300 shadow-xs'
+                              ? 'bb-btn-cta border-transparent'
+                              : 'bb-surface-card bb-card-border bb-card-border-hover text-slate-900 dark:text-slate-100 shadow-xs'
                           }`}
                         >
-                          <CarrierEmblem network={net.emblemNet} isMashup={net.isMashup} size="sm" />
+                          <CarrierEmblem network={net.emblemNet} size="sm" />
                           <div className="min-w-0 flex-1">
-                            <p className={`text-xs font-bold truncate ${active ? 'text-white' : 'text-slate-900'}`}>
+                            <p className="text-xs font-bold truncate">
                               {net.label}
                             </p>
-                            <p className={`text-[11px] truncate ${active ? 'text-sky-100' : 'text-slate-500'}`}>
+                            <p className={`text-[11px] truncate ${active ? 'opacity-85' : 'text-slate-500 dark:text-slate-400'}`}>
                               {net.enabled ? `${net.count} bundles` : 'Paused'}
                             </p>
                           </div>
@@ -1210,12 +1180,12 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
                 {/* Live Latest Order Status Banner (only if customer has placed an order here) */}
                 {latestOrder && (
-                  <section className="rounded-2xl bg-gradient-to-br from-[#0284C7] via-[#0369A1] to-[#075985] text-white p-5 space-y-3 shadow-sm">
+                  <section className="rounded-2xl bb-hero-card p-5 space-y-3">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold uppercase tracking-wider text-sky-100">
+                      <span className="font-semibold uppercase tracking-wider bb-hero-subtext">
                         Latest {latestOrder.network} Order Status
                       </span>
-                      <span className="font-mono font-bold text-emerald-300">
+                      <span className="font-mono font-bold px-2 py-0.5 rounded-md border bb-hero-chip">
                         {latestOrder.lifecycleStatus === 'completed'
                           ? 'Delivered'
                           : latestOrder.lifecycleStatus.replace('_', ' ')}
@@ -1226,12 +1196,12 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                       <h4 className="text-lg sm:text-xl font-extrabold tracking-tight">
                         {latestOrder.network} {latestOrder.bundleName}
                       </h4>
-                      <p className="text-xs text-sky-100">
+                      <p className="text-xs bb-hero-subtext">
                         Recipient: <span className="font-mono">{latestOrder.recipientPhone}</span> · Order {latestOrder.id}
                       </p>
                     </div>
 
-                    <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-[11px] text-sky-50 flex flex-wrap items-center justify-between gap-2">
+                    <div className="px-3.5 py-2 rounded-xl border bb-hero-chip text-[11px] flex flex-wrap items-center justify-between gap-2">
                       <span>
                         Placed {new Date(latestOrder.createdAt).toLocaleString()}
                       </span>
@@ -1245,22 +1215,22 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                     </div>
 
                     <div className="flex items-center gap-3 pt-1">
-                      <Package className="w-4 h-4 text-sky-200 shrink-0" />
-                      <div className="flex-1 h-1.5 rounded-full bg-white/20 overflow-hidden">
+                      <Package className="w-4 h-4 bb-hero-subtext shrink-0" />
+                      <div className="flex-1 h-1.5 rounded-full bg-black/15 dark:bg-white/20 overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
                             latestOrder.lifecycleStatus === 'completed'
-                              ? 'w-full bg-emerald-400'
+                              ? 'w-full bg-emerald-500'
                               : latestOrder.paymentStatus === 'verified'
-                              ? 'w-2/3 bg-amber-300'
-                              : 'w-1/3 bg-sky-200'
+                              ? 'w-2/3 bg-amber-400'
+                              : 'w-1/3 bg-current opacity-60'
                           }`}
                         />
                       </div>
-                      <Truck className="w-4 h-4 text-sky-200 shrink-0" />
+                      <Truck className="w-4 h-4 bb-hero-subtext shrink-0" />
                       <CheckCircle2
                         className={`w-4 h-4 shrink-0 ${
-                          latestOrder.lifecycleStatus === 'completed' ? 'text-emerald-300' : 'text-white/40'
+                          latestOrder.lifecycleStatus === 'completed' ? 'opacity-100' : 'opacity-45'
                         }`}
                       />
                     </div>
@@ -1270,37 +1240,35 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 {/* Catalogue Section Header + Quick Search */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">{networkHeading}</h3>
-                    <p className="text-xs text-slate-500">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">{networkHeading}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {filteredProducts.length} bundles available on {agent.storeName}
                     </p>
                   </div>
 
                   <div className="relative w-full sm:w-64">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter size or price..."
-                      className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200/90 rounded-xl bg-white text-slate-900 shadow-xs"
+                      className="w-full pl-9 pr-3 py-2 text-xs border bb-card-border rounded-xl bb-surface-card text-slate-900 dark:text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                     />
                   </div>
                 </div>
 
-                {/* Crisp White Card Grid (Matching User Reference) */}
+                {/* Crisp Adaptive Card Grid */}
                 {filteredProducts.length === 0 ? (
-                  <div className="bg-white border border-slate-200/80 rounded-2xl p-8 text-center text-xs text-slate-500">
+                  <div className="bb-surface-card border bb-card-border rounded-2xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     No bundles match this network or filter.
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                     {filteredProducts.map((item) => {
-                      const isMashup = item.bundleCategory === 'mashup';
-                      const headline = isMashup ? item.name : `${item.volumeGb}GB`;
+                      const headline = `${item.volumeGb}GB`;
                       const netDisabled =
-                        (item.network === 'MTN' && !isMashup && !networks.mtnEnabled) ||
-                        (isMashup && (!networks.mtnEnabled || networks.mashupEnabled === false)) ||
+                        (item.network === 'MTN' && !networks.mtnEnabled) ||
                         (item.network === 'Telecel' && !networks.telecelEnabled) ||
                         (item.network === 'AT' && !networks.atEnabled);
                       const disabledBuy = !item.inStock || netDisabled || maintenanceMode;
@@ -1308,29 +1276,22 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                       return (
                         <div
                           key={item.id}
-                          className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4"
+                          className="bb-surface-card border bb-card-border bb-card-border-hover rounded-2xl p-4 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <CarrierEmblem network={item.network} isMashup={isMashup} size="sm" />
-                            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0284C7] truncate">
+                            <CarrierEmblem network={item.network} size="sm" />
+                            <span className="text-[10px] font-semibold uppercase tracking-wide bb-theme-text truncate">
                               {item.validity}
                             </span>
                           </div>
 
                           <div className="space-y-1">
-                            <h4 className="text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight truncate">
+                            <h4 className="text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight truncate">
                               {headline}
                             </h4>
-                            <p className="text-sm font-bold font-mono tabular-nums text-[#0284C7]">
+                            <p className="text-sm font-bold font-mono tabular-nums bb-theme-text">
                               GH₵ {item.priceGhs.toFixed(2)}
                             </p>
-                            {isMashup && (
-                              <p className="text-[11px] text-slate-500 truncate">
-                                {item.mb ? `${item.mb} MB` : 'Data'}
-                                {item.onnetMins ? ` · ${item.onnetMins}m` : ''}
-                                {item.smsCount ? ` · ${item.smsCount} SMS` : ''}
-                              </p>
-                            )}
                           </div>
 
                           <button
@@ -1340,7 +1301,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                               setSelectedBundle(item);
                               setCheckoutBanner(null);
                             }}
-                            className="w-full py-2.5 px-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] disabled:bg-slate-300 text-white text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
+                            className="w-full py-2.5 px-3 rounded-xl bb-btn-cta disabled:opacity-45 text-xs font-semibold transition-opacity cursor-pointer disabled:cursor-not-allowed"
                           >
                             {!item.inStock || netDisabled ? 'Unavailable' : 'Buy now'}
                           </button>
@@ -1355,13 +1316,13 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
             {/* TAB 2: WALLET TOP UP & GIFT VOUCHERS */}
             {activeTab === 'wallet' && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-xs">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
-                      <Wallet className="w-4 h-4 text-[#0284C7]" />
+                <div className="bb-surface-card border bb-card-border rounded-2xl p-6 space-y-4 shadow-xs">
+                  <div className="flex items-center justify-between border-b bb-card-border pb-3">
+                    <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
+                      <Wallet className="w-4 h-4 bb-theme-text" />
                       <span>Wallet Top-Up</span>
                     </div>
-                    <span className="font-mono text-sm font-bold text-[#0284C7]">
+                    <span className="font-mono text-sm font-bold bb-theme-text">
                       GH₵ {walletBalanceGhs.toFixed(2)}
                     </span>
                   </div>
@@ -1370,8 +1331,8 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                     <div
                       className={`p-3 rounded-xl border text-xs ${
                         topUpBanner.type === 'success'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
                       }`}
                     >
                       {topUpBanner.text}
@@ -1380,7 +1341,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
                   <form onSubmit={handleWalletTopUp} className="space-y-3 text-xs">
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Amount to Credit to Wallet (GH₵)
                       </label>
                       <input
@@ -1390,20 +1351,20 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                         required
                         value={topUpAmount}
                         onChange={(e) => setTopUpAmount(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-mono"
+                        className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                       />
                     </div>
 
-                    <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-1 font-mono text-[11px]">
+                    <div className="p-3 bb-surface-tint border bb-card-border rounded-xl space-y-1 font-mono text-[11px]">
                       <div className="flex justify-between">
                         <span>Wallet Credit:</span>
                         <span>GH₵ {parsedTopUp.toFixed(2)}</span>
                       </div>
-                      <div className="flex justify-between text-slate-600">
+                      <div className="flex justify-between text-slate-600 dark:text-slate-400">
                         <span>Paystack Fee ({Math.round(topUpFeeRate * 100)}%):</span>
                         <span>GH₵ {topUpFee.toFixed(2)}</span>
                       </div>
-                      <div className="flex justify-between font-bold border-t border-slate-200 pt-1 text-slate-900">
+                      <div className="flex justify-between font-bold border-t bb-card-border pt-1 text-slate-900 dark:text-white">
                         <span>Total Payable:</span>
                         <span>GH₵ {topUpTotal.toFixed(2)}</span>
                       </div>
@@ -1412,7 +1373,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                     <button
                       type="submit"
                       disabled={topUpSubmitting || maintenanceMode}
-                      className="w-full py-2.5 bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                      className="w-full py-2.5 bb-btn-cta disabled:opacity-50 font-semibold rounded-xl cursor-pointer transition-opacity"
                     >
                       {topUpSubmitting ? 'Initializing Paystack...' : `Proceed to Pay GH₵ ${topUpTotal.toFixed(2)}`}
                     </button>
@@ -1420,9 +1381,9 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 </div>
 
                 {/* White-Label Gift Vouchers */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4 shadow-xs">
-                  <div className="flex items-center gap-2 font-bold text-sm border-b border-slate-100 pb-3 text-slate-900">
-                    <Gift className="w-4 h-4 text-[#0284C7]" />
+                <div className="bb-surface-card border bb-card-border rounded-2xl p-6 space-y-4 shadow-xs">
+                  <div className="flex items-center gap-2 font-bold text-sm border-b bb-card-border pb-3 text-slate-900 dark:text-white">
+                    <Gift className="w-4 h-4 bb-theme-text" />
                     <span>{agent.storeName} Gift Vouchers</span>
                   </div>
 
@@ -1430,14 +1391,14 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                     <div
                       className={`p-3 rounded-xl border text-xs ${
                         voucherNotice.type === 'success'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
                       }`}
                     >
                       <div>{voucherNotice.text}</div>
                       {mintedGiftCode && (
                         <div className="mt-2 flex items-center gap-2">
-                          <span className="font-mono font-bold px-2 py-0.5 bg-white border border-emerald-300 rounded">
+                          <span className="font-mono font-bold px-2 py-0.5 bb-surface-card border border-emerald-300 dark:border-emerald-700 rounded">
                             {mintedGiftCode}
                           </span>
                           <button
@@ -1453,14 +1414,14 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                   )}
 
                   <form onSubmit={handleClaimStoreVoucher} className="space-y-2.5 text-xs">
-                    <label className="block font-semibold text-slate-700">Claim a Gift Voucher Code</label>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300">Claim a Gift Voucher Code</label>
                     <div className="flex gap-2">
                       <input
                         type="text"
                         value={claimCodeInput}
                         onChange={(e) => setClaimCodeInput(e.target.value.toUpperCase())}
                         placeholder="GIFT-XXXXXXXX"
-                        className="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-mono uppercase"
+                        className="flex-1 px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                       />
                       <button
                         type="submit"
@@ -1472,8 +1433,8 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                     </div>
                   </form>
 
-                  <form onSubmit={handleMintStoreGiftVoucher} className="space-y-2.5 text-xs pt-3 border-t border-slate-100">
-                    <label className="block font-semibold text-slate-700">
+                  <form onSubmit={handleMintStoreGiftVoucher} className="space-y-2.5 text-xs pt-3 border-t bb-card-border">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300">
                       Send a {agent.storeName} Gift Voucher (from Wallet)
                     </label>
                     <div className="grid grid-cols-2 gap-2">
@@ -1485,20 +1446,20 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                         value={sendGiftAmount}
                         onChange={(e) => setSendGiftAmount(e.target.value)}
                         placeholder="Amount GH₵"
-                        className="px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-mono"
+                        className="px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                       />
                       <input
                         type="text"
                         value={sendGiftRecipient}
                         onChange={(e) => setSendGiftRecipient(e.target.value)}
                         placeholder="Recipient name (opt)"
-                        className="px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900"
+                        className="px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={voucherBusy || walletBalanceGhs < Number(sendGiftAmount || 0)}
-                      className="w-full py-2.5 border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-900 font-semibold rounded-xl cursor-pointer"
+                      className="w-full py-2.5 border bb-card-border bb-surface-tint bb-card-border-hover disabled:opacity-50 text-slate-900 dark:text-white font-semibold rounded-xl cursor-pointer"
                     >
                       Generate Gift Voucher (GH₵ {Number(sendGiftAmount || 0).toFixed(2)})
                     </button>
@@ -1509,18 +1470,18 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
             {/* TAB 3: MY ORDERS */}
             {activeTab === 'orders' && (
-              <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
-                <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                  <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
-                    <Package className="w-4 h-4 text-[#0284C7]" />
+              <div className="bb-surface-card border bb-card-border rounded-2xl overflow-hidden shadow-xs">
+                <div className="px-4 py-3.5 border-b bb-card-border bb-drawer-head flex items-center justify-between">
+                  <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
+                    <Package className="w-4 h-4 bb-theme-text" />
                     <span>Your Orders on {agent.storeName}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => loadOrders()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border bb-card-border bb-surface-card bb-card-border-hover rounded-xl text-xs font-semibold cursor-pointer"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 text-[#0284C7] ${ordersLoading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 bb-theme-text ${ordersLoading ? 'animate-spin' : ''}`} />
                     <span>Refresh</span>
                   </button>
                 </div>
@@ -1528,7 +1489,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <tr className="bb-surface-tint border-b bb-card-border text-slate-500 dark:text-slate-400 uppercase text-[10px]">
                         <th className="py-2.5 px-3">Order ID</th>
                         <th className="py-2.5 px-3">Bundle</th>
                         <th className="py-2.5 px-3">Phone</th>
@@ -1537,10 +1498,10 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                         <th className="py-2.5 px-3 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {orders.map((ord) => (
-                        <tr key={ord.id} className="hover:bg-slate-50/70">
-                          <td className="py-3 px-3 font-mono font-bold text-slate-900">{ord.id}</td>
+                        <tr key={ord.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                          <td className="py-3 px-3 font-mono font-bold text-slate-900 dark:text-white">{ord.id}</td>
                           <td className="py-3 px-3">
                             {ord.bundleName} ({ord.network})
                           </td>
@@ -1563,14 +1524,14 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                                 <span>{confirmingOrderId === ord.id ? 'Saving...' : 'Order Completed'}</span>
                               </button>
                             ) : (
-                              <span className="text-slate-400">—</span>
+                              <span className="text-slate-400 dark:text-slate-500">—</span>
                             )}
                           </td>
                         </tr>
                       ))}
                       {orders.length === 0 && (
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-slate-500">
+                          <td colSpan={6} className="py-8 text-center text-slate-500 dark:text-slate-400">
                             No orders placed on this store yet.
                           </td>
                         </tr>
@@ -1586,15 +1547,15 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
 
       {/* Clean White-Label Security Footer Card */}
       <footer className="max-w-5xl w-full mx-auto px-4 pb-6 pt-2">
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs flex items-center gap-3">
-          <span className="w-10 h-10 rounded-xl bg-[#0284C7] text-white flex items-center justify-center shrink-0">
+        <div className="bb-surface-card border bb-card-border rounded-2xl p-4 shadow-xs flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl bb-btn-cta flex items-center justify-center shrink-0">
             <Lock className="w-4 h-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-slate-900 truncate">
+            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
               Secured by {agent.storeName}
             </p>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               Instant delivery after payment · Customer Support: {agent.supportPhone}
             </p>
           </div>
@@ -1604,58 +1565,56 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
       {/* Checkout Modal When User Clicks "Buy now" on Any Card */}
       {selectedBundle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="w-full max-w-md bb-surface-card border bb-card-border rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b bb-card-border pb-3">
               <div className="flex items-center gap-2.5">
                 <CarrierEmblem
                   network={selectedBundle.network}
-                  isMashup={selectedBundle.bundleCategory === 'mashup'}
                   size="sm"
                 />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Complete Order</h3>
-                  <p className="text-[11px] text-slate-500">{agent.storeName}</p>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">Complete Order</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{agent.storeName}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedBundle(null)}
                 aria-label="Close checkout"
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handlePlaceOrder} className="space-y-3.5 text-xs">
-              <div className="p-3.5 bg-sky-50/70 border border-sky-200/80 rounded-xl flex items-center justify-between gap-2">
+              <div className="p-3.5 bb-surface-tint border bb-card-border rounded-xl flex items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-slate-900">{selectedBundle.name}</div>
-                  <div className="text-slate-600">
-                    {selectedBundle.bundleCategory === 'mashup' ? 'MTN MashUp' : selectedBundle.network} ·{' '}
-                    {selectedBundle.validity}
+                  <div className="font-bold text-slate-900 dark:text-white">{selectedBundle.name}</div>
+                  <div className="text-slate-600 dark:text-slate-400">
+                    {selectedBundle.network} · {selectedBundle.validity}
                   </div>
                 </div>
-                <div className="font-mono text-base font-extrabold text-[#0284C7] shrink-0">
+                <div className="font-mono text-base font-extrabold bb-theme-text shrink-0">
                   GH₵ {selectedBundle.priceGhs.toFixed(2)}
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Recipient Phone Number</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Recipient Phone Number</label>
                 <input
                   type="tel"
                   required
                   value={recipientPhone}
                   onChange={(e) => setRecipientPhone(e.target.value)}
                   placeholder="024XXXXXXX"
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-mono"
+                  className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
                 {momoLookup.loading && (
-                  <p className="mt-1 text-[11px] text-slate-500">Checking registered MoMo name...</p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Checking registered MoMo name...</p>
                 )}
                 {!momoLookup.loading && momoLookup.registeredName && (
-                  <div className="mt-1.5 p-2 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 flex items-center gap-1.5">
+                  <div className="mt-1.5 p-2 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       Registered Name: <strong>{momoLookup.registeredName}</strong>
@@ -1663,31 +1622,31 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                   </div>
                 )}
                 {!momoLookup.loading && !momoLookup.registeredName && momoLookup.message && (
-                  <p className="mt-1 text-[11px] text-slate-500">{momoLookup.message}</p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{momoLookup.message}</p>
                 )}
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Promo Code (Optional)</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Promo Code (Optional)</label>
                 <input
                   type="text"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                   placeholder="Enter promo code"
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-mono uppercase"
+                  className="w-full px-3 py-2.5 border bb-card-border rounded-xl bb-surface-tint text-slate-900 dark:text-white font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Payment Method</label>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Payment Method</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('paystack')}
                     className={`py-2.5 px-2.5 border rounded-xl font-semibold cursor-pointer transition-colors ${
                       paymentMethod === 'paystack'
-                        ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        ? 'bb-btn-cta border-transparent'
+                        : 'bb-surface-tint text-slate-700 dark:text-slate-200 bb-card-border bb-card-border-hover'
                     }`}
                   >
                     Mobile Money / Card
@@ -1697,8 +1656,8 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                     onClick={() => setPaymentMethod('wallet')}
                     className={`py-2.5 px-2.5 border rounded-xl font-semibold cursor-pointer transition-colors ${
                       paymentMethod === 'wallet'
-                        ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        ? 'bb-btn-cta border-transparent'
+                        : 'bb-surface-tint text-slate-700 dark:text-slate-200 bb-card-border bb-card-border-hover'
                     }`}
                   >
                     Wallet (GH₵ {walletBalanceGhs.toFixed(2)})
@@ -1709,7 +1668,7 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               <button
                 type="submit"
                 disabled={checkoutSubmitting || maintenanceMode}
-                className="w-full py-3 bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-50 text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                className="w-full py-3 bb-btn-cta disabled:opacity-50 font-semibold rounded-xl cursor-pointer transition-opacity"
               >
                 {checkoutSubmitting
                   ? 'Processing Order...'

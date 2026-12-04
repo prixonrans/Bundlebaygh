@@ -210,7 +210,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
         setLivePurchasingEnabled(Boolean(d.livePurchasingEnabled));
         setGatewayStatus({
           paystack: Boolean(d.paystackConfigured),
-          datamart: Boolean(d.datamartConfigured)
+          datamart: Boolean(d.datasikaConfigured ?? d.datamartConfigured)
         });
         setMaintenanceMode(Boolean(d.maintenanceMode));
         setMaintenanceMessage(String(d.maintenanceMessage || ''));
@@ -756,12 +756,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
               damping: 28,
               mass: 0.85
             }}
-            className="relative z-20 w-full max-w-lg bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl rounded-3xl shadow-[0_24px_68px_-14px_rgba(2,132,199,0.25)] dark:shadow-[0_24px_68px_-14px_rgba(0,0,0,0.75)] border border-sky-200/80 dark:border-slate-800 overflow-hidden"
+            className="relative z-20 w-full max-w-lg bb-surface-card backdrop-blur-xl rounded-3xl shadow-2xl border bb-card-border overflow-hidden"
           >
             {/* Header */}
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-[#F4FAFC]/70 dark:bg-slate-950/40">
+            <div className="p-6 border-b bb-card-border flex items-center justify-between bb-drawer-head">
               <div>
-                <span className="text-[11px] font-semibold tracking-wide text-sky-700 dark:text-cyan-400">
+                <span className="text-[11px] font-semibold tracking-wide bb-theme-text">
                   BundleBay Checkout
                 </span>
                 <h3
@@ -798,8 +798,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                     className="space-y-5"
                   >
                     {requestFrom && (
-                      <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-cyan-200 text-xs flex items-center gap-2">
-                        <Share2 className="w-4 h-4 text-sky-600 dark:text-cyan-400 shrink-0" />
+                      <div className="p-3 rounded-2xl bb-theme-soft-badge border text-xs flex items-center gap-2">
+                        <Share2 className="w-4 h-4 shrink-0" />
                         <span>
                           Bundle request from <strong>{requestFrom}</strong> — verify recipient details below to pay on their behalf.
                         </span>
@@ -807,7 +807,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                     )}
 
                     {/* Product quick summary */}
-                    <div className="p-4 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/60 border border-sky-200/70 dark:border-slate-700 flex items-center justify-between">
+                    <div className="p-4 rounded-2xl bb-surface-tint border bb-card-border flex items-center justify-between">
                       <div>
                         <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                           {bundle.bundleCategory === 'mashup' ? 'Selected MashUp Combo' : 'Selected Package'}
@@ -822,7 +822,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-lg font-bold text-sky-700 dark:text-cyan-400 tabular-nums font-display">
+                        <div className="text-lg font-bold bb-theme-text tabular-nums font-display">
                           GH₵ {bundle.priceGhs.toFixed(2)}
                         </div>
                         <div className="text-[11px] text-slate-400">
@@ -867,7 +867,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 );
                                 setFavoriteNumbers(saved);
                               }}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold bb-theme-text hover:underline cursor-pointer"
                             >
                               <Star
                                 className={`w-3 h-3 ${
@@ -887,8 +887,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                               onClick={() => setShowSavedNumbers((prev) => !prev)}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold transition-colors cursor-pointer ${
                                 showSavedNumbers
-                                  ? 'bg-sky-100 dark:bg-sky-900/60 border-sky-300 dark:border-cyan-500 text-sky-800 dark:text-cyan-200'
-                                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-sky-300'
+                                  ? 'bb-nav-active'
+                                  : 'bb-surface-tint bb-card-border text-slate-600 dark:text-slate-300 hover:border-[var(--bb-400)]'
                               }`}
                             >
                               <ShieldCheck className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
@@ -901,7 +901,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             <button
                               type="button"
                               onClick={onOpenContacts}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-sky-700 dark:text-cyan-300 hover:border-sky-300 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border bb-surface-tint bb-card-border text-[11px] font-semibold bb-theme-text hover:border-[var(--bb-400)] transition-colors cursor-pointer"
                             >
                               <Users className="w-2.5 h-2.5" />
                               <span>Contacts</span>
@@ -917,10 +917,10 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                           value={recipientPhone}
                           onChange={(e) => setRecipientPhone(e.target.value)}
                           placeholder="e.g. 024XXXXXXX or 054XXXXXXX"
-                          className="w-full pl-10 pr-10 py-3 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-shadow"
+                          className="w-full pl-10 pr-10 py-3 text-sm rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white font-mono placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)] transition-shadow"
                         />
                         {isValidatingPhone && (
-                          <Loader2 className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin text-sky-600" />
+                          <Loader2 className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin bb-theme-text" />
                         )}
                       </div>
 
@@ -933,7 +933,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             transition={{ duration: 0.18 }}
                             className="overflow-hidden"
                           >
-                            <div className="mt-1.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2 text-[11px]">
+                            <div className="mt-1.5 p-2.5 rounded-xl bb-surface-tint border bb-card-border space-y-2 text-[11px]">
                               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                                 <span className="font-semibold">Tap a saved or verified recipient</span>
                                 <button
@@ -951,8 +951,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                       key={fav.phone}
                                       className={`inline-flex items-center rounded-lg border overflow-hidden ${
                                         recipientPhone.replace(/[\s\-()]/g, '') === fav.phone
-                                          ? 'bg-sky-100 dark:bg-sky-900/60 border-sky-400 dark:border-cyan-500 text-sky-900 dark:text-cyan-200 font-bold'
-                                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                                          ? 'bb-nav-active font-bold'
+                                          : 'bb-surface-card bb-card-border text-slate-700 dark:text-slate-300'
                                       }`}
                                     >
                                       <button
@@ -961,7 +961,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                           setRecipientPhone(fav.phone);
                                           setShowSavedNumbers(false);
                                         }}
-                                        className="inline-flex items-center gap-1 px-2 py-1 font-mono hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer"
+                                        className="inline-flex items-center gap-1 px-2 py-1 font-mono hover:opacity-85 cursor-pointer"
                                       >
                                         <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
                                         <span>{fav.phone}</span>
@@ -1042,18 +1042,18 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
 
                             {clean10 && (
                               isLookingUpMomo && !activeMomo ? (
-                                <div className="p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/70 text-sky-800 dark:text-cyan-300 text-xs flex items-center gap-2">
+                                <div className="p-2.5 rounded-xl bb-theme-soft-badge border text-xs flex items-center gap-2">
                                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                                   <span>Checking registered SIM / MoMo name...</span>
                                 </div>
                               ) : activeMomo ? (
                                 activeMomo.status === 'registered' && activeMomo.registeredName ? (
-                                  <div className="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-sky-950 dark:text-sky-100 text-xs space-y-0.5">
-                                    <div className="flex items-center gap-1.5 font-semibold text-sky-800 dark:text-cyan-300">
+                                  <div className="p-2.5 rounded-xl bb-theme-soft-badge border text-xs space-y-0.5">
+                                    <div className="flex items-center gap-1.5 font-semibold">
                                       <UserCheck className="w-4 h-4 shrink-0" />
                                       <span>Registered SIM Name: {activeMomo.registeredName}</span>
                                     </div>
-                                    <p className="text-[11px] text-sky-700 dark:text-sky-300">
+                                    <p className="text-[11px] opacity-85">
                                       Confirmed {activeMomo.network} Mobile Money holder — verify this matches your intended recipient.
                                     </p>
                                   </div>
@@ -1079,7 +1079,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             )}
 
                             {clean10 && bundle.network === 'MTN' && bundle.bundleCategory !== 'mashup' && isValidatingPhone && !phoneValidation && (
-                              <div className="p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/70 text-sky-800 dark:text-cyan-300 text-xs flex items-center justify-between gap-2">
+                              <div className="p-2.5 rounded-xl bb-theme-soft-badge border text-xs flex items-center justify-between gap-2">
                                 <span className="flex items-center gap-2">
                                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                                   <span>
@@ -1252,7 +1252,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                         value={customerEmail}
                         onChange={(e) => setCustomerEmail(e.target.value)}
                         placeholder="name@example.com"
-                        className="w-full px-4 py-3 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-shadow"
+                        className="w-full px-4 py-3 text-sm rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)] transition-shadow"
                       />
                     </div>
 
@@ -1270,7 +1270,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                       whileHover={{ scale: 1.01 }}
                       whileTap={{ scale: 0.985 }}
                       type="submit"
-                      className="w-full py-3.5 px-4 text-xs font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white transition-all shadow-md shadow-sky-700/15 flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-3.5 px-4 text-xs font-bold rounded-xl bb-btn-cta transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>Continue to Summary</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1282,7 +1282,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                           <button
                             type="button"
                             onClick={onOpenBulkPurchase}
-                            className="text-[11px] font-semibold text-sky-700 dark:text-cyan-400 hover:underline cursor-pointer"
+                            className="text-[11px] font-semibold bb-theme-text hover:underline cursor-pointer"
                           >
                             Buying for multiple numbers? Switch to Bulk Purchase →
                           </button>
@@ -1293,15 +1293,15 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowRequestLinkBox((prev) => !prev)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-cyan-300 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:opacity-80 cursor-pointer"
                         >
-                          <Share2 className="w-3 h-3" />
+                          <Share2 className="w-3 h-3 bb-theme-text" />
                           <span>{showRequestLinkBox ? 'Hide Pay-For-Me Request Link' : 'Ask someone to pay for me (Request Link)'}</span>
                         </button>
                       </div>
 
                       {showRequestLinkBox && (
-                        <div className="p-3 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/70 border border-sky-200/80 dark:border-slate-700 text-left space-y-2">
+                        <div className="p-3 rounded-2xl bb-surface-tint border bb-card-border text-left space-y-2">
                           <p className="text-[11px] text-slate-600 dark:text-slate-300">
                             Share a direct checkout link pre-filled with this <strong>{bundle.name}</strong> bundle and your recipient number so a friend, parent, or sponsor can pay via MoMo or Card.
                           </p>
@@ -1310,7 +1310,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             value={requesterNameInput}
                             onChange={(e) => setRequesterNameInput(e.target.value)}
                             placeholder="Your name (optional, e.g. Ama)"
-                            className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                            className="w-full px-3 py-1.5 text-xs rounded-xl border bb-card-border bb-surface-card text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                           />
                           {(() => {
                             const normalized = normalizeGhanaPhone(recipientPhone) || recipientPhone.trim();
@@ -1339,7 +1339,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                       setTimeout(() => setCopiedRequestLink(false), 2200);
                                     }).catch(() => {});
                                   }}
-                                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-45 text-white text-[11px] font-semibold cursor-pointer"
+                                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bb-btn-cta disabled:opacity-45 text-[11px] font-bold cursor-pointer"
                                 >
                                   {copiedRequestLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                                   <span>{copiedRequestLink ? 'Request Link Copied' : 'Copy Request Link'}</span>
@@ -1383,28 +1383,28 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                     transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                     className="space-y-6"
                   >
-                    <div className="p-4 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/50 border border-sky-200/70 dark:border-slate-700 space-y-3">
-                      <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/70 dark:border-slate-700">
+                    <div className="p-4 rounded-2xl bb-surface-tint border bb-card-border space-y-3">
+                      <div className="flex items-center justify-between text-xs pb-2 border-b bb-card-border">
                         <span className="text-slate-500">Network Carrier</span>
                         <span className="font-semibold text-slate-900 dark:text-white">{bundle.network} Ghana</span>
                       </div>
-                      <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/70 dark:border-slate-700">
+                      <div className="flex items-center justify-between text-xs pb-2 border-b bb-card-border">
                         <span className="text-slate-500">{bundle.bundleCategory === 'mashup' ? 'Combo Bundle' : 'Data Volume'}</span>
                         <span className="font-semibold text-slate-900 dark:text-white text-right">
                           {bundle.bundleCategory === 'mashup' ? `${bundle.name} (${bundle.validity})` : `${bundle.volumeGb} GB (${bundle.validity})`}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/70 dark:border-slate-700">
+                      <div className="flex items-center justify-between text-xs pb-2 border-b bb-card-border">
                         <span className="text-slate-500">Recipient Phone</span>
                         <span className="font-mono font-semibold text-slate-900 dark:text-white">{recipientPhone}</span>
                       </div>
-                      <div className="flex items-center justify-between gap-3 text-xs pb-2 border-b border-slate-200/70 dark:border-slate-700">
+                      <div className="flex items-center justify-between gap-3 text-xs pb-2 border-b bb-card-border">
                         <span className="text-slate-500 shrink-0">Registered SIM Name</span>
                         {(() => {
                           const summaryMomo = momoResult || phoneValidation?.momoLookup;
                           if (summaryMomo?.status === 'registered' && summaryMomo.registeredName) {
                             return (
-                              <span className="font-semibold text-sky-700 dark:text-cyan-300 flex items-center gap-1 text-right">
+                              <span className="font-semibold bb-theme-text flex items-center gap-1 text-right">
                                 <UserCheck className="w-3.5 h-3.5 shrink-0" />
                                 <span>{summaryMomo.registeredName}</span>
                               </span>
@@ -1465,7 +1465,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 value={promoInput}
                                 onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                                 placeholder="Promo code (optional)"
-                                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono uppercase placeholder:normal-case placeholder:font-sans"
+                                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border bb-card-border bb-surface-card text-slate-900 dark:text-white font-mono uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                               />
                             </div>
                             {promoStatus?.applied ? (
@@ -1475,7 +1475,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                   setPromoInput('');
                                   setPromoStatus(null);
                                 }}
-                                className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                className="px-3 py-2 text-xs font-semibold rounded-xl border bb-card-border text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                               >
                                 Remove
                               </button>
@@ -1484,7 +1484,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 type="button"
                                 onClick={() => handleApplyPromo()}
                                 disabled={isCheckingPromo || !promoInput.trim()}
-                                className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white cursor-pointer"
+                                className="px-3.5 py-2 text-xs font-bold rounded-xl bb-btn-cta disabled:opacity-50 cursor-pointer"
                               >
                                 {isCheckingPromo ? 'Checking...' : 'Apply'}
                               </button>
@@ -1499,7 +1499,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                   key={promo.id}
                                   type="button"
                                   onClick={() => handleApplyPromo(promo.code)}
-                                  className="px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-cyan-300 font-mono font-semibold cursor-pointer transition-colors"
+                                  className="px-2 py-0.5 rounded-lg bb-theme-soft-badge border hover:opacity-90 font-mono font-semibold cursor-pointer transition-colors"
                                 >
                                   {promo.code} ({promo.discountType === 'percent' ? `${promo.discountValue}%` : `GH₵${promo.discountValue}`})
                                 </button>
@@ -1529,7 +1529,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                               GH₵ {bundle.priceGhs.toFixed(2)}
                             </span>
                           )}
-                          <span className="font-display font-bold text-sky-700 dark:text-cyan-400 text-lg tabular-nums">
+                          <span className="font-display font-bold bb-theme-text text-lg tabular-nums">
                             GH₵ {effectivePriceGhs.toFixed(2)}
                           </span>
                         </div>
@@ -1540,7 +1540,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                       <div className="space-y-3">
                         <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
                           <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <Lock className="w-3.5 h-3.5 text-sky-600" />
+                            <Lock className="w-3.5 h-3.5 bb-theme-text" />
                             <span>{maintenanceMode ? 'Temporary Maintenance Pause' : 'Zero-Simulation Policy'}</span>
                           </div>
                           <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
@@ -1584,14 +1584,14 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 onClick={() => setPaymentMethod('paystack')}
                                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                                   paymentMethod === 'paystack'
-                                    ? 'border-sky-600 bg-sky-50/90 dark:bg-sky-950/50 text-sky-950 dark:text-white ring-2 ring-sky-500/20'
-                                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                                    ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/20'
+                                    : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
                                 }`}
                               >
-                                <CreditCard className="w-4 h-4 text-sky-600 dark:text-cyan-400 shrink-0" />
+                                <CreditCard className="w-4 h-4 bb-theme-text shrink-0" />
                                 <div className="min-w-0">
                                   <div className="text-xs font-bold">Paystack MoMo / Card</div>
-                                  <div className="text-[10px] text-slate-500 dark:text-slate-400">Direct instant checkout</div>
+                                  <div className="text-[10px] opacity-75">Direct instant checkout</div>
                                 </div>
                               </button>
 
@@ -1601,7 +1601,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                                   paymentMethod === 'wallet'
                                     ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-white ring-2 ring-emerald-500/20'
-                                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                                    : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
                                 }`}
                               >
                                 <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -1623,7 +1623,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => onOpenTopUp(Math.max(5, Math.ceil(effectivePriceGhs - walletBalanceGhs)))}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bb-btn-cta font-bold text-[11px] cursor-pointer"
                                   >
                                     <Plus className="w-3 h-3" />
                                     <span>Top Up Wallet</span>
@@ -1649,7 +1649,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                   onNavigate('refund-policy');
                                   onClose();
                                 }}
-                                className="underline text-sky-700 dark:text-cyan-400 cursor-pointer"
+                                className="underline bb-theme-text cursor-pointer"
                               >
                                 Refund Policy
                               </button>
@@ -1665,7 +1665,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             whileTap={{ scale: 0.98 }}
                             type="button"
                             onClick={() => setStep('details')}
-                            className="w-1/3 py-3 px-4 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            className="w-1/3 py-3 px-4 text-xs font-semibold rounded-xl border bb-card-border text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                           >
                             Back
                           </motion.button>
@@ -1675,7 +1675,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             type="button"
                             disabled={paymentMethod === 'wallet' && walletBalanceGhs < effectivePriceGhs}
                             onClick={handleExecutePayment}
-                            className="w-2/3 py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all shadow-md shadow-sky-700/15 flex items-center justify-center gap-2 cursor-pointer"
+                            className="w-2/3 py-3 px-4 text-xs font-bold rounded-xl bb-btn-cta disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
                           >
                             <span>
                               {paymentMethod === 'wallet'
@@ -1700,7 +1700,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                     transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                     className="py-10 text-center space-y-4"
                   >
-                    <Loader2 className="w-12 h-12 text-sky-600 dark:text-cyan-400 animate-spin mx-auto" />
+                    <Loader2 className="w-12 h-12 bb-theme-text animate-spin mx-auto" />
                     <div className="space-y-1">
                       <h4 className="font-display text-base font-bold text-slate-900 dark:text-white">
                         Completing Your Order
@@ -1713,7 +1713,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                       <div className="pt-2">
                         <a
                           href={paystackAuthUrl}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 text-xs font-semibold text-sky-800 dark:text-cyan-300 hover:bg-sky-100"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border bb-theme-soft-badge text-xs font-semibold hover:opacity-90"
                         >
                           <span>Pop-up blocked? Open Paystack Checkout Page</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -1809,7 +1809,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3, delay: 0.12 }}
-                        className="p-4 rounded-2xl bg-[#F4FAFC]/90 dark:bg-slate-800/75 backdrop-blur-sm border border-emerald-200/80 dark:border-emerald-800/60 text-left text-xs space-y-2.5"
+                        className="p-4 rounded-2xl bb-surface-tint backdrop-blur-sm border border-emerald-200/80 dark:border-emerald-800/60 text-left text-xs space-y-2.5"
                       >
                         <div className="flex justify-between">
                           <span className="text-slate-500 dark:text-slate-400">Recipient:</span>
@@ -1845,7 +1845,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                           whileTap={{ scale: 0.985 }}
                           type="button"
                           onClick={() => window.print()}
-                          className="w-full sm:w-auto py-3 px-4 text-xs font-semibold rounded-xl border border-sky-200 dark:border-slate-700 text-sky-800 dark:text-cyan-300 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 no-print"
+                          className="w-full sm:w-auto py-3 px-4 text-xs font-semibold rounded-xl border bb-card-border bb-surface-card bb-theme-text hover:opacity-90 transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 no-print"
                         >
                           <Printer className="w-3.5 h-3.5" />
                           <span>Print Receipt</span>
@@ -1855,7 +1855,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                           whileTap={{ scale: 0.985 }}
                           type="button"
                           onClick={onClose}
-                          className="w-full sm:flex-1 py-3 px-4 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer no-print"
+                          className="w-full sm:flex-1 py-3 px-4 text-xs font-semibold rounded-xl border bb-card-border text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer no-print"
                         >
                           Done
                         </motion.button>
@@ -1867,7 +1867,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             onTrackOrder(createdOrder.id);
                             onClose();
                           }}
-                          className="w-full sm:flex-1 py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white transition-all shadow-md shadow-sky-700/15 cursor-pointer no-print"
+                          className="w-full sm:flex-1 py-3 px-4 text-xs font-bold rounded-xl bb-btn-cta transition-all cursor-pointer no-print"
                         >
                           Track Order
                         </motion.button>
@@ -1917,7 +1917,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             setErrorMessage(null);
                             setStep('summary');
                           }}
-                          className="w-full py-3 px-4 text-xs font-semibold rounded-xl bg-[var(--theme-accent)] hover:bg-[var(--theme-accent-hover)] text-white transition-colors shadow-sm cursor-pointer"
+                          className="w-full py-3 px-4 text-xs font-bold rounded-xl bb-btn-cta transition-all cursor-pointer"
                         >
                           Try Again
                         </button>

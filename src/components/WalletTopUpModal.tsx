@@ -353,16 +353,16 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-            className="relative z-20 w-full max-w-lg bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-sky-200/80 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col"
+            className="relative z-20 w-full max-w-lg bb-surface-card backdrop-blur-xl rounded-3xl shadow-2xl border bb-card-border overflow-hidden max-h-[92vh] flex flex-col"
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-[#F4FAFC]/80 dark:bg-slate-950/50 shrink-0">
+            <div className="px-6 py-4 border-b bb-card-border flex items-center justify-between bb-drawer-head shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-700 dark:bg-cyan-500 text-white dark:text-slate-950 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bb-btn-cta flex items-center justify-center shrink-0">
                   <Wallet className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-semibold tracking-wide text-sky-700 dark:text-cyan-400">
+                  <span className="text-[11px] font-semibold tracking-wide bb-theme-text">
                     BundleBay Wallet &amp; Rewards
                   </span>
                   <h3 id="wallet-topup-title" className="font-display text-lg font-bold text-slate-950 dark:text-white leading-tight">
@@ -384,8 +384,8 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
             {/* Body */}
             <div className="p-6 overflow-y-auto space-y-5 flex-1">
               {!isAuthenticated || !auth.currentUser ? (
-                <div className="p-6 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/60 border border-sky-200/80 dark:border-slate-700 text-center space-y-4">
-                  <div className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-cyan-400 flex items-center justify-center mx-auto">
+                <div className="p-6 rounded-2xl bb-surface-tint border bb-card-border text-center space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bb-theme-soft-badge border flex items-center justify-center mx-auto">
                     <UserCheck className="w-6 h-6" />
                   </div>
                   <div className="space-y-1.5">
@@ -402,7 +402,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                       onClose();
                       onOpenAuth();
                     }}
-                    className="w-full py-3 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer"
+                    className="w-full py-3 px-4 rounded-xl bb-btn-cta text-xs font-semibold cursor-pointer"
                   >
                     Sign In / Create Account
                   </button>
@@ -410,25 +410,25 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
               ) : step === 'form' ? (
                 <div className="space-y-5">
                   {/* Live Balance Card */}
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-[#073B4C] via-[#0B4F6C] to-sky-700 text-white space-y-2.5 shadow-md">
+                  <div className="p-4 rounded-2xl bb-hero-card border space-y-2.5 shadow-md">
                     <div className="flex items-center justify-between gap-4">
                       <div className="space-y-0.5">
-                        <span className="text-[11px] font-medium text-cyan-200 block">
+                        <span className="text-[11px] font-medium bb-hero-subtext block">
                           Current Wallet Balance
                         </span>
                         <div className="font-display text-2xl sm:text-3xl font-bold tabular-nums">
                           {walletLoading ? 'Loading...' : `GH₵ ${walletBalanceGhs.toFixed(2)}`}
                         </div>
-                        <span className="text-[11px] text-sky-100/80 block">
+                        <span className="text-[11px] bb-hero-subtext opacity-90 block">
                           {user?.email} · Instant zero-fee spend at checkout
                         </span>
                       </div>
-                      <ShieldCheck className="w-8 h-8 text-cyan-300/80 shrink-0" />
+                      <ShieldCheck className="w-8 h-8 bb-hero-muted shrink-0" />
                     </div>
                   </div>
 
                   {/* 3-Mode Selector */}
-                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                  <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bb-surface-tint border bb-card-border text-xs font-semibold">
                     <button
                       type="button"
                       onClick={() => {
@@ -437,7 +437,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                       }}
                       className={`py-2 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                         modalMode === 'topup'
-                          ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-400 shadow-xs'
+                          ? 'bb-surface-card bb-theme-text shadow-xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -451,7 +451,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                       }}
                       className={`py-2 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1 ${
                         modalMode === 'gift_send'
-                          ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-400 shadow-xs'
+                          ? 'bb-surface-card bb-theme-text shadow-xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -466,7 +466,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                       }}
                       className={`py-2 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                         modalMode === 'gift_claim'
-                          ? 'bg-white dark:bg-slate-900 text-sky-700 dark:text-cyan-400 shadow-xs'
+                          ? 'bb-surface-card bb-theme-text shadow-xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -500,8 +500,8 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                                 onClick={() => setAmountInput(String(preset))}
                                 className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer tabular-nums ${
                                   isSelected
-                                    ? 'bg-sky-700 text-white border-sky-700 shadow-xs'
-                                    : 'bg-[#F4FAFC] dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-sky-200/80 dark:border-slate-700 hover:border-sky-400'
+                                    ? 'bb-btn-cta bb-theme-border shadow-xs'
+                                    : 'bb-surface-tint text-slate-800 dark:text-slate-200 bb-card-border hover:bb-card-border-hover'
                                 }`}
                               >
                                 GH₵ {preset}
@@ -523,7 +523,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                             value={amountInput}
                             onChange={(e) => setAmountInput(e.target.value)}
                             placeholder="Enter custom amount (min 5.00)"
-                            className="w-full pl-12 pr-4 py-3 text-sm font-bold font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-600"
+                            className="w-full pl-12 pr-4 py-3 text-sm font-bold font-mono rounded-xl border border-slate-300 dark:border-slate-700 bb-surface-card text-slate-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                           />
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -532,7 +532,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                       </div>
 
                       {/* Exact 4% Paystack Fee Breakdown */}
-                      <div className="p-4 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/60 border border-sky-200/80 dark:border-slate-700 space-y-2.5 text-xs">
+                      <div className="p-4 rounded-2xl bb-surface-tint border bb-card-border space-y-2.5 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="text-slate-600 dark:text-slate-300">Wallet Credit Amount</span>
                           <span className="font-mono font-semibold text-slate-950 dark:text-white tabular-nums">
@@ -545,9 +545,9 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                             + GH₵ {feeGhs.toFixed(2)}
                           </span>
                         </div>
-                        <div className="pt-2 border-t border-sky-200/70 dark:border-slate-700 flex items-center justify-between text-sm">
+                        <div className="pt-2 border-t bb-card-border flex items-center justify-between text-sm">
                           <span className="font-bold text-slate-950 dark:text-white">Total Charged via Paystack</span>
-                          <span className="font-display font-bold text-lg text-sky-700 dark:text-cyan-400 tabular-nums">
+                          <span className="font-display font-bold text-lg bb-theme-text tabular-nums">
                             GH₵ {totalPayableGhs.toFixed(2)}
                           </span>
                         </div>
@@ -562,7 +562,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                       <button
                         type="submit"
                         disabled={!isAmountValid || !paystackConfigured || maintenanceMode}
-                        className="w-full py-3.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-md shadow-sky-700/20 flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        className="w-full py-3.5 px-4 rounded-xl bb-btn-cta disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
                       >
                         <Lock className="w-4 h-4" />
                         <span>Pay GH₵ {totalPayableGhs.toFixed(2)} to Credit GH₵ {parsedCreditAmount.toFixed(2)}</span>
@@ -625,10 +625,10 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                             className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
                           />
                         </div>
-                        <button
+                          <button
                           type="submit"
                           disabled={voucherBusy || walletBalanceGhs < Number(giftAmountInput || 0)}
-                          className="w-full py-3 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                          className="w-full py-3 px-4 rounded-xl bb-btn-cta disabled:opacity-50 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                         >
                           <Send className="w-4 h-4" />
                           <span>
@@ -642,13 +642,13 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                           <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                             Your Gift Vouchers ({myVouchers.length})
                           </h4>
-                          <div className="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-44 overflow-y-auto">
+                          <div className="rounded-xl border bb-card-border divide-y divide-slate-100 dark:divide-slate-800 max-h-44 overflow-y-auto">
                             {myVouchers.map((v) => (
                               <div key={v.id} className="p-2.5 flex items-center justify-between gap-2 text-xs">
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
                                     <span className="font-mono font-bold text-slate-900 dark:text-white">{v.code}</span>
-                                    <span className="font-mono font-bold text-sky-700 dark:text-cyan-400">
+                                    <span className="font-mono font-bold bb-theme-text">
                                       GH₵ {v.amountGhs.toFixed(2)}
                                     </span>
                                   </div>
@@ -778,7 +778,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                 </div>
               ) : step === 'processing' ? (
                 <div className="py-10 text-center space-y-4">
-                  <Loader2 className="w-12 h-12 text-sky-600 dark:text-cyan-400 animate-spin mx-auto" />
+                  <Loader2 className="w-12 h-12 bb-theme-text animate-spin mx-auto" />
                   <div className="space-y-1">
                     <h4 className="font-display text-base font-bold text-slate-950 dark:text-white">
                       Processing Wallet Top-Up
@@ -788,7 +788,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                   {paystackAuthUrl && (
                     <a
                       href={paystackAuthUrl}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 text-xs font-semibold text-sky-800 dark:text-cyan-300 hover:bg-sky-100"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border bb-theme-soft-badge text-xs font-semibold hover:opacity-90"
                     >
                       <span>Open Paystack Hosted Checkout</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -808,7 +808,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                       GH₵ {lastCreditedGhs.toFixed(2)} added to your wallet (4% Paystack fee: GH₵ {lastFeeGhs.toFixed(2)}).
                     </p>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#F4FAFC] dark:bg-slate-800/70 border border-emerald-200 dark:border-emerald-800/60">
+                  <div className="p-4 rounded-2xl bb-surface-tint border border-emerald-200 dark:border-emerald-800/60">
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Updated Wallet Balance</span>
                     <span className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                       GH₵ {walletBalanceGhs.toFixed(2)}
@@ -818,7 +818,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setStep('form')}
-                      className="flex-1 py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center justify-center gap-1.5"
+                      className="flex-1 py-3 px-4 rounded-xl border bb-card-border text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bb-surface-tint cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Top Up Again</span>
@@ -826,7 +826,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="flex-1 py-3 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer"
+                      className="flex-1 py-3 px-4 rounded-xl bb-btn-cta text-xs font-semibold cursor-pointer"
                     >
                       Done
                     </button>
@@ -849,7 +849,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                      className="flex-1 py-2.5 px-4 rounded-xl border bb-card-border text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
                     >
                       Close
                     </button>
@@ -859,7 +859,7 @@ export const WalletTopUpModal: React.FC<WalletTopUpModalProps> = ({
                         setErrorMessage(null);
                         setStep('form');
                       }}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer"
+                      className="flex-1 py-2.5 px-4 rounded-xl bb-btn-cta text-xs font-semibold cursor-pointer"
                     >
                       Try Again
                     </button>

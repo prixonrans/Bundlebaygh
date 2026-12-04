@@ -111,13 +111,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 36, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 330, damping: 28 }}
-            className="relative z-10 w-full max-w-md bg-white/98 dark:bg-slate-900/98 backdrop-blur-xl rounded-3xl shadow-2xl border border-sky-200/80 dark:border-slate-800 p-6 space-y-6"
+            className="relative z-10 w-full max-w-md bb-surface-card backdrop-blur-xl rounded-3xl shadow-2xl border bb-card-border p-6 space-y-6"
           >
         
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800">
+        <div className="flex items-center justify-between pb-3 border-b bb-card-border">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider bb-theme-text">
               BundleBay Accounts
             </span>
             <h3 className="text-xl font-bold text-neutral-900 dark:text-white mt-0.5">
@@ -156,7 +156,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isSubmitting}
-              className="w-full py-2.5 px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-750 text-neutral-800 dark:text-neutral-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2.5 shadow-xs cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl border bb-card-border bb-surface-tint hover:opacity-90 text-neutral-800 dark:text-neutral-200 font-semibold text-xs transition-colors flex items-center justify-center gap-2.5 shadow-xs cursor-pointer disabled:opacity-50"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -168,11 +168,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
 
             <div className="relative flex items-center justify-center">
-              <div className="border-t border-neutral-200 dark:border-neutral-800 w-full" />
-              <span className="bg-white dark:bg-neutral-900 px-3 text-[10px] uppercase tracking-wider text-neutral-400 font-bold shrink-0">
+              <div className="border-t bb-card-border w-full" />
+              <span className="bb-surface-card px-3 text-[10px] uppercase tracking-wider text-neutral-400 font-bold shrink-0">
                 or with email
               </span>
-              <div className="border-t border-neutral-200 dark:border-neutral-800 w-full" />
+              <div className="border-t bb-card-border w-full" />
             </div>
           </div>
         )}
@@ -194,7 +194,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border bb-card-border bb-surface-tint text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                   />
                 </div>
               </div>
@@ -211,7 +211,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="e.g. 024XXXXXXX or 050XXXXXXX"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white font-mono"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border bb-card-border bb-surface-tint text-neutral-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                   />
                 </div>
               </div>
@@ -230,7 +230,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border bb-card-border bb-surface-tint text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
               </div>
             </div>
@@ -248,7 +248,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       setMode('forgot');
                       setFeedback(null);
                     }}
-                    className="text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                    className="bb-theme-text hover:underline cursor-pointer font-semibold"
                   >
                     Forgot password?
                   </button>
@@ -263,12 +263,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   minLength={6}
-                  className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white font-mono"
+                  className="w-full pl-9 pr-10 py-2.5 rounded-xl border bb-card-border bb-surface-tint text-neutral-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -284,7 +284,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3 px-4 text-xs font-bold rounded-xl bg-amber-400 hover:bg-amber-500 text-neutral-950 transition-colors shadow-sm cursor-pointer mt-2 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 text-xs font-bold rounded-xl bb-btn-cta transition-all cursor-pointer mt-2 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
             {mode === 'login' && (isSubmitting ? 'Verifying Credentials...' : 'Sign In')}
@@ -294,7 +294,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </form>
 
         {/* Footer toggles */}
-        <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 text-center text-xs">
+        <div className="pt-2 border-t bb-card-border text-center text-xs">
           {mode === 'login' && (
             <p className="text-neutral-600 dark:text-neutral-400">
               Don't have an account?{' '}
@@ -303,7 +303,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   setMode('register');
                   setFeedback(null);
                 }}
-                className="text-amber-600 dark:text-amber-400 font-bold hover:underline cursor-pointer"
+                className="bb-theme-text font-bold hover:underline cursor-pointer"
               >
                 Register
               </button>
@@ -316,7 +316,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setMode('login');
                 setFeedback(null);
               }}
-              className="text-amber-600 dark:text-amber-400 font-bold hover:underline cursor-pointer"
+              className="bb-theme-text font-bold hover:underline cursor-pointer"
             >
               ← Back to Sign In
             </button>
