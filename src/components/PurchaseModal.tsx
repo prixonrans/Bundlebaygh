@@ -22,14 +22,19 @@ import {
   Info,
   Wallet,
   CreditCard,
-  Plus
+  Plus,
+  Gift,
+  Key,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { DataBundle, MomoLookupResult, NumberVerificationResult, OrderRecord, PublicPromoSummary } from '../types';
+import { DataBundle, MomoLookupResult, NumberVerificationResult, OrderRecord, PublicPromoSummary, ReferralSummary } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { getCustomerAuthHeaders } from '../lib/authHeaders';
 import { auth } from '../lib/firebase';
 import { CelebrationConfetti } from './CelebrationConfetti';
+import { PostOrderReferralPrompt } from './PostOrderReferralPrompt';
 import { AppView } from './Navbar';
 import {
   getSavedFavoriteNumbers,
@@ -51,12 +56,19 @@ import {
   removeStoredVerifiedMtnNumber,
   saveVerifiedMtnNumber
 } from '../lib/verifiedNumbers';
+import {
+  UNVERIFIED_MTN_NOTICE,
+  clearPendingReferralCode,
+  fetchMyReferrals,
+  getPendingReferralCode
+} from '../lib/referrals';
 import { VerifiedNumberRecord } from '../types';
 
 interface PurchaseModalProps {
   bundle: DataBundle | null;
   onClose: () => void;
   onOrderCreated: (order: OrderRecord) => void;
+  onOrderUpdated?: (order: OrderRecord) => void;
   onTrackOrder: (orderId: string) => void;
   onNavigate?: (view: AppView) => void;
   promosVisibleProp?: boolean;
@@ -67,6 +79,7 @@ interface PurchaseModalProps {
   requestFrom?: string;
   onOpenContacts?: () => void;
   onOpenTopUp?: (shortfallGhs?: number) => void;
+  onOpenAuth?: () => void;
   existingOrders?: OrderRecord[];
 }
 
@@ -76,6 +89,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   bundle,
   onClose,
   onOrderCreated,
+  onOrderUpdated,
   onTrackOrder,
   onNavigate,
   promosVisibleProp = false,
@@ -86,12 +100,22 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   requestFrom,
   onOpenContacts,
   onOpenTopUp,
+  onOpenAuth,
   existingOrders = []
 }) => {
-  const { user, isAuthenticated, walletBalanceGhs, refreshWallet } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    walletBalanceGhs,
+    canUseAdminPurchase,
+    adminPurchaseCodeConfigured,
+    refreshWallet
+  } = useAuth();
 
   const [step, setStep] = useState<Step>('details');
-  const [paymentMethod, setPaymentMethod] = useState<'paystack' | 'wallet'>('paystack');
+  const [paymentMethod, setPaymentMethod] = useState<'paystack' | 'wallet' | 'admin_code'>('paystack');
+  const [adminPurchaseCodeInput, setAdminPurchaseCodeInput] = useState('');
+  const [showAdminPurchaseCode, setShowAdminPurchaseCode] = useState(false);
   const [recipientPhone, setRecipientPhone] = useState(user?.phone || '');
   const [customerEmail, setCustomerEmail] = useState(user?.email || '');
   const [phoneValidation, setPhoneValidation] = useState<NumberVerificationResult | null>(null);
@@ -134,12 +158,19 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   const [showRequestLinkBox, setShowRequestLinkBox] = useState(false);
   const [requesterNameInput, setRequesterNameInput] = useState(user?.displayName || '');
   const [copiedRequestLink, setCopiedRequestLink] = useState(false);
+  const [acknowledgeUnverifiedMtn, setAcknowledgeUnverifiedMtn] = useState(false);
+  const [referralSummary, setReferralSummary] = useState<ReferralSummary | null>(null);
+  const [useReferralCredit, setUseReferralCredit] = useState(false);
+  const [isCheckingBlockingOrder, setIsCheckingBlockingOrder] = useState(false);
+  const checkedBlockingOrderRef = React.useRef<string | null>(null);
 
   // Reset checkout flow cleanly whenever a different bundle or prefilled phone is selected
   useEffect(() => {
     if (bundle) {
       setStep('details');
       setPaymentMethod('paystack');
+      setAdminPurchaseCodeInput('');
+      setShowAdminPurchaseCode(false);
       setErrorMessage(null);
       setCreatedOrder(null);
       setPhoneValidation(null);
@@ -154,6 +185,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       setCopiedShareUrl(false);
       setShowRequestLinkBox(false);
       setCopiedRequestLink(false);
+      setAcknowledgeUnverifiedMtn(false);
+      setUseReferralCredit(false);
       setRequesterNameInput(user?.displayName || '');
       setFavoriteNumbers(getSavedFavoriteNumbers());
       setVerifiedNumbersList(listStoredVerifiedMtnNumbers());
@@ -161,8 +194,16 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       if (user?.email) {
         setCustomerEmail(user.email);
       }
+      if (isAuthenticated && auth.currentUser) {
+        void refreshWallet();
+        fetchMyReferrals().then((sum) => {
+          if (sum) setReferralSummary(sum);
+        });
+      } else {
+        setReferralSummary(null);
+      }
     }
-  }, [bundle?.id, initialRecipientPhone, initialPromoCode, user?.phone, user?.email, user?.displayName]);
+  }, [bundle?.id, initialRecipientPhone, initialPromoCode, user?.phone, user?.email, user?.displayName, isAuthenticated, refreshWallet]);
 
   useEffect(() => {
     if (!isValidatingPhone) {
@@ -193,6 +234,72 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     handleApplyPromo(cleanCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bundle?.id, initialPromoCode, promosVisible]);
+
+  // Automatically re-check any local blocking active order against the server in case carrier delivery finished
+  const cleanTypedBlockingPhone = normalizeGhanaPhone(recipientPhone);
+  const matchedBlockingOrder =
+    bundle && step === 'details' && cleanTypedBlockingPhone
+      ? existingOrders.find(
+          (o) =>
+            o.paymentStatus === 'verified' &&
+            o.lifecycleStatus !== 'completed' &&
+            o.lifecycleStatus !== 'refunded' &&
+            o.lifecycleStatus !== 'failed' &&
+            normalizeGhanaPhone(o.normalizedNumber || o.recipientPhone) === cleanTypedBlockingPhone
+        )
+      : undefined;
+
+  useEffect(() => {
+    const orderId = matchedBlockingOrder?.id;
+    if (!orderId) {
+      checkedBlockingOrderRef.current = null;
+      return;
+    }
+    if (checkedBlockingOrderRef.current === orderId) return;
+    checkedBlockingOrderRef.current = orderId;
+
+    let cancelled = false;
+    setIsCheckingBlockingOrder(true);
+    fetch(`/api/orders/${encodeURIComponent(orderId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((fresh: OrderRecord | null) => {
+        if (cancelled || !fresh?.id) return;
+        if (
+          fresh.lifecycleStatus !== matchedBlockingOrder.lifecycleStatus ||
+          fresh.fulfillmentStatus !== matchedBlockingOrder.fulfillmentStatus ||
+          fresh.updatedAt !== matchedBlockingOrder.updatedAt
+        ) {
+          onOrderUpdated?.(fresh);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsCheckingBlockingOrder(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [matchedBlockingOrder?.id, matchedBlockingOrder?.lifecycleStatus, matchedBlockingOrder?.fulfillmentStatus, matchedBlockingOrder?.updatedAt, onOrderUpdated]);
+
+  const handleVerifyBlockingOrderNow = async (orderId: string) => {
+    if (isCheckingBlockingOrder) return;
+    setIsCheckingBlockingOrder(true);
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/track`, { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        const fresh: OrderRecord | null = data?.order || (data?.id ? data : null);
+        if (fresh?.id) {
+          onOrderUpdated?.(fresh);
+        }
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setIsCheckingBlockingOrder(false);
+    }
+  };
 
   // Fetch API link, maintenance & promo visibility status from server
   useEffect(() => {
@@ -502,11 +609,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
 
     if (bundle.network === 'MTN' && bundle.bundleCategory !== 'mashup') {
       if (phoneValidation?.dataMartVerification?.apiStatus === 'rejected') {
-        setErrorMessage(
-          phoneValidation.dataMartVerification.reason ||
-          'This phone number is not eligible for MTN Up2U data bundles. Please enter an eligible MTN recipient number.'
-        );
-        return;
+        if (!acknowledgeUnverifiedMtn) {
+          setErrorMessage(
+            'Please tick the Unverified MTN Delivery Notice confirmation checkbox above before continuing to checkout.'
+          );
+          return;
+        }
       }
 
       if (!phoneValidation?.dataMartVerification) {
@@ -579,9 +687,24 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     }
   };
 
-  const effectivePriceGhs = bundle
+  const isMtnRejectedUnverified = Boolean(
+    bundle &&
+      bundle.network === 'MTN' &&
+      bundle.bundleCategory !== 'mashup' &&
+      phoneValidation?.dataMartVerification?.apiStatus === 'rejected'
+  );
+  const priceAfterPromoGhs = bundle
     ? (promoStatus?.applied ? promoStatus.finalAmountGhs : bundle.priceGhs)
     : 0;
+  const availableReferralCreditGhs = Number((referralSummary?.creditsGhs || 0).toFixed(2));
+  const appliedReferralCreditGhs =
+    useReferralCredit && availableReferralCreditGhs > 0 && priceAfterPromoGhs > 0
+      ? Number(Math.min(availableReferralCreditGhs, priceAfterPromoGhs).toFixed(2))
+      : 0;
+  const effectivePriceGhs = Number(Math.max(0, priceAfterPromoGhs - appliedReferralCreditGhs).toFixed(2));
+
+  const canCheckoutWithAdminCode = Boolean(isAuthenticated && auth.currentUser && canUseAdminPurchase);
+  const canProceedCheckout = livePurchasingEnabled || (canCheckoutWithAdminCode && gatewayStatus.datamart);
 
   const handleExecutePayment = async () => {
     if (!bundle) return;
@@ -596,7 +719,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       return;
     }
 
-    if (!livePurchasingEnabled) {
+    if (!canProceedCheckout) {
       setErrorMessage(
         'API Gateway Not Linked: Live payment and carrier dispatch credentials are not configured. BundleBay does not fabricate a fake purchase. You can place your order directly via WhatsApp.'
       );
@@ -604,15 +727,31 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       return;
     }
 
+    if (paymentMethod === 'admin_code') {
+      if (!canCheckoutWithAdminCode) {
+        setErrorMessage('Only Super Admin and assigned Super Admin emails may use the Admin Purchase Code.');
+        return;
+      }
+      if (!adminPurchaseCodeInput.trim()) {
+        setErrorMessage('Enter your Super Admin Purchase Code to continue.');
+        return;
+      }
+    }
+
     setStep('processing');
     setProcessingStatusText(
-      paymentMethod === 'wallet'
+      paymentMethod === 'admin_code'
+        ? 'Verifying Super Admin Purchase Code & dispatching bundle...'
+        : effectivePriceGhs === 0 && appliedReferralCreditGhs > 0
+        ? 'Applying your referral credit & submitting order...'
+        : paymentMethod === 'wallet'
         ? 'Deducting from your BundleBay Wallet & dispatching order...'
         : 'Placing your order securely with BundleBay...'
     );
 
     try {
       const authHeaders = await getCustomerAuthHeaders();
+      const pendingRef = getPendingReferralCode();
       const createRes = await fetch('/api/orders/create', {
         method: 'POST',
         headers: authHeaders,
@@ -621,13 +760,24 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
           recipientPhone,
           userEmail: customerEmail || 'customer@bundlebay.com.gh',
           userId: user?.uid,
-          promoCode: promoStatus?.applied ? promoStatus.code : undefined,
+          promoCode: paymentMethod === 'admin_code' ? undefined : promoStatus?.applied ? promoStatus.code : undefined,
           verificationResult: phoneValidation?.dataMartVerification,
-          paymentMethod
+          paymentMethod,
+          adminPurchaseCode: paymentMethod === 'admin_code' ? adminPurchaseCodeInput.trim() : undefined,
+          acknowledgeUnverifiedMtn: isMtnRejectedUnverified ? acknowledgeUnverifiedMtn : undefined,
+          useReferralCredit:
+            paymentMethod === 'admin_code' ? false : Boolean(useReferralCredit && availableReferralCreditGhs > 0),
+          referralCode: pendingRef || undefined
         })
       });
 
       const createData = await createRes.json();
+      if (createRes.status === 400 && createData?.requiresUnverifiedConfirmation) {
+        setAcknowledgeUnverifiedMtn(false);
+        setStep('details');
+        setErrorMessage('Please confirm the Unverified MTN Delivery Notice above before continuing.');
+        return;
+      }
       if (!createRes.ok || !createData.order) {
         throw new Error(createData.error || 'Failed to initialize order.');
       }
@@ -650,8 +800,17 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       setCreatedOrder(order);
       onOrderCreated(order);
 
-      if (createData.paidWithWallet) {
-        await refreshWallet();
+      if (createData.paidWithWallet || createData.paidWithReferralCredit || createData.paidWithAdminCode) {
+        if (createData.paidWithWallet) {
+          await refreshWallet();
+        }
+        if (createData.paidWithAdminCode) {
+          setAdminPurchaseCodeInput('');
+        }
+        clearPendingReferralCode();
+        if (isAuthenticated && auth.currentUser) {
+          fetchMyReferrals().then((sum) => sum && setReferralSummary(sum));
+        }
         setStep('success');
         return;
       }
@@ -672,6 +831,10 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
           throw new Error(verifyData.error || 'Payment verification could not be completed.');
         }
 
+        clearPendingReferralCode();
+        if (isAuthenticated && auth.currentUser) {
+          fetchMyReferrals().then((sum) => sum && setReferralSummary(sum));
+        }
         setCreatedOrder(verifyData.order);
         onOrderCreated(verifyData.order);
         setStep('success');
@@ -915,7 +1078,11 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                           type="tel"
                           required
                           value={recipientPhone}
-                          onChange={(e) => setRecipientPhone(e.target.value)}
+                          onChange={(e) => {
+                            setRecipientPhone(e.target.value);
+                            setAcknowledgeUnverifiedMtn(false);
+                            setErrorMessage(null);
+                          }}
                           placeholder="e.g. 024XXXXXXX or 054XXXXXXX"
                           className="w-full pl-10 pr-10 py-3 text-sm rounded-xl border bb-card-border bb-surface-tint text-slate-900 dark:text-white font-mono placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)] transition-shadow"
                         />
@@ -1173,14 +1340,32 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                     </button>
                                   </div>
                                 ) : (
-                                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs space-y-1">
-                                    <div className="flex items-center gap-1.5 font-semibold">
-                                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                                      <span>MTN Up2U Beneficiary Ineligible</span>
+                                  <div className="p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200 text-xs space-y-2.5">
+                                    <div className="flex items-start gap-2">
+                                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                                      <div className="space-y-1">
+                                        <p className="font-bold text-amber-950 dark:text-amber-100">
+                                          {UNVERIFIED_MTN_NOTICE.title}
+                                        </p>
+                                        <p className="text-[11px] leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+                                          {UNVERIFIED_MTN_NOTICE.body}
+                                        </p>
+                                      </div>
                                     </div>
-                                    <p className="text-[11px] text-rose-700 dark:text-rose-300">
-                                      {phoneValidation.dataMartVerification.reason || 'The beneficiary phone number is not allowed for MTN Up2U bundles.'}
-                                    </p>
+                                    <label className="flex items-start gap-2 p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-amber-200/90 dark:border-amber-800/70 cursor-pointer select-none">
+                                      <input
+                                        type="checkbox"
+                                        checked={acknowledgeUnverifiedMtn}
+                                        onChange={(e) => {
+                                          setAcknowledgeUnverifiedMtn(e.target.checked);
+                                          if (e.target.checked) setErrorMessage(null);
+                                        }}
+                                        className="mt-0.5 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                                      />
+                                      <span className="text-[11px] font-semibold text-amber-950 dark:text-amber-100 leading-snug">
+                                        {UNVERIFIED_MTN_NOTICE.confirmLabel}
+                                      </span>
+                                    </label>
                                   </div>
                                 )
                               )}
@@ -1208,17 +1393,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
 
                       {(() => {
                         const cleanTyped = normalizeGhanaPhone(recipientPhone);
-                        const blockingOrder = cleanTyped
-                          ? existingOrders.find(
-                              o =>
-                                o.paymentStatus === 'verified' &&
-                                o.lifecycleStatus !== 'completed' &&
-                                o.lifecycleStatus !== 'refunded' &&
-                                o.lifecycleStatus !== 'failed' &&
-                                (normalizeGhanaPhone(o.normalizedNumber || o.recipientPhone) === cleanTyped)
-                            )
-                          : undefined;
-                        if (!blockingOrder) return null;
+                        const blockingOrder = matchedBlockingOrder;
+                        if (!blockingOrder || !cleanTyped) return null;
                         return (
                           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-2">
                             <div className="font-semibold flex items-center gap-1.5">
@@ -1226,18 +1402,28 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                               <span>Duplicate Order Guard Active ({blockingOrder.id})</span>
                             </div>
                             <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
-                              An active order is already placed for <strong className="font-mono">{cleanTyped}</strong>. Once you receive it, go to Track Order and click <strong>Order Completed</strong> before buying another bundle for this number.
+                              An active order is currently processing for <strong className="font-mono">{cleanTyped}</strong>. BundleBay automatically verifies carrier delivery and unlocks this number as soon as the bundle arrives.
                             </p>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onTrackOrder(blockingOrder.id);
-                                onClose();
-                              }}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-950 dark:text-amber-200 underline cursor-pointer"
-                            >
-                              <span>Open Track Order &amp; Mark {blockingOrder.id} Completed →</span>
-                            </button>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <button
+                                type="button"
+                                disabled={isCheckingBlockingOrder}
+                                onClick={() => handleVerifyBlockingOrderNow(blockingOrder.id)}
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-950 dark:text-amber-100 underline cursor-pointer disabled:opacity-60"
+                              >
+                                {isCheckingBlockingOrder ? 'Checking Carrier Status...' : 'Check Delivery Now'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onTrackOrder(blockingOrder.id);
+                                  onClose();
+                                }}
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-950 dark:text-amber-200 underline cursor-pointer"
+                              >
+                                <span>Track {blockingOrder.id} →</span>
+                              </button>
+                            </div>
                           </div>
                         );
                       })()}
@@ -1427,12 +1613,19 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                       {bundle.network === 'MTN' && bundle.bundleCategory !== 'mashup' && (
                         <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/70 dark:border-slate-700">
                           <span className="text-slate-500">MTN Up2U Verification</span>
-                          <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            {phoneValidation?.dataMartVerification?.apiStatus === 'deferred_background'
-                              ? 'Recipient Ready'
-                              : 'Verified Eligible'}
-                          </span>
+                          {isMtnRejectedUnverified ? (
+                            <span className="font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1 text-right">
+                              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                              Unverified (Extended Queue Confirmed)
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              {phoneValidation?.dataMartVerification?.apiStatus === 'deferred_background'
+                                ? 'Recipient Ready'
+                                : 'Verified Eligible'}
+                            </span>
+                          )}
                         </div>
                       )}
                       <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/70 dark:border-slate-700">
@@ -1521,10 +1714,42 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                         </div>
                       )}
 
+                      {/* Optional Referral Reward Credit Discount (never expires) */}
+                      {isAuthenticated && auth.currentUser && availableReferralCreditGhs > 0 && livePurchasingEnabled && !maintenanceMode && (
+                        <div className="pt-1 pb-2 border-b border-slate-200/70 dark:border-slate-700">
+                          <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bb-theme-soft-badge border">
+                            <div className="flex items-start gap-2 min-w-0">
+                              <Gift className="w-4 h-4 bb-theme-text shrink-0 mt-0.5" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                                  Referral Credit: GH₵ {availableReferralCreditGhs.toFixed(2)} available
+                                </p>
+                                <p className="text-[10px] text-slate-600 dark:text-slate-300">
+                                  Optional discount · Never expires if saved for later
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setUseReferralCredit((prev) => !prev)}
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                                useReferralCredit
+                                  ? 'bg-emerald-600 text-white shadow-xs'
+                                  : 'bb-btn-cta'
+                              }`}
+                            >
+                              {useReferralCredit
+                                ? `Applied (-GH₵ ${appliedReferralCreditGhs.toFixed(2)})`
+                                : `Use -GH₵ ${Math.min(availableReferralCreditGhs, priceAfterPromoGhs).toFixed(2)}`}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between text-sm pt-1">
                         <span className="font-semibold text-slate-900 dark:text-white">Total Amount</span>
                         <div className="text-right">
-                          {promoStatus?.applied && (
+                          {(promoStatus?.applied || appliedReferralCreditGhs > 0) && (
                             <span className="text-xs text-slate-400 line-through mr-2 font-mono">
                               GH₵ {bundle.priceGhs.toFixed(2)}
                             </span>
@@ -1536,7 +1761,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                       </div>
                     </div>
 
-                    {!livePurchasingEnabled || maintenanceMode ? (
+                    {!canProceedCheckout || maintenanceMode ? (
                       <div className="space-y-3">
                         <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
                           <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -1573,45 +1798,70 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                       </div>
                     ) : (
                       <div className="space-y-4">
-                        {isAuthenticated && auth.currentUser && (
+                        {isAuthenticated && auth.currentUser && (effectivePriceGhs > 0 || canCheckoutWithAdminCode) && (
                           <div className="space-y-2">
                             <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                               Payment Method
                             </span>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setPaymentMethod('paystack')}
-                                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                                  paymentMethod === 'paystack'
-                                    ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/20'
-                                    : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
-                                }`}
-                              >
-                                <CreditCard className="w-4 h-4 bb-theme-text shrink-0" />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold">Paystack MoMo / Card</div>
-                                  <div className="text-[10px] opacity-75">Direct instant checkout</div>
-                                </div>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => setPaymentMethod('wallet')}
-                                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                                  paymentMethod === 'wallet'
-                                    ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-white ring-2 ring-emerald-500/20'
-                                    : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
-                                }`}
-                              >
-                                <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold">BundleBay Wallet</div>
-                                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-mono font-semibold tabular-nums">
-                                    Bal: GH₵ {walletBalanceGhs.toFixed(2)}
+                            <div className={`grid grid-cols-1 ${canCheckoutWithAdminCode ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
+                              {effectivePriceGhs > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPaymentMethod('paystack')}
+                                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                                    paymentMethod === 'paystack'
+                                      ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/20'
+                                      : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
+                                  }`}
+                                >
+                                  <CreditCard className="w-4 h-4 bb-theme-text shrink-0" />
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold">Paystack MoMo / Card</div>
+                                    <div className="text-[10px] opacity-75">Direct instant checkout</div>
                                   </div>
-                                </div>
-                              </button>
+                                </button>
+                              )}
+
+                              {effectivePriceGhs > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPaymentMethod('wallet')}
+                                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                                    paymentMethod === 'wallet'
+                                      ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-white ring-2 ring-emerald-500/20'
+                                      : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
+                                  }`}
+                                >
+                                  <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold">BundleBay Wallet</div>
+                                    <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-mono font-semibold tabular-nums">
+                                      Bal: GH₵ {walletBalanceGhs.toFixed(2)}
+                                    </div>
+                                  </div>
+                                </button>
+                              )}
+
+                              {canCheckoutWithAdminCode && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPaymentMethod('admin_code');
+                                    setErrorMessage(null);
+                                  }}
+                                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                                    paymentMethod === 'admin_code'
+                                      ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/30'
+                                      : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
+                                  }`}
+                                >
+                                  <Key className="w-4 h-4 bb-theme-text shrink-0" />
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold">Admin Purchase Code</div>
+                                    <div className="text-[10px] opacity-75">Super Admin bypass</div>
+                                  </div>
+                                </button>
+                              )}
                             </div>
 
                             {paymentMethod === 'wallet' && walletBalanceGhs < effectivePriceGhs && (
@@ -1631,13 +1881,69 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                                 )}
                               </div>
                             )}
+
+                            {canCheckoutWithAdminCode && paymentMethod === 'admin_code' && (
+                              <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <label
+                                    htmlFor="single-admin-purchase-code"
+                                    className="text-[11px] font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5"
+                                  >
+                                    <ShieldCheck className="w-3.5 h-3.5 bb-theme-text" />
+                                    <span>Super Admin Purchase Code</span>
+                                  </label>
+                                  <span className="text-[10px] font-semibold bb-theme-soft-badge border px-2 py-0.5 rounded">
+                                    No Paystack / No Wallet
+                                  </span>
+                                </div>
+
+                                {!adminPurchaseCodeConfigured && (
+                                  <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5">
+                                    Server env <code className="font-mono font-bold">ADMIN_PURCHASE_CODE</code> is not configured yet. Set it in your server environment to authorize purchases.
+                                  </p>
+                                )}
+
+                                <div className="relative">
+                                  <input
+                                    id="single-admin-purchase-code"
+                                    type={showAdminPurchaseCode ? 'text' : 'password'}
+                                    autoComplete="off"
+                                    value={adminPurchaseCodeInput}
+                                    onChange={(e) => {
+                                      setAdminPurchaseCodeInput(e.target.value);
+                                      if (errorMessage) setErrorMessage(null);
+                                    }}
+                                    placeholder="Enter secret Admin Purchase Code..."
+                                    className="w-full pr-10 pl-3 py-2.5 text-xs font-mono rounded-xl bb-surface-card border bb-card-border text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]/30"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowAdminPurchaseCode((prev) => !prev)}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                                    aria-label={showAdminPurchaseCode ? 'Hide code' : 'Show code'}
+                                  >
+                                    {showAdminPurchaseCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {errorMessage && (
+                          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+                            {errorMessage}
                           </div>
                         )}
 
                         <div className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
                           <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                           <span>
-                            {paymentMethod === 'wallet'
+                            {paymentMethod === 'admin_code' && canCheckoutWithAdminCode
+                              ? 'Authorized via Super Admin Purchase Code (GH₵ 0.00 charged to Paystack or Wallet). '
+                              : effectivePriceGhs === 0 && appliedReferralCreditGhs > 0
+                              ? 'Covered 100% by your BundleBay Referral Credit. '
+                              : paymentMethod === 'wallet'
                               ? 'Instant zero-fee BundleBay Wallet settlement. '
                               : 'Protected by Paystack 256-bit encryption. '}
                             By paying, you confirm recipient{' '}
@@ -1673,12 +1979,19 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                             whileHover={{ scale: 1.01 }}
                             whileTap={{ scale: 0.985 }}
                             type="button"
-                            disabled={paymentMethod === 'wallet' && walletBalanceGhs < effectivePriceGhs}
+                            disabled={
+                              (effectivePriceGhs > 0 && paymentMethod === 'wallet' && walletBalanceGhs < effectivePriceGhs) ||
+                              (paymentMethod === 'admin_code' && !adminPurchaseCodeInput.trim())
+                            }
                             onClick={handleExecutePayment}
                             className="w-2/3 py-3 px-4 text-xs font-bold rounded-xl bb-btn-cta disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
                           >
                             <span>
-                              {paymentMethod === 'wallet'
+                              {paymentMethod === 'admin_code' && canCheckoutWithAdminCode
+                                ? 'Place Order with Admin Code'
+                                : effectivePriceGhs === 0 && appliedReferralCreditGhs > 0
+                                ? 'Place Order with Referral Credit'
+                                : paymentMethod === 'wallet'
                                 ? `Pay GH₵ ${effectivePriceGhs.toFixed(2)} from Wallet`
                                 : `Pay GH₵ ${effectivePriceGhs.toFixed(2)}`}
                             </span>
@@ -1822,7 +2135,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                         <div className="flex justify-between">
                           <span className="text-slate-500 dark:text-slate-400">Status:</span>
                           <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                            {createdOrder.lifecycleStatus === 'completed' ? 'Order Completed' : 'Order Placed'}
+                            {createdOrder.lifecycleStatus === 'completed' ? 'Delivered' : 'Order Placed'}
                           </span>
                         </div>
                         <div className="flex justify-between">
@@ -1831,11 +2144,17 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                         </div>
                       </motion.div>
 
+                      {/* Post-Order Viral Referral Share Prompt */}
+                      <PostOrderReferralPrompt
+                        bundleLabel={`${createdOrder.network} ${createdOrder.bundleName}`}
+                        onOpenAuth={onOpenAuth}
+                      />
+
                       {/* Duplicate Order Notice inside Order Placed confirmation */}
                       <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-left text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                         <span>
-                          <strong>Duplicate Order Notice:</strong> Once you receive your data bundle, please go to <strong>Track Order</strong> and click <strong>Order Completed</strong> before purchasing another bundle for <strong className="font-mono">{createdOrder.recipientPhone}</strong>.
+                          <strong>Auto-Delivery Tracking:</strong> BundleBay automatically checks carrier delivery in the background and unlocks <strong className="font-mono">{createdOrder.recipientPhone}</strong> for new orders as soon as your bundle arrives.
                         </span>
                       </div>
 

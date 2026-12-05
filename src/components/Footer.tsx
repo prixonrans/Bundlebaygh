@@ -1,8 +1,8 @@
 import React from 'react';
-import { MessageCircle, ShieldCheck, Users } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { AppView } from './Navbar';
 import { BundleBayLogo } from './BundleBayLogo';
-import { WHATSAPP_GROUP_URL } from '../lib/whatsapp';
+import { WhatsAppRolloutLauncher } from './WhatsAppRolloutLauncher';
 
 interface FooterProps {
   onNavigate: (view: AppView) => void;
@@ -94,27 +94,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenSupport, onOpe
                 Direct Support &amp; Community
               </span>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Chat directly with an admin for order help or join the community for restock updates.
+                Tap WhatsApp to reveal the Community Group link or Chat Admin privately.
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onOpenChatAdmin}
-                className="inline-flex items-center justify-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4 shrink-0" />
-                <span>Chat Admin</span>
-              </button>
-              <a
-                href={WHATSAPP_GROUP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-600/30 bb-surface-card hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold text-xs transition-colors whitespace-nowrap"
-              >
-                <Users className="w-4 h-4 shrink-0" />
-                <span>WhatsApp Group</span>
-              </a>
+            <div className="flex items-center justify-end pt-1">
+              <WhatsAppRolloutLauncher
+                variant="inline"
+                label="WhatsApp"
+                onOpenChatAdmin={onOpenChatAdmin}
+              />
             </div>
           </div>
         </div>

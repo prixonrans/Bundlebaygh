@@ -45,9 +45,11 @@ import { AgentPortalView } from './components/AgentPortalView';
 import { AssistantAction, DataBundle, FounderContentConfig, MobileNetwork, OrderRecord, PublicPromoSummary, TransactionRecord } from './types';
 import { toggleFavoriteNumber } from './lib/favoriteNumbers';
 import { INITIAL_PRODUCTS } from './data/initialProducts';
-import { WifiOff, Wrench, Home, Wifi, Layers, Package, Menu, Phone, X } from 'lucide-react';
+import { WifiOff, Wrench, Home, Wifi, Layers, Package, Menu, Phone, X, ArrowUp } from 'lucide-react';
 import { BundleBayLogo } from './components/BundleBayLogo';
-import { MotionConfig, AnimatePresence, motion } from 'motion/react';
+import { WhatsAppRolloutLauncher } from './components/WhatsAppRolloutLauncher';
+import { attributeReferralCode, captureReferralCodeFromUrl, getPendingReferralCode } from './lib/referrals';
+import { MotionConfig, AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 
 function resolveAgentSlugFromUrl(): string | null {
   if (typeof window === 'undefined') return null;
@@ -113,6 +115,22 @@ function viewToPath(view: AppView): string {
 
 function MarketplaceApp() {
   const { user, refreshWallet } = useAuth();
+  const { scrollYProgress } = useScroll();
+  const smoothScrollProgress = useSpring(scrollYProgress, {
+    stiffness: 280,
+    damping: 32,
+    restDelta: 0.001
+  });
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 460);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Multi-page URL Navigation state
   const [agentSlug, setAgentSlug] = useState<string | null>(() => resolveAgentSlugFromUrl());
@@ -193,8 +211,12 @@ function MarketplaceApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNetwork, setSelectedNetwork] = useState<MobileNetwork | 'ALL'>('ALL');
   const [bundlesOpen, setBundlesOpen] = useState(false);
+  const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'referrals'>('overview');
 
   const navigateTo = useCallback((view: AppView) => {
+    if (view === 'profile') {
+      setProfileInitialTab('overview');
+    }
     setCurrentView(view);
     const targetPath = viewToPath(view);
     if (window.location.pathname !== targetPath) {
@@ -203,6 +225,28 @@ function MarketplaceApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const openReferralsView = useCallback(() => {
+    setProfileInitialTab('referrals');
+    setCurrentView('profile');
+    const targetPath = viewToPath('profile');
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ view: 'profile' }, '', targetPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    captureReferralCodeFromUrl();
+  }, []);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    const pending = getPendingReferralCode();
+    if (pending) {
+      void attributeReferralCode(pending);
+    }
+  }, [user?.uid]);
+
   const handleSplashFinish = useCallback(() => {
     setShowSplash(false);
   }, []);
@@ -210,6 +254,7 @@ function MarketplaceApp() {
   // Handle URL hash, query parameter and path changes
   useEffect(() => {
     const checkRoute = () => {
+      captureReferralCodeFromUrl();
       const path = window.location.pathname.toLowerCase();
       const hash = window.location.hash.toLowerCase();
       const search = window.location.search.toLowerCase();
@@ -509,6 +554,60 @@ function MarketplaceApp() {
     handleOrdersCreated([newOrder]);
   }, [handleOrdersCreated]);
 
+  // Automatically poll active verified non-terminal orders in background to verify carrier delivery
+  useEffect(() => {
+    if (isControlCentre || agentSlug) return;
+    const activeIds = orders
+      .filter(
+        (o) =>
+          o.paymentStatus === 'verified' &&
+          o.fulfillmentStatus !== 'delivered' &&
+          !['completed', 'refunded', 'failed'].includes(o.lifecycleStatus)
+      )
+      .slice(0, 10)
+      .map((o) => o.id);
+
+    if (activeIds.length === 0) return;
+
+    let cancelled = false;
+    const syncActiveOrders = async () => {
+      if (cancelled || document.visibilityState === 'hidden') return;
+      try {
+        const headers = await getCustomerAuthHeaders();
+        const res = await fetch(`/api/customer/orders?orderIds=${encodeURIComponent(activeIds.join(','))}`, {
+          headers
+        });
+        if (!res.ok || cancelled) return;
+        const freshList = await res.json();
+        if (!Array.isArray(freshList) || freshList.length === 0 || cancelled) return;
+
+        const existingById = new Map<string, OrderRecord>(orders.map((o) => [o.id.toUpperCase(), o]));
+        const changed = freshList.filter((fresh: OrderRecord) => {
+          if (!fresh?.id) return false;
+          const prev = existingById.get(fresh.id.toUpperCase());
+          return (
+            !prev ||
+            prev.lifecycleStatus !== fresh.lifecycleStatus ||
+            prev.fulfillmentStatus !== fresh.fulfillmentStatus ||
+            prev.providerEta !== fresh.providerEta ||
+            prev.updatedAt !== fresh.updatedAt
+          );
+        });
+        if (changed.length > 0) {
+          handleOrdersCreated(changed);
+        }
+      } catch {
+        // Non-blocking background sync
+      }
+    };
+
+    const intervalId = window.setInterval(syncActiveOrders, 20_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [orders, isControlCentre, agentSlug, handleOrdersCreated]);
+
   const handleClearFailedOrders = useCallback(async (explicitOrderIds?: string[]): Promise<number> => {
     const candidateIds = (
       explicitOrderIds && explicitOrderIds.length > 0
@@ -791,6 +890,13 @@ function MarketplaceApp() {
         currentView={currentView}
       />
 
+      {/* Smooth Theme-Matched Scroll Progress Hairline */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: smoothScrollProgress }}
+        className="fixed top-16 left-0 right-0 z-30 h-[2px] origin-left bb-btn-cta pointer-events-none no-print"
+      />
+
       {/* Smooth Slide-out Dashboard Drawer */}
       <DashboardDrawer
         isOpen={isDashboardOpen}
@@ -809,6 +915,7 @@ function MarketplaceApp() {
         onOpenAuth={() => setIsAuthModalOpen(true)}
         onOpenWallet={() => openWalletModal()}
         onOpenChatAdmin={() => setIsChatAdminOpen(true)}
+        onOpenReferrals={openReferralsView}
       />
 
       {/* Offline Notice Strip */}
@@ -926,6 +1033,8 @@ function MarketplaceApp() {
                   onOpenBulkPurchase={() => setIsBulkModalOpen(true)}
                   onOpenContacts={() => setIsContactsOpen(true)}
                   onOpenChatAdmin={() => setIsChatAdminOpen(true)}
+                  onOpenAuth={() => setIsAuthModalOpen(true)}
+                  onOpenReferrals={openReferralsView}
                   onNavigate={navigateTo}
                   networkStatus={networkStatus}
                   speedNotices={speedNotices}
@@ -1056,6 +1165,7 @@ function MarketplaceApp() {
                 transactions={transactions}
                 onOpenAuth={() => setIsAuthModalOpen(true)}
                 onOpenWallet={() => openWalletModal()}
+                initialTab={profileInitialTab}
               />
             </motion.div>
           )}
@@ -1095,78 +1205,107 @@ function MarketplaceApp() {
       </main>
       </div>
 
-      {/* Slim Mobile Bottom Quick-Access Bar (symmetrical 5-col grid + safe-area auto-fit) */}
+      {/* Slim Mobile Bottom Quick-Access Bar (symmetrical 5-col grid + smooth layoutId active indicator) */}
       <nav
         aria-label="Mobile quick navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t bb-card-border bb-surface-card backdrop-blur-xl px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] grid grid-cols-5 items-center no-print"
       >
-        <button
-          type="button"
-          onClick={() => {
-            setBundlesOpen(false);
-            navigateTo('marketplace');
-          }}
-          className={`flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-            currentView === 'marketplace' && !bundlesOpen
-              ? 'bb-nav-active border'
-              : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Home className="w-4 h-4 mb-0.5 shrink-0" />
-          <span>Home</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedNetwork('ALL');
-            setBundlesOpen(true);
-            navigateTo('marketplace');
-          }}
-          className={`flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-            currentView === 'marketplace' && bundlesOpen
-              ? 'bb-nav-active border'
-              : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Wifi className="w-4 h-4 mb-0.5 shrink-0" />
-          <span>Bundles</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setIsBulkModalOpen(true)}
-          className="flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:bb-theme-text cursor-pointer"
-        >
-          <Layers className="w-4 h-4 mb-0.5 shrink-0" />
-          <span>Bulk</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigateTo('tracking')}
-          className={`flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-            currentView === 'tracking'
-              ? 'bb-nav-active border'
-              : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Package className="w-4 h-4 mb-0.5 shrink-0" />
-          <span>Track</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openDashboard('menu')}
-          className="flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:bb-theme-text cursor-pointer"
-        >
-          <Menu className="w-4 h-4 mb-0.5 shrink-0" />
-          <span>Menu</span>
-        </button>
+        {[
+          {
+            id: 'home',
+            label: 'Home',
+            icon: Home,
+            active: currentView === 'marketplace' && !bundlesOpen,
+            onClick: () => {
+              setBundlesOpen(false);
+              navigateTo('marketplace');
+            }
+          },
+          {
+            id: 'bundles',
+            label: 'Bundles',
+            icon: Wifi,
+            active: currentView === 'marketplace' && bundlesOpen,
+            onClick: () => {
+              setSelectedNetwork('ALL');
+              setBundlesOpen(true);
+              navigateTo('marketplace');
+            }
+          },
+          {
+            id: 'bulk',
+            label: 'Bulk',
+            icon: Layers,
+            active: false,
+            onClick: () => setIsBulkModalOpen(true)
+          },
+          {
+            id: 'tracking',
+            label: 'Track',
+            icon: Package,
+            active: currentView === 'tracking',
+            onClick: () => navigateTo('tracking')
+          },
+          {
+            id: 'menu',
+            label: 'Menu',
+            icon: Menu,
+            active: isDashboardOpen,
+            onClick: () => openDashboard('menu')
+          }
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <motion.button
+              key={item.id}
+              whileTap={{ scale: 0.92 }}
+              type="button"
+              onClick={item.onClick}
+              className={`relative flex flex-col items-center justify-center h-12 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
+                item.active
+                  ? 'bb-theme-text'
+                  : 'text-slate-500 dark:text-slate-400 hover:bb-theme-text'
+              }`}
+            >
+              {item.active && (
+                <motion.span
+                  layoutId="mobile-bottom-nav-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0.5 rounded-xl bb-nav-active border"
+                />
+              )}
+              <Icon className="w-4 h-4 mb-0.5 shrink-0 relative z-10" />
+              <span className="relative z-10">{item.label}</span>
+            </motion.button>
+          );
+        })}
       </nav>
 
-      {/* Floating AI Customer Support Trigger (positioned clear of mobile bottom bar & safe area) */}
-      <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-3.5 lg:bottom-6 lg:right-6 z-40 no-print">
+      {/* Floating Smooth Back-to-Top + Rolling WhatsApp Launcher + AI Customer Support Trigger */}
+      <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-3.5 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2.5 no-print">
+        <AnimatePresence>
+          {showScrollTop && (
+            <motion.button
+              initial={{ opacity: 0, y: 10, scale: 0.88 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.88 }}
+              whileHover={{ scale: 1.06, y: -2 }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="Scroll back to top"
+              title="Back to top"
+              className="w-10 h-10 rounded-full border bb-card-border bb-surface-card shadow-lg flex items-center justify-center bb-theme-text hover:opacity-90 cursor-pointer"
+            >
+              <ArrowUp className="w-4 h-4" />
+            </motion.button>
+          )}
+        </AnimatePresence>
+        <WhatsAppRolloutLauncher
+          variant="floating"
+          onOpenChatAdmin={() => setIsChatAdminOpen(true)}
+        />
         <motion.button
           whileHover={{ scale: 1.05, y: -2 }}
           whileTap={{ scale: 0.96 }}
@@ -1190,6 +1329,7 @@ function MarketplaceApp() {
           setPrefillRequestFrom('');
         }}
         onOrderCreated={handleOrderCreated}
+        onOrderUpdated={handleOrderCreated}
         onTrackOrder={handleTrackOrder}
         onNavigate={navigateTo}
         promosVisibleProp={promosVisible}
@@ -1203,6 +1343,10 @@ function MarketplaceApp() {
           setIsContactsOpen(true);
         }}
         onOpenTopUp={(shortfall) => openWalletModal(shortfall)}
+        onOpenAuth={() => {
+          setSelectedBundle(null);
+          setIsAuthModalOpen(true);
+        }}
         onOpenBulkPurchase={() => {
           setSelectedBundle(null);
           setIsBulkModalOpen(true);
@@ -1230,6 +1374,10 @@ function MarketplaceApp() {
           setIsContactsOpen(true);
         }}
         onOpenTopUp={(shortfall) => openWalletModal(shortfall)}
+        onOpenAuth={() => {
+          setIsBulkModalOpen(false);
+          setIsAuthModalOpen(true);
+        }}
       />
 
       {/* Customer Wallet Top-Up Modal (4% Paystack fee) */}

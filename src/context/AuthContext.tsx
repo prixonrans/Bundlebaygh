@@ -26,6 +26,8 @@ interface AuthContextType {
   walletBalanceGhs: number;
   walletTransactions: WalletTransactionRecord[];
   walletLoading: boolean;
+  canUseAdminPurchase: boolean;
+  adminPurchaseCodeConfigured: boolean;
   refreshWallet: () => Promise<void>;
   hasPermission: (permission: keyof AdminPermissions) => boolean;
   login: (email: string, password?: string) => Promise<{ success: boolean; requiresMfa?: boolean; error?: string }>;
@@ -189,11 +191,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [walletBalanceGhs, setWalletBalanceGhs] = useState<number>(0);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransactionRecord[]>([]);
   const [walletLoading, setWalletLoading] = useState<boolean>(false);
+  const [canUseAdminPurchase, setCanUseAdminPurchase] = useState<boolean>(false);
+  const [adminPurchaseCodeConfigured, setAdminPurchaseCodeConfigured] = useState<boolean>(false);
 
   const refreshWallet = useCallback(async () => {
     if (!auth.currentUser) {
       setWalletBalanceGhs(0);
       setWalletTransactions([]);
+      setCanUseAdminPurchase(false);
+      setAdminPurchaseCodeConfigured(false);
       return;
     }
     setWalletLoading(true);
@@ -205,6 +211,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const nextBal = Number(data?.walletBalanceGhs ?? 0);
         setWalletBalanceGhs(Number.isFinite(nextBal) ? Number(nextBal.toFixed(2)) : 0);
         setWalletTransactions(Array.isArray(data?.transactions) ? data.transactions : []);
+        setCanUseAdminPurchase(Boolean(data?.canUseAdminPurchase));
+        setAdminPurchaseCodeConfigured(Boolean(data?.adminPurchaseCodeConfigured));
+      } else {
+        setCanUseAdminPurchase(false);
+        setAdminPurchaseCodeConfigured(false);
       }
     } catch {
       // Non-blocking fallback
@@ -357,6 +368,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (!user) {
       setWalletBalanceGhs(0);
       setWalletTransactions([]);
+      setCanUseAdminPurchase(false);
+      setAdminPurchaseCodeConfigured(false);
     }
   }, [user, refreshWallet]);
 
@@ -658,6 +671,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         walletBalanceGhs,
         walletTransactions,
         walletLoading,
+        canUseAdminPurchase,
+        adminPurchaseCodeConfigured,
         refreshWallet,
         hasPermission,
         login,

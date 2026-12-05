@@ -21,17 +21,28 @@ import {
   Info,
   Wallet,
   CreditCard,
-  Plus
+  Plus,
+  Gift,
+  Key,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { DataBundle, MomoLookupResult, OrderRecord, PublicPromoSummary } from '../types';
+import { DataBundle, MomoLookupResult, OrderRecord, PublicPromoSummary, ReferralSummary } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { getCustomerAuthHeaders } from '../lib/authHeaders';
 import { auth } from '../lib/firebase';
 import { parseBulkOrderInput, ParsedBulkRow, splitBulkInputSegments } from '../lib/bulkParser';
 import { fetchMomoNameFast, getCachedMomoName, normalizeGhana10Digit } from '../lib/momoLookup';
 import { getStoredVerifiedMtnNumber, saveVerifiedMtnNumber } from '../lib/verifiedNumbers';
+import {
+  UNVERIFIED_MTN_NOTICE,
+  clearPendingReferralCode,
+  fetchMyReferrals,
+  getPendingReferralCode
+} from '../lib/referrals';
 import { CelebrationConfetti } from './CelebrationConfetti';
+import { PostOrderReferralPrompt } from './PostOrderReferralPrompt';
 import { buildChatAdminUrl } from '../lib/whatsapp';
 
 interface BulkPurchaseModalProps {
@@ -51,6 +62,7 @@ interface BulkPurchaseModalProps {
   initialPromoCode?: string;
   onOpenContacts?: () => void;
   onOpenTopUp?: (shortfallGhs?: number) => void;
+  onOpenAuth?: () => void;
 }
 
 type BulkStep = 'compose' | 'summary' | 'processing' | 'results' | 'failed';
@@ -67,12 +79,22 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
   initialRawText,
   initialPromoCode,
   onOpenContacts,
-  onOpenTopUp
+  onOpenTopUp,
+  onOpenAuth
 }) => {
-  const { user, isAuthenticated, walletBalanceGhs, refreshWallet } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    walletBalanceGhs,
+    canUseAdminPurchase,
+    adminPurchaseCodeConfigured,
+    refreshWallet
+  } = useAuth();
 
   const [step, setStep] = useState<BulkStep>('compose');
-  const [paymentMethod, setPaymentMethod] = useState<'paystack' | 'wallet'>('paystack');
+  const [paymentMethod, setPaymentMethod] = useState<'paystack' | 'wallet' | 'admin_code'>('paystack');
+  const [adminPurchaseCodeInput, setAdminPurchaseCodeInput] = useState('');
+  const [showAdminPurchaseCode, setShowAdminPurchaseCode] = useState(false);
   const [rawText, setRawText] = useState('');
   const [customerEmail, setCustomerEmail] = useState(user?.email || '');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -109,6 +131,9 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
   const [batchId, setBatchId] = useState<string>('');
   const [completedOrders, setCompletedOrders] = useState<OrderRecord[]>([]);
   const [paystackAuthUrl, setPaystackAuthUrl] = useState<string | null>(null);
+  const [acknowledgeUnverifiedMtn, setAcknowledgeUnverifiedMtn] = useState(false);
+  const [referralSummary, setReferralSummary] = useState<ReferralSummary | null>(null);
+  const [useReferralCredit, setUseReferralCredit] = useState(false);
 
   useEffect(() => {
     setPromosVisible(promosVisibleProp);
@@ -159,6 +184,8 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
     if (isOpen) {
       setStep('compose');
       setPaymentMethod('paystack');
+      setAdminPurchaseCodeInput('');
+      setShowAdminPurchaseCode(false);
       setErrorMessage(null);
       setVerifiedRows(null);
       setPromoInput(initialPromoCode ? initialPromoCode.trim().toUpperCase() : '');
@@ -166,14 +193,24 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
       setCompletedOrders([]);
       setBatchId('');
       setPaystackAuthUrl(null);
+      setAcknowledgeUnverifiedMtn(false);
+      setUseReferralCredit(false);
       if (initialRawText && initialRawText.trim()) {
         setRawText(initialRawText);
       }
       if (user?.email) {
         setCustomerEmail(user.email);
       }
+      if (isAuthenticated && auth.currentUser) {
+        void refreshWallet();
+        fetchMyReferrals().then((sum) => {
+          if (sum) setReferralSummary(sum);
+        });
+      } else {
+        setReferralSummary(null);
+      }
     }
-  }, [isOpen, initialRawText, initialPromoCode, user?.email]);
+  }, [isOpen, initialRawText, initialPromoCode, user?.email, isAuthenticated, refreshWallet]);
 
   // Live client-side parsing for instant breakdown and total calculation
   const liveParsedRows = useMemo(() => {
@@ -254,6 +291,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
           valid: row.valid && srv.valid,
           error: srv.error || row.error,
           mtnVerified: srv.mtnVerified,
+          mtnUnverifiedNotice: srv.mtnUnverifiedNotice,
           mtnReason: srv.mtnReason,
           mtnApiStatus: srv.mtnApiStatus,
           momoLookup: srv.momoLookup || fastMomo
@@ -270,6 +308,11 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
 
   const validRows = useMemo(() => displayRows.filter(r => r.valid), [displayRows]);
   const invalidRows = useMemo(() => displayRows.filter(r => !r.valid), [displayRows]);
+  const unverifiedMtnRows = useMemo(
+    () => validRows.filter(r => r.network === 'MTN' && (r.mtnUnverifiedNotice || r.mtnApiStatus === 'rejected')),
+    [validRows]
+  );
+  const hasUnverifiedMtnRows = unverifiedMtnRows.length > 0;
   const subtotalGhs = useMemo(
     () => Number(validRows.reduce((sum, r) => sum + r.priceGhs, 0).toFixed(2)),
     [validRows]
@@ -284,6 +327,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
     setRawText(val);
     setVerifiedRows(null);
     setPromoStatus(null);
+    setAcknowledgeUnverifiedMtn(false);
     setErrorMessage(null);
   };
 
@@ -428,11 +472,25 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
     }
   };
 
-  const payableTotalGhs = promoStatus?.applied ? promoStatus.finalAmountGhs : subtotalGhs;
+  const priceAfterPromoGhs = promoStatus?.applied ? promoStatus.finalAmountGhs : subtotalGhs;
+  const availableReferralCreditGhs = Number((referralSummary?.creditsGhs || 0).toFixed(2));
+  const appliedReferralCreditGhs =
+    useReferralCredit && availableReferralCreditGhs > 0 && priceAfterPromoGhs > 0
+      ? Number(Math.min(availableReferralCreditGhs, priceAfterPromoGhs).toFixed(2))
+      : 0;
+  const payableTotalGhs = Number(Math.max(0, priceAfterPromoGhs - appliedReferralCreditGhs).toFixed(2));
+
+  const canCheckoutWithAdminCode = Boolean(isAuthenticated && auth.currentUser && canUseAdminPurchase);
+  const canProceedBulkCheckout = livePurchasingEnabled || (canCheckoutWithAdminCode && gatewayStatus.datamart);
 
   const handleExecuteBulkPayment = async () => {
     setErrorMessage(null);
     setPaystackAuthUrl(null);
+
+    if (hasUnverifiedMtnRows && !acknowledgeUnverifiedMtn) {
+      setErrorMessage('Please confirm the Unverified MTN Delivery Notice above before submitting your batch.');
+      return;
+    }
 
     if (maintenanceMode) {
       setErrorMessage(
@@ -442,7 +500,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
       return;
     }
 
-    if (!livePurchasingEnabled) {
+    if (!canProceedBulkCheckout) {
       setErrorMessage(
         'API Gateway Not Linked: Live payment and carrier dispatch credentials are not configured on the server. BundleBay does not fabricate fake purchases. You can place this batch via WhatsApp support.'
       );
@@ -450,15 +508,31 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
       return;
     }
 
+    if (paymentMethod === 'admin_code') {
+      if (!canCheckoutWithAdminCode) {
+        setErrorMessage('Only Super Admin and assigned Super Admin emails may use the Admin Purchase Code.');
+        return;
+      }
+      if (!adminPurchaseCodeInput.trim()) {
+        setErrorMessage('Enter your Super Admin Purchase Code to continue.');
+        return;
+      }
+    }
+
     setStep('processing');
     setProcessingText(
-      paymentMethod === 'wallet'
+      paymentMethod === 'admin_code'
+        ? `Verifying Super Admin Purchase Code & dispatching ${validRows.length} orders...`
+        : payableTotalGhs === 0 && appliedReferralCreditGhs > 0
+        ? `Applying your referral credit & submitting ${validRows.length} orders...`
+        : paymentMethod === 'wallet'
         ? `Deducting GH₵ ${payableTotalGhs.toFixed(2)} from Wallet & dispatching ${validRows.length} orders...`
         : `Initializing ${validRows.length} orders for single checkout...`
     );
 
     try {
       const authHeaders = await getCustomerAuthHeaders();
+      const pendingRef = getPendingReferralCode();
       const createRes = await fetch('/api/bulk-orders/create', {
         method: 'POST',
         headers: authHeaders,
@@ -466,12 +540,23 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
           rawText,
           userEmail: customerEmail || 'customer@bundlebay.com.gh',
           userId: user?.uid,
-          promoCode: promoStatus?.applied ? promoStatus.code : undefined,
-          paymentMethod
+          promoCode: paymentMethod === 'admin_code' ? undefined : promoStatus?.applied ? promoStatus.code : undefined,
+          paymentMethod,
+          adminPurchaseCode: paymentMethod === 'admin_code' ? adminPurchaseCodeInput.trim() : undefined,
+          acknowledgeUnverifiedMtn: hasUnverifiedMtnRows ? acknowledgeUnverifiedMtn : undefined,
+          useReferralCredit:
+            paymentMethod === 'admin_code' ? false : Boolean(useReferralCredit && availableReferralCreditGhs > 0),
+          referralCode: pendingRef || undefined
         })
       });
 
       const createData = await createRes.json();
+      if (createRes.status === 400 && createData?.requiresUnverifiedConfirmation) {
+        setAcknowledgeUnverifiedMtn(false);
+        setStep('summary');
+        setErrorMessage('Please tick the Unverified MTN Delivery Notice checkbox above to continue.');
+        return;
+      }
       if (!createRes.ok || !Array.isArray(createData.orders) || createData.orders.length === 0) {
         throw new Error(createData.error || 'Failed to initialize bulk order batch.');
       }
@@ -479,8 +564,17 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
       setBatchId(createData.batchId || '');
       onOrdersCreated(createData.orders);
 
-      if (createData.paidWithWallet) {
-        await refreshWallet();
+      if (createData.paidWithWallet || createData.paidWithReferralCredit || createData.paidWithAdminCode) {
+        if (createData.paidWithWallet) {
+          await refreshWallet();
+        }
+        if (createData.paidWithAdminCode) {
+          setAdminPurchaseCodeInput('');
+        }
+        clearPendingReferralCode();
+        if (isAuthenticated && auth.currentUser) {
+          fetchMyReferrals().then((sum) => sum && setReferralSummary(sum));
+        }
         setCompletedOrders(createData.orders);
         setStep('results');
         return;
@@ -503,6 +597,10 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
           throw new Error(verifyData.error || 'Payment verification could not be completed.');
         }
 
+        clearPendingReferralCode();
+        if (isAuthenticated && auth.currentUser) {
+          fetchMyReferrals().then((sum) => sum && setReferralSummary(sum));
+        }
         const fulfilledOrders: OrderRecord[] = Array.isArray(verifyData.orders) && verifyData.orders.length > 0
           ? verifyData.orders
           : [verifyData.order];
@@ -761,11 +859,15 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                       · {row.volumeGb} GB
                                     </span>
                                   )}
-                                  {row.mtnVerified && row.network === 'MTN' && (
+                                  {row.network === 'MTN' && (row.mtnUnverifiedNotice || row.mtnApiStatus === 'rejected') ? (
+                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                                      <AlertTriangle className="w-3 h-3" /> Unverified Notice
+                                    </span>
+                                  ) : row.mtnVerified && row.network === 'MTN' ? (
                                     <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                                       <ShieldCheck className="w-3 h-3" /> {row.mtnApiStatus === 'deferred_background' ? 'Number Ready' : 'Up2U Ready'}
                                     </span>
-                                  )}
+                                  ) : null}
                                 </div>
 
                                 {row.momoLookup && row.valid && (
@@ -1039,12 +1141,44 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                           </div>
                         )}
 
+                        {/* Optional Referral Reward Credit Discount (never expires) */}
+                        {isAuthenticated && auth.currentUser && availableReferralCreditGhs > 0 && livePurchasingEnabled && !maintenanceMode && (
+                          <div className="pt-1 pb-2 border-t bb-card-border">
+                            <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bb-theme-soft-badge border">
+                              <div className="flex items-start gap-2 min-w-0">
+                                <Gift className="w-4 h-4 bb-theme-text shrink-0 mt-0.5" />
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                                    Referral Credit: GH₵ {availableReferralCreditGhs.toFixed(2)} available
+                                  </p>
+                                  <p className="text-[10px] text-slate-600 dark:text-slate-300">
+                                    Optional discount · Never expires if saved for later
+                                  </p>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setUseReferralCredit((prev) => !prev)}
+                                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                                  useReferralCredit
+                                    ? 'bg-emerald-600 text-white shadow-xs'
+                                    : 'bb-btn-cta'
+                                }`}
+                              >
+                                {useReferralCredit
+                                  ? `Applied (-GH₵ ${appliedReferralCreditGhs.toFixed(2)})`
+                                  : `Use -GH₵ ${Math.min(availableReferralCreditGhs, priceAfterPromoGhs).toFixed(2)}`}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="flex items-center justify-between pt-2 border-t bb-card-border">
                           <span className="text-sm font-semibold text-slate-900 dark:text-white">
                             Combined Payable Total
                           </span>
                           <div className="text-right">
-                            {promoStatus?.applied && (
+                            {(promoStatus?.applied || appliedReferralCreditGhs > 0) && (
                               <span className="text-xs text-slate-400 line-through mr-2 font-mono">
                                 GH₵ {subtotalGhs.toFixed(2)}
                               </span>
@@ -1057,46 +1191,102 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Payment Method Selector for signed-in wallet holders */}
-                    {isAuthenticated && auth.currentUser && livePurchasingEnabled && !maintenanceMode && (
+                    {/* Unverified MTN Delivery Notice for batches containing unverified MTN numbers */}
+                    {hasUnverifiedMtnRows && (
+                      <div className="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200 text-xs space-y-2.5">
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <div className="space-y-1">
+                            <p className="font-bold text-amber-950 dark:text-amber-100">
+                              {UNVERIFIED_MTN_NOTICE.title} ({unverifiedMtnRows.map(r => r.normalizedPhone).join(', ')})
+                            </p>
+                            <p className="text-[11px] leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+                              {UNVERIFIED_MTN_NOTICE.body}
+                            </p>
+                          </div>
+                        </div>
+                        <label className="flex items-start gap-2 p-2.5 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-amber-200/90 dark:border-amber-800/70 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={acknowledgeUnverifiedMtn}
+                            onChange={(e) => {
+                              setAcknowledgeUnverifiedMtn(e.target.checked);
+                              if (e.target.checked) setErrorMessage(null);
+                            }}
+                            className="mt-0.5 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                          />
+                          <span className="text-[11px] font-semibold text-amber-950 dark:text-amber-100 leading-snug">
+                            {UNVERIFIED_MTN_NOTICE.confirmLabel}
+                          </span>
+                        </label>
+                      </div>
+                    )}
+
+                    {/* Payment Method Selector for signed-in wallet holders / Super Admin Code */}
+                    {isAuthenticated && auth.currentUser && canProceedBulkCheckout && !maintenanceMode && (payableTotalGhs > 0 || canCheckoutWithAdminCode) && (
                       <div className="space-y-2">
                         <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           Batch Payment Method
                         </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod('paystack')}
-                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                              paymentMethod === 'paystack'
-                                ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/20'
-                                : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
-                            }`}
-                          >
-                            <CreditCard className="w-4 h-4 bb-theme-text shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold">Paystack MoMo / Card</div>
-                              <div className="text-[10px] opacity-75">Single combined checkout</div>
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod('wallet')}
-                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                              paymentMethod === 'wallet'
-                                ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-white ring-2 ring-emerald-500/20'
-                                : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
-                            }`}
-                          >
-                            <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold">BundleBay Wallet</div>
-                              <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-mono font-semibold tabular-nums">
-                                Bal: GH₵ {walletBalanceGhs.toFixed(2)}
+                        <div className={`grid grid-cols-1 ${canCheckoutWithAdminCode ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
+                          {payableTotalGhs > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod('paystack')}
+                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                                paymentMethod === 'paystack'
+                                  ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/20'
+                                  : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <CreditCard className="w-4 h-4 bb-theme-text shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold">Paystack MoMo / Card</div>
+                                <div className="text-[10px] opacity-75">Single combined checkout</div>
                               </div>
-                            </div>
-                          </button>
+                            </button>
+                          )}
+
+                          {payableTotalGhs > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod('wallet')}
+                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                                paymentMethod === 'wallet'
+                                  ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-white ring-2 ring-emerald-500/20'
+                                  : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold">BundleBay Wallet</div>
+                                <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-mono font-semibold tabular-nums">
+                                  Bal: GH₵ {walletBalanceGhs.toFixed(2)}
+                                </div>
+                              </div>
+                            </button>
+                          )}
+
+                          {canCheckoutWithAdminCode && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaymentMethod('admin_code');
+                                setErrorMessage(null);
+                              }}
+                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                                paymentMethod === 'admin_code'
+                                  ? 'bb-nav-active ring-2 ring-[var(--bb-500)]/30'
+                                  : 'bb-card-border bb-surface-card text-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <Key className="w-4 h-4 bb-theme-text shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold">Admin Purchase Code</div>
+                                <div className="text-[10px] opacity-75">Super Admin bypass</div>
+                              </div>
+                            </button>
+                          )}
                         </div>
 
                         {paymentMethod === 'wallet' && walletBalanceGhs < payableTotalGhs && (
@@ -1116,6 +1306,52 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                             )}
                           </div>
                         )}
+
+                        {canCheckoutWithAdminCode && paymentMethod === 'admin_code' && (
+                          <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                htmlFor="bulk-admin-purchase-code"
+                                className="text-[11px] font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5"
+                              >
+                                <ShieldCheck className="w-3.5 h-3.5 bb-theme-text" />
+                                <span>Super Admin Purchase Code</span>
+                              </label>
+                              <span className="text-[10px] font-semibold bb-theme-soft-badge border px-2 py-0.5 rounded">
+                                No Paystack / No Wallet
+                              </span>
+                            </div>
+
+                            {!adminPurchaseCodeConfigured && (
+                              <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5">
+                                Server env <code className="font-mono font-bold">ADMIN_PURCHASE_CODE</code> is not configured yet. Set it in your server environment to authorize batch purchases.
+                              </p>
+                            )}
+
+                            <div className="relative">
+                              <input
+                                id="bulk-admin-purchase-code"
+                                type={showAdminPurchaseCode ? 'text' : 'password'}
+                                autoComplete="off"
+                                value={adminPurchaseCodeInput}
+                                onChange={(e) => {
+                                  setAdminPurchaseCodeInput(e.target.value);
+                                  if (errorMessage) setErrorMessage(null);
+                                }}
+                                placeholder="Enter secret Admin Purchase Code..."
+                                className="w-full pr-10 pl-3 py-2.5 text-xs font-mono rounded-xl bb-surface-card border bb-card-border text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]/30"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowAdminPurchaseCode((prev) => !prev)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                                aria-label={showAdminPurchaseCode ? 'Hide code' : 'Show code'}
+                              >
+                                {showAdminPurchaseCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -1126,6 +1362,12 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                         <strong>Final Recipient Check:</strong> Each listed number receives an instant non-reversible carrier dispatch once payment is confirmed. Double-check every recipient above.
                       </span>
                     </div>
+
+                    {errorMessage && (
+                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
+                        {errorMessage}
+                      </div>
+                    )}
 
                     <div className="flex items-center gap-3">
                       <button
@@ -1140,13 +1382,21 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                         whileHover={{ scale: 1.01 }}
                         whileTap={{ scale: 0.985 }}
                         type="button"
-                        disabled={paymentMethod === 'wallet' && walletBalanceGhs < payableTotalGhs}
+                        disabled={
+                          (hasUnverifiedMtnRows && !acknowledgeUnverifiedMtn) ||
+                          (payableTotalGhs > 0 && paymentMethod === 'wallet' && walletBalanceGhs < payableTotalGhs) ||
+                          (paymentMethod === 'admin_code' && !adminPurchaseCodeInput.trim())
+                        }
                         onClick={handleExecuteBulkPayment}
                         className="flex-1 py-3.5 px-4 text-xs sm:text-sm font-bold rounded-xl bb-btn-cta disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Lock className="w-4 h-4" />
                         <span>
-                          {paymentMethod === 'wallet'
+                          {paymentMethod === 'admin_code' && canCheckoutWithAdminCode
+                            ? `Dispatch ${validRows.length} Orders with Admin Code`
+                            : payableTotalGhs === 0 && appliedReferralCreditGhs > 0
+                            ? 'Place Batch with Referral Credit'
+                            : paymentMethod === 'wallet'
                             ? `Pay GH₵ ${payableTotalGhs.toFixed(2)} via Wallet & Dispatch`
                             : `Pay GH₵ ${payableTotalGhs.toFixed(2)} & Dispatch All`}
                         </span>
@@ -1236,7 +1486,7 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                                     : 'text-emerald-600 dark:text-emerald-400'
                                 }`}
                               >
-                                {isManual ? 'Manual Review' : ord.lifecycleStatus === 'completed' ? 'Order Completed' : 'Order Placed'}
+                                {isManual ? 'Manual Review' : ord.lifecycleStatus === 'completed' ? 'Delivered' : 'Order Placed'}
                               </span>
                               <button
                                 type="button"
@@ -1255,10 +1505,20 @@ export const BulkPurchaseModal: React.FC<BulkPurchaseModalProps> = ({
                       })}
                     </div>
 
+                    <PostOrderReferralPrompt
+                      bundleLabel={
+                        completedOrders.length === 1
+                          ? `${completedOrders[0].network} ${completedOrders[0].bundleName}`
+                          : `${completedOrders.length} data bundles`
+                      }
+                      recipientCount={completedOrders.length}
+                      onOpenAuth={onOpenAuth}
+                    />
+
                     <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-left text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>Duplicate Order Notice:</strong> Once each recipient receives their bundle, open <strong>Track Order</strong> and click <strong>Order Completed</strong> before buying another bundle for that number.
+                        <strong>Auto-Delivery Tracking:</strong> BundleBay automatically checks carrier delivery in the background and unlocks each recipient number for new orders as soon as their bundle arrives.
                       </span>
                     </div>
 

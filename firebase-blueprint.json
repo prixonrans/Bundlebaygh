@@ -16,6 +16,13 @@
         "registeredAgentId": { "type": "string", "maxLength": 64, "description": "Agent site ID customer registered under" },
         "registeredAgentSlug": { "type": "string", "maxLength": 64, "description": "Agent site URL slug" },
         "registeredAgentName": { "type": "string", "maxLength": 100, "description": "Agent storefront display name" },
+        "referralCode": { "type": "string", "maxLength": 20, "description": "Unique customer referral code (BB-XXXXXX)" },
+        "referredByUid": { "type": "string", "maxLength": 128, "description": "UID of referring customer (server-assigned)" },
+        "referredByCode": { "type": "string", "maxLength": 20, "description": "Referral code used on attribution" },
+        "referralCreditsGhs": { "type": "number", "description": "Available checkout referral credit in GHS (never expires)" },
+        "referralQualifiedCount": { "type": "number", "description": "Total referred friends who placed a verified order" },
+        "referralCycleProgress": { "type": "number", "description": "Progress towards next GH₵ 1.00 milestone (0 to 4)" },
+        "referralTotalEarnedGhs": { "type": "number", "description": "Cumulative referral credit earned in GHS" },
         "createdAt": { "type": "string", "description": "Account creation timestamp" },
         "updatedAt": { "type": "string", "description": "Last profile update timestamp" }
       },
@@ -39,6 +46,9 @@
         "originalPriceGhs": { "type": "number", "description": "Original pre-discount price" },
         "promoCode": { "type": "string", "maxLength": 32 },
         "discountGhs": { "type": "number" },
+        "referralCreditUsedGhs": { "type": "number" },
+        "isUnverifiedMtnOrder": { "type": "boolean" },
+        "unverifiedMtnReason": { "type": "string", "maxLength": 300 },
         "paymentStatus": { "type": "string", "enum": ["unpaid", "verified", "failed", "refunded"] },
         "fulfillmentStatus": { "type": "string", "enum": ["pending", "processing", "delivered", "failed", "manual_review"] },
         "lifecycleStatus": { "type": "string", "enum": ["awaiting_payment", "payment_processing", "payment_verified", "fulfillment_pending", "processing", "completed", "failed", "refunded", "manual_review"], "description": "Order lifecycle state" },
@@ -322,6 +332,26 @@
       },
       "required": ["normalizedNumber", "network", "accepted", "source", "verifiedAt", "expiresAt"]
     },
+    "Referral": {
+      "title": "Referral",
+      "description": "Server-managed customer referral attribution and first-order qualification ledger",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "referrerUid": { "type": "string", "maxLength": 128 },
+        "referrerCode": { "type": "string", "maxLength": 20 },
+        "referredUid": { "type": "string", "maxLength": 128 },
+        "referredEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "referredDisplayName": { "type": "string", "maxLength": 100 },
+        "referredPhone": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["joined", "qualified"] },
+        "firstOrderId": { "type": "string", "maxLength": 32 },
+        "qualifiedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "referrerUid", "referrerCode", "referredUid", "status", "createdAt", "updatedAt"]
+    },
     "Admin": {
       "title": "Admin",
       "description": "Administrator account record",
@@ -403,6 +433,10 @@
     "/verified_numbers/{phone}": {
       "schema": { "$ref": "#/entities/GlobalVerifiedNumber" },
       "description": "Server-managed persistent registry of verified eligible MTN numbers for instant lookups"
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/Referral" },
+      "description": "Server-managed customer referral attribution and qualification records"
     },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/Admin" },

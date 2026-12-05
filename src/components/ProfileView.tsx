@@ -27,7 +27,8 @@ import {
   Copy,
   Check,
   LayoutGrid,
-  CreditCard
+  CreditCard,
+  Gift
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
@@ -37,6 +38,7 @@ import { useTheme, THEME_OPTIONS } from '../context/ThemeContext';
 import { detectGhanaNetworkFast } from '../lib/momoLookup';
 import { OrderRecord, TransactionRecord } from '../types';
 import { BundleBayLogo } from './BundleBayLogo';
+import { ReferralProgramCard } from './ReferralProgramCard';
 
 interface ProfileViewProps {
   onBackToStore: () => void;
@@ -45,9 +47,10 @@ interface ProfileViewProps {
   transactions: TransactionRecord[];
   onOpenAuth?: () => void;
   onOpenWallet?: () => void;
+  initialTab?: ProfileTab;
 }
 
-type ProfileTab = 'overview' | 'wallet' | 'orders' | 'appearance' | 'security';
+export type ProfileTab = 'overview' | 'wallet' | 'referrals' | 'orders' | 'appearance' | 'security';
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   onBackToStore,
@@ -55,7 +58,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   orders,
   transactions,
   onOpenAuth,
-  onOpenWallet
+  onOpenWallet,
+  initialTab = 'overview'
 }) => {
   const {
     user,
@@ -69,7 +73,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   } = useAuth();
   const { theme, setTheme, isDark, toggleDark, activeThemeMeta } = useTheme();
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
+  const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [name, setName] = useState(user?.displayName || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -276,6 +283,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const tabs: Array<{ id: ProfileTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
     { id: 'wallet', label: 'Wallet', icon: <Wallet className="w-3.5 h-3.5" /> },
+    { id: 'referrals', label: 'Refer & Earn', icon: <Gift className="w-3.5 h-3.5" /> },
     { id: 'orders', label: 'Orders', icon: <Package className="w-3.5 h-3.5" />, badge: displayOrders.length },
     { id: 'appearance', label: 'Appearance', icon: <Palette className="w-3.5 h-3.5" /> },
     { id: 'security', label: 'Account & Security', icon: <Shield className="w-3.5 h-3.5" /> }
@@ -639,25 +647,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    className={`relative inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       isActive
-                        ? 'bb-btn-cta'
+                        ? ''
                         : 'text-slate-600 dark:text-slate-400 hover:bg-[var(--bb-surface-soft)] hover:text-slate-950 dark:hover:text-white'
                     }`}
                   >
-                    {tab.icon}
-                    <span>{tab.label}</span>
-                    {typeof tab.badge === 'number' && tab.badge > 0 && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
-                          isActive
-                            ? 'bg-black/15 dark:bg-white/20'
-                            : 'bb-nav-active border'
-                        }`}
-                      >
-                        {tab.badge}
-                      </span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="profile-tab-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bb-btn-cta"
+                      />
                     )}
+                    <span
+                      className="relative z-10 inline-flex items-center gap-1.5"
+                      style={isActive ? { color: 'var(--bb-cta-text)' } : undefined}
+                    >
+                      {tab.icon}
+                      <span>{tab.label}</span>
+                      {typeof tab.badge === 'number' && tab.badge > 0 && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
+                            isActive
+                              ? 'bg-black/15 dark:bg-white/20'
+                              : 'bb-nav-active border'
+                          }`}
+                        >
+                          {tab.badge}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -686,7 +706,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[var(--bb-accent-text)] group-hover:translate-x-0.5 transition-all" />
                       </div>
                       <p className="font-display font-bold text-sm text-slate-950 dark:text-white">Live Order Tracker</p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Verify payment or mark completed</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Auto-tracked live carrier delivery</p>
                     </button>
 
                     <button
@@ -1201,6 +1221,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       </button>
                     </div>
                   </section>
+                </motion.div>
+              )}
+
+              {/* TAB: REFERRALS */}
+              {activeTab === 'referrals' && (
+                <motion.div
+                  key="tab-referrals"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <ReferralProgramCard variant="full" onOpenAuth={onOpenAuth} />
                 </motion.div>
               )}
 

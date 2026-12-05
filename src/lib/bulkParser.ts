@@ -14,6 +14,7 @@ export interface ParsedBulkRow {
   valid: boolean;
   error?: string;
   mtnVerified?: boolean;
+  mtnUnverifiedNotice?: boolean;
   mtnReason?: string | null;
   mtnApiStatus?: string;
   momoLookup?: MomoLookupResult;

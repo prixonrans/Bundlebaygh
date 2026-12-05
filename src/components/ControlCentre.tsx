@@ -86,7 +86,8 @@ import {
   FounderContentConfig,
   DeferredVerificationState,
   ProviderWalletSnapshot,
-  ProviderCatalogSnapshot
+  ProviderCatalogSnapshot,
+  ReferralRecord
 } from '../types';
 import { AdminAiCopilotPanel } from './AdminAiCopilotPanel';
 import { DevAdminModal } from './DevAdminModal';
@@ -145,6 +146,14 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
   const [invitations, setInvitations] = useState<AdminInvitation[]>([]);
   const [teamAdmins, setTeamAdmins] = useState<UserAccount[]>([]);
+  const [superAdminPurchaseConfig, setSuperAdminPurchaseConfig] = useState<{
+    adminPurchaseCodeConfigured: boolean;
+    primarySuperAdminEmail: string;
+    activeSuperAdminEmails: string[];
+    assignedEmails: string[];
+  } | null>(null);
+  const [newPurchaseEmailInput, setNewPurchaseEmailInput] = useState('');
+  const [isUpdatingPurchaseEmails, setIsUpdatingPurchaseEmails] = useState(false);
   const [products, setProducts] = useState<DataBundle[]>([]);
   const [speedNotices, setSpeedNotices] = useState<NetworkSpeedNotice[]>([]);
   const [systemConfig, setSystemConfig] = useState<any>(null);
@@ -263,6 +272,24 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
     deferredVerification?: DeferredVerificationState;
   }>>([]);
   const [busyDeferredOrderId, setBusyDeferredOrderId] = useState<string | null>(null);
+  const [adminReferrals, setAdminReferrals] = useState<{
+    totalReferrals: number;
+    qualifiedReferrals: number;
+    pendingReferrals: number;
+    totalCreditsIssuedGhs: number;
+    activeCreditsHeldGhs: number;
+    topReferrers: Array<{
+      uid: string;
+      displayName: string;
+      email: string;
+      referralCode: string;
+      qualifiedCount: number;
+      cycleProgress: number;
+      creditsGhs: number;
+      totalEarnedGhs: number;
+    }>;
+    recentReferrals: ReferralRecord[];
+  } | null>(null);
 
   // Agent Sites Tracking & CRUD State
   const [agentSitesList, setAgentSitesList] = useState<AgentSite[]>([]);
@@ -506,7 +533,8 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
         agentSitesRes,
         vouchersRes,
         deferredRes,
-        providerWalletRes
+        providerWalletRes,
+        referralsRes
       ] = await Promise.all([
         fetch('/api/admin/orders', { headers }),
         fetch('/api/admin/customers', { headers }),
@@ -525,7 +553,8 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
         fetch('/api/admin/agent-sites', { headers }),
         fetch('/api/admin/vouchers', { headers }),
         fetch('/api/admin/deferred-verifications', { headers }),
-        fetch('/api/admin/provider-wallet', { headers })
+        fetch('/api/admin/provider-wallet', { headers }),
+        fetch('/api/admin/referrals', { headers })
       ]);
 
       if (ordersRes.status === 401 || ordersRes.status === 403 || analyticsRes.status === 401 || analyticsRes.status === 403) {
@@ -559,6 +588,9 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
         setTeamAdmins(d.admins || []);
         setInvitations(d.invitations || []);
         setAuditLogs(d.auditLogs || []);
+        if (d.superAdminPurchaseConfig) {
+          setSuperAdminPurchaseConfig(d.superAdminPurchaseConfig);
+        }
       }
       if (configRes.ok) {
         const d = await configRes.json();
@@ -626,6 +658,10 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
         setProviderWalletConfigured(Boolean(d.configured));
         if (d.wallet) setProviderWallet(d.wallet);
         if (d.catalog) setProviderCatalog(d.catalog);
+      }
+      if (referralsRes.ok) {
+        const d = await referralsRes.json();
+        setAdminReferrals(d);
       }
     } catch (err) {
       console.error('Failed to load admin data', err);
@@ -1460,6 +1496,65 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
       }
     } catch (err) {
       console.error('Failed to revoke invitation', err);
+    }
+  };
+
+  // 12. Manage Assigned Super Admin Purchase Emails (Super Admin only)
+  const handleAddSuperAdminPurchaseEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = newPurchaseEmailInput.trim().toLowerCase();
+    if (!cleanEmail) return;
+    setIsUpdatingPurchaseEmails(true);
+    try {
+      const headers = await getAdminHeaders();
+      const res = await fetch('/api/admin/team/super-admin-purchase-emails', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email: cleanEmail })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAdminToast('error', data.error || 'Could not assign Super Admin email.');
+        return;
+      }
+      if (data.superAdminPurchaseConfig) {
+        setSuperAdminPurchaseConfig(data.superAdminPurchaseConfig);
+      }
+      setNewPurchaseEmailInput('');
+      showAdminToast('success', `${cleanEmail} can now purchase bundles in customer login with the Admin Purchase Code.`);
+      fetchAdminData();
+    } catch (err: any) {
+      showAdminToast('error', err.message || 'Failed to add email.');
+    } finally {
+      setIsUpdatingPurchaseEmails(false);
+    }
+  };
+
+  const handleRemoveSuperAdminPurchaseEmail = async (targetEmail: string) => {
+    setIsUpdatingPurchaseEmails(true);
+    try {
+      const headers = await getAdminHeaders();
+      const res = await fetch(
+        `/api/admin/team/super-admin-purchase-emails?email=${encodeURIComponent(targetEmail)}`,
+        {
+          method: 'DELETE',
+          headers
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        showAdminToast('error', data.error || 'Could not remove assigned email.');
+        return;
+      }
+      if (data.superAdminPurchaseConfig) {
+        setSuperAdminPurchaseConfig(data.superAdminPurchaseConfig);
+      }
+      showAdminToast('success', `Revoked Admin Purchase Code access for ${targetEmail}.`);
+      fetchAdminData();
+    } catch (err: any) {
+      showAdminToast('error', err.message || 'Failed to remove email.');
+    } finally {
+      setIsUpdatingPurchaseEmails(false);
     }
   };
 
@@ -2597,6 +2692,100 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
                 </div>
               </div>
 
+              {/* Immediate Unverified MTN Orders Alert Panel */}
+              {(() => {
+                const unverifiedOrders = orders.filter(
+                  o =>
+                    o.isUnverifiedMtnOrder &&
+                    !['completed', 'refunded', 'cancelled'].includes(o.lifecycleStatus)
+                );
+                const unreadUnverifiedAi = aiRequests.filter(
+                  r => r.status === 'new' && r.title?.toLowerCase().includes('unverified mtn')
+                );
+                if (unverifiedOrders.length === 0 && unreadUnverifiedAi.length === 0) return null;
+
+                return (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 space-y-3 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                          <BellRing className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-sm font-bold text-amber-950 dark:text-amber-100">
+                              Unverified MTN Up2U Orders — Admin Notification
+                            </h3>
+                            <span className="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-bold tabular-nums">
+                              {Math.max(unverifiedOrders.length, unreadUnverifiedAi.length)} Active
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                            Customers confirmed the delayed-delivery notice and submitted orders for unverified MTN numbers.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {unreadUnverifiedAi.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setCurrentTab('ai_copilot')}
+                            className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-[11px] font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 cursor-pointer whitespace-nowrap"
+                          >
+                            AI Requests ({unreadUnverifiedAi.length})
+                          </button>
+                        )}
+                        {hasPermission('canViewOrders') && (
+                          <button
+                            type="button"
+                            onClick={() => setCurrentTab('orders')}
+                            className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            Review All Orders →
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {unverifiedOrders.length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        {unverifiedOrders.slice(0, 6).map((ord) => (
+                          <div
+                            key={ord.id}
+                            className="p-3 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-amber-200 dark:border-amber-800/70 flex items-center justify-between gap-3 text-xs"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-bold text-slate-950 dark:text-white">{ord.id}</span>
+                                <span className="font-mono font-bold text-amber-800 dark:text-amber-300">{ord.recipientPhone}</span>
+                              </div>
+                              <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                                {ord.bundleName} · GH₵ {ord.priceGhs.toFixed(2)} ·{' '}
+                                <span className={ord.paymentStatus === 'verified' ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-700 dark:text-amber-400'}>
+                                  {ord.paymentStatus === 'verified' ? 'Paid' : 'Awaiting Payment'}
+                                </span>
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOrderSearch(ord.id);
+                                setInspectedOrder(ord);
+                                setCurrentTab('orders');
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bb-btn-cta text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              Inspect
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {/* DataSika Wallet & Margin Telemetry Strip */}
               <div className="p-4 sm:p-5 rounded-2xl bb-surface-card border bb-card-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-xs">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
@@ -2812,6 +3001,94 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-neutral-400">AT Big Time non-expiry bundles</p>
                 </div>
+              </div>
+
+              {/* Customer Referral Program Snapshot */}
+              <div className="p-5 rounded-2xl bb-surface-card border bb-card-border space-y-4 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bb-theme-soft-badge border flex items-center justify-center shrink-0">
+                      <Gift className="w-4 h-4 bb-theme-text" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-slate-950 dark:text-white">
+                        Customer Referral Program (5 Qualified Orders = GH₵ 1.00 Credit)
+                      </h3>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                        Credits unlock only after all 5 invited friends place at least 1 paid order and never expire.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-neutral-400 block">
+                      Total Referrals
+                    </span>
+                    <span className="text-xl font-black text-slate-950 dark:text-white tabular-nums">
+                      {adminReferrals?.totalReferrals ?? 0}
+                    </span>
+                  </div>
+                  <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-neutral-400 block">
+                      Qualified (1+ Order)
+                    </span>
+                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {adminReferrals?.qualifiedReferrals ?? 0}
+                    </span>
+                    <span className="text-[10px] text-slate-500 dark:text-neutral-400 block">
+                      {adminReferrals?.pendingReferrals ?? 0} awaiting 1st order
+                    </span>
+                  </div>
+                  <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-neutral-400 block">
+                      Active Unspent Credits
+                    </span>
+                    <span className="text-xl font-black bb-theme-text tabular-nums">
+                      GH₵ {(adminReferrals?.activeCreditsHeldGhs ?? 0).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="p-3.5 rounded-xl bb-surface-tint border bb-card-border">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-neutral-400 block">
+                      Total Credits Unlocked
+                    </span>
+                    <span className="text-xl font-black text-slate-950 dark:text-white tabular-nums">
+                      GH₵ {(adminReferrals?.totalCreditsIssuedGhs ?? 0).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                {adminReferrals && adminReferrals.topReferrers.length > 0 && (
+                  <div className="overflow-x-auto rounded-xl border bb-card-border">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b bb-card-border bb-surface-tint text-[10px] uppercase text-slate-500 dark:text-neutral-400">
+                          <th className="py-2 px-3">Referrer</th>
+                          <th className="py-2 px-3">Code</th>
+                          <th className="py-2 px-3 text-center">Qualified</th>
+                          <th className="py-2 px-3 text-center">Cycle Progress</th>
+                          <th className="py-2 px-3 text-right">Available Credit</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
+                        {adminReferrals.topReferrers.slice(0, 5).map((ref) => (
+                          <tr key={ref.uid}>
+                            <td className="py-2 px-3 font-medium text-slate-900 dark:text-white">
+                              {ref.displayName || ref.email}
+                            </td>
+                            <td className="py-2 px-3 font-mono font-bold bb-theme-text">{ref.referralCode}</td>
+                            <td className="py-2 px-3 text-center font-mono tabular-nums">{ref.qualifiedCount}</td>
+                            <td className="py-2 px-3 text-center font-mono tabular-nums">{ref.cycleProgress} / 5</td>
+                            <td className="py-2 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                              GH₵ {ref.creditsGhs.toFixed(2)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
             </div>
@@ -4136,6 +4413,132 @@ export const ControlCentre: React.FC<ControlCentreProps> = ({ onBackToStore }) =
                   )}
                 </div>
               </div>
+
+              {/* Super Admin Customer-Login Purchase Access (Super Admin Only) */}
+              {isSuperAdmin && (
+                <div className="rounded-2xl border bb-card-border bb-surface-card overflow-hidden shadow-xs">
+                  <div className="p-4 border-b bb-card-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Key className="w-4 h-4 bb-theme-text" />
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                          Super Admin Customer-Login Purchase Access
+                        </h3>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-1">
+                        Only the Primary Super Admin and assigned Super Admin emails below can see and use the Admin Purchase Code option inside customer checkout (bypassing Paystack and Wallet).
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg border shrink-0 ${
+                        superAdminPurchaseConfig?.adminPurchaseCodeConfigured
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50'
+                          : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/50'
+                      }`}
+                    >
+                      {superAdminPurchaseConfig?.adminPurchaseCodeConfigured ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>ADMIN_PURCHASE_CODE Set in Env</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          <span>Set ADMIN_PURCHASE_CODE in .env</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="p-4 space-y-4">
+                    <form onSubmit={handleAddSuperAdminPurchaseEmail} className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="email"
+                        required
+                        value={newPurchaseEmailInput}
+                        onChange={(e) => setNewPurchaseEmailInput(e.target.value)}
+                        placeholder="Assign Super Admin email (e.g. partner@gmail.com)"
+                        className="flex-1 px-3 py-2 text-xs rounded-xl bb-surface-tint border bb-card-border text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--bb-500)]/30"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isUpdatingPurchaseEmails || !newPurchaseEmailInput.trim()}
+                        className="px-4 py-2 text-xs font-bold rounded-xl bb-btn-cta disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        <span>Assign Email</span>
+                      </button>
+                    </form>
+
+                    <div className="space-y-2 text-xs">
+                      <div className="p-3 rounded-xl bb-surface-tint border bb-card-border flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-mono font-bold text-slate-900 dark:text-white truncate">
+                            {superAdminPurchaseConfig?.primarySuperAdminEmail || 'coverup812@gmail.com'}
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-neutral-400">
+                            Primary Super Admin (Always Authorized)
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bb-theme-soft-badge border shrink-0">
+                          PRIMARY
+                        </span>
+                      </div>
+
+                      {(superAdminPurchaseConfig?.activeSuperAdminEmails || []).map((email) => (
+                        <div
+                          key={`active-super-${email}`}
+                          className="p-3 rounded-xl bb-surface-tint border bb-card-border flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-mono font-bold text-slate-900 dark:text-white truncate">{email}</div>
+                            <div className="text-[10px] text-slate-500 dark:text-neutral-400">
+                              Active Super Admin Account
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 shrink-0">
+                            SUPER ADMIN
+                          </span>
+                        </div>
+                      ))}
+
+                      {(superAdminPurchaseConfig?.assignedEmails || []).length === 0 ? (
+                        <div className="p-3 rounded-xl border border-dashed bb-card-border text-[11px] text-slate-500 dark:text-neutral-400 text-center">
+                          No additional Super Admin purchase emails assigned yet.
+                        </div>
+                      ) : (
+                        (superAdminPurchaseConfig?.assignedEmails || []).map((email) => (
+                          <div
+                            key={`assigned-purchase-${email}`}
+                            className="p-3 rounded-xl bb-surface-card border bb-card-border flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-mono font-bold text-slate-900 dark:text-white truncate">{email}</div>
+                              <div className="text-[10px] text-slate-500 dark:text-neutral-400">
+                                Assigned Super Admin Purchase Email (Customer Login Enabled)
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isUpdatingPurchaseEmails}
+                              onClick={() =>
+                                requestSensitiveAction(
+                                  `Remove Admin Purchase Code access for ${email}`,
+                                  async () => handleRemoveSuperAdminPurchaseEmail(email)
+                                )
+                              }
+                              className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900 border border-rose-200 dark:border-rose-800/50 inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Remove</span>
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
 
             </div>
           )}

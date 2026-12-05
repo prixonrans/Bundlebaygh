@@ -118,6 +118,7 @@ service cloud.firestore {
         'id', 'userId', 'userEmail', 'network', 'bundleId', 'bundleName', 'bundleSize',
         'recipientPhone', 'normalizedNumber', 'priceGhs',
         'originalPriceGhs', 'promoCode', 'discountGhs',
+        'referralCreditUsedGhs', 'isUnverifiedMtnOrder', 'unverifiedMtnReason',
         'paymentReference', 'paymentChannel', 'idempotencyKey',
         'paymentStatus', 'fulfillmentStatus', 'lifecycleStatus',
         'providerEta', 'providerOrderReference', 'providerFulfillmentStatus',
@@ -145,6 +146,9 @@ service cloud.firestore {
       && (!('originalPriceGhs' in data) || (data.originalPriceGhs is number && data.originalPriceGhs >= 0 && data.originalPriceGhs <= 100000))
       && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
       && (!('discountGhs' in data) || (data.discountGhs is number && data.discountGhs >= 0 && data.discountGhs <= 100000))
+      && (!('referralCreditUsedGhs' in data) || (data.referralCreditUsedGhs is number && data.referralCreditUsedGhs >= 0 && data.referralCreditUsedGhs <= 100000))
+      && (!('isUnverifiedMtnOrder' in data) || (data.isUnverifiedMtnOrder is bool))
+      && (!('unverifiedMtnReason' in data) || (data.unverifiedMtnReason is string && data.unverifiedMtnReason.size() <= 300))
       && (!('paymentChannel' in data) || (data.paymentChannel is string && data.paymentChannel.size() <= 64))
       && (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 128))
       && (!('providerEta' in data) || (data.providerEta is string && data.providerEta.size() <= 64))
@@ -459,6 +463,13 @@ service cloud.firestore {
     // Verified Numbers Registry (Server Admin SDK managed, zero public PII exposure)
     match /verified_numbers/{phone} {
       allow get: if isValidGhanaPhone(phone) && isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Customer Referral Program Ledger (Server Admin SDK managed, strict PII isolation)
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId) && isAdmin();
       allow list: if isAdmin();
       allow write: if false;
     }

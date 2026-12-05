@@ -22,7 +22,8 @@ import {
   Scale,
   Plus,
   Store,
-  Check
+  Check,
+  Gift
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
@@ -48,6 +49,7 @@ interface DashboardDrawerProps {
   onOpenAuth?: () => void;
   onOpenWallet?: () => void;
   onOpenChatAdmin?: () => void;
+  onOpenReferrals?: () => void;
 }
 
 interface MenuLinkItem {
@@ -71,7 +73,8 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
   orders,
   onOpenAuth,
   onOpenWallet,
-  onOpenChatAdmin
+  onOpenChatAdmin,
+  onOpenReferrals
 }) => {
   const { user, isAuthenticated, walletBalanceGhs, logout } = useAuth();
   const { theme, setTheme, isDark, toggleDark } = useTheme();
@@ -265,6 +268,20 @@ export const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
           iconContainerClass: 'bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
           action: () => {
             onNavigate('agent-portal');
+            onClose();
+          }
+        },
+        {
+          label: 'Refer & Earn GH₵ 1.00',
+          subtitle: 'Invite 5 friends to place orders for checkout credit',
+          icon: Gift,
+          iconContainerClass: 'bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300',
+          action: () => {
+            if (onOpenReferrals) {
+              onOpenReferrals();
+            } else {
+              onNavigate('profile');
+            }
             onClose();
           }
         },

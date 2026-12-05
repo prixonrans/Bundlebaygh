@@ -24,6 +24,8 @@ import { useAuth } from '../context/AuthContext';
 import { getCustomerAuthHeaders } from '../lib/authHeaders';
 import { MobileNetwork, OrderRecord } from '../types';
 import { AIAssistantModal } from './AIAssistantModal';
+import { WhatsAppRolloutLauncher } from './WhatsAppRolloutLauncher';
+import { WHATSAPP_GROUP_URL } from '../lib/whatsapp';
 
 interface AgentPublicStoreInfo {
   id: string;
@@ -253,6 +255,23 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
       refreshWallet();
     }
   }, [isAuthenticated, isRegistered, loadOrders, refreshWallet]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isRegistered || activeTab !== 'orders') return;
+    const hasActive = orders.some(
+      (o) =>
+        o.paymentStatus === 'verified' &&
+        o.fulfillmentStatus !== 'delivered' &&
+        !['completed', 'refunded', 'failed'].includes(o.lifecycleStatus)
+    );
+    if (!hasActive) return;
+
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      loadOrders();
+    }, 20_000);
+    return () => window.clearInterval(id);
+  }, [isAuthenticated, isRegistered, activeTab, orders, loadOrders]);
 
   // Verify Paystack redirect return on this agent URL (?paystack_ref=...)
   useEffect(() => {
@@ -604,17 +623,15 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
     }
   };
 
-  const handleConfirmCompleted = async (orderId: string) => {
+  const handleCheckDeliveryStatus = async (orderId: string) => {
     setConfirmingOrderId(orderId);
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/confirm-completed`, {
+      await fetch(`/api/orders/${encodeURIComponent(orderId)}/track`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
-      if (res.ok) {
-        await loadOrders();
-      }
+      await loadOrders();
     } catch {
       // ignore
     } finally {
@@ -796,15 +813,12 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
               </>
             )}
 
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold transition-colors"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              <span>WhatsApp</span>
-            </a>
+            <WhatsAppRolloutLauncher
+              variant="inline"
+              label="WhatsApp"
+              supportUrl={whatsappUrl}
+              groupUrl={WHATSAPP_GROUP_URL}
+            />
 
             {isAuthenticated && (
               <button
@@ -1053,16 +1067,16 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
           /* UNLOCKED SIMPLE WHITE-LABEL STOREFRONT */
           <>
             {/* Quick Primary Actions: Chat on WhatsApp + Track Order */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors"
-              >
-                <Phone className="w-4 h-4" />
-                <span>Chat on WhatsApp</span>
-              </a>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div className="w-full min-h-[46px] px-4 py-2 rounded-xl border bb-card-border bb-surface-card flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Need Support?</span>
+                <WhatsAppRolloutLauncher
+                  variant="inline"
+                  label="WhatsApp"
+                  supportUrl={whatsappUrl}
+                  groupUrl={WHATSAPP_GROUP_URL}
+                />
+              </div>
 
               <button
                 type="button"
@@ -1513,16 +1527,24 @@ export const AgentStorefrontView: React.FC<AgentStorefrontViewProps> = ({ slug }
                             {ord.lifecycleStatus.replace('_', ' ')}
                           </td>
                           <td className="py-3 px-3 text-right">
-                            {ord.lifecycleStatus !== 'completed' && ord.paymentStatus === 'verified' ? (
+                            {ord.lifecycleStatus !== 'completed' &&
+                            ord.lifecycleStatus !== 'refunded' &&
+                            ord.lifecycleStatus !== 'failed' &&
+                            ord.paymentStatus === 'verified' ? (
                               <button
                                 type="button"
                                 disabled={confirmingOrderId === ord.id}
-                                onClick={() => handleConfirmCompleted(ord.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#16A34A] hover:bg-[#15803D] text-white rounded-lg text-[11px] font-semibold cursor-pointer"
+                                onClick={() => handleCheckDeliveryStatus(ord.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white rounded-lg text-[11px] font-semibold cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3 h-3" />
-                                <span>{confirmingOrderId === ord.id ? 'Saving...' : 'Order Completed'}</span>
+                                <span>{confirmingOrderId === ord.id ? 'Checking...' : 'Check Status'}</span>
                               </button>
+                            ) : ord.lifecycleStatus === 'completed' ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>Delivered</span>
+                              </span>
                             ) : (
                               <span className="text-slate-400 dark:text-slate-500">—</span>
                             )}

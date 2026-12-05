@@ -13,6 +13,7 @@ import {
   Plus
 } from 'lucide-react';
 import { BundleBayLogo } from './BundleBayLogo';
+import { SmoothNumber } from './SmoothNumber';
 import { motion, AnimatePresence } from 'motion/react';
 import { MobileNetwork, MomoLookupResult } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -464,7 +465,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   {isAuthenticated ? (
                     <div className="space-y-1">
                       <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">
-                        {walletLoading ? 'Syncing...' : `GH₵ ${walletBalanceGhs.toFixed(2)}`}
+                        {walletLoading ? (
+                          'Syncing...'
+                        ) : (
+                          <SmoothNumber value={walletBalanceGhs} prefix="GH₵ " decimals={2} />
+                        )}
                       </div>
                       <p className="text-xs bb-hero-subtext truncate">
                         {user?.email} · Instant top-ups (+4% Paystack fee)

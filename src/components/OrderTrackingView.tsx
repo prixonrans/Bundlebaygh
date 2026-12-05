@@ -35,7 +35,7 @@ interface OrderTrackingViewProps {
 const LIFECYCLE_STEPS: { key: OrderLifecycleStatus; label: string; description: string }[] = [
   { key: 'awaiting_payment', label: 'Checkout Created', description: 'Order created, awaiting Paystack verification' },
   { key: 'payment_verified', label: 'Order Placed', description: 'Payment verified & carrier dispatch active' },
-  { key: 'completed', label: 'Order Completed', description: 'Customer confirmed bundle received' }
+  { key: 'completed', label: 'Delivered', description: 'Automatically verified delivered by carrier network' }
 ];
 
 export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
@@ -50,7 +50,6 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isCompletingOrder, setIsCompletingOrder] = useState(false);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
@@ -224,14 +223,31 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
       setVerifyNotice(null);
     }
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(activeOrder.id)}`);
+      const endpoint = silent
+        ? `/api/orders/${encodeURIComponent(activeOrder.id)}`
+        : `/api/orders/${encodeURIComponent(activeOrder.id)}/track`;
+      const res = await fetch(endpoint, silent ? undefined : { method: 'POST' });
       if (res.ok) {
-        const updated = await res.json();
-        setActiveOrder(updated);
-        setMatchedOrders(prev => prev.map(o => (o.id === updated.id ? updated : o)));
-        saveToRecentOrders(updated);
-        saveOrderToFirestore(updated).catch(() => {});
-        if (onOrderUpdated) onOrderUpdated(updated);
+        const payload = await res.json();
+        const updated: OrderRecord | null = payload?.order || (payload?.id ? payload : null);
+        if (updated) {
+          setActiveOrder(updated);
+          setMatchedOrders(prev => prev.map(o => (o.id === updated.id ? updated : o)));
+          saveToRecentOrders(updated);
+          saveOrderToFirestore(updated).catch(() => {});
+          if (onOrderUpdated) onOrderUpdated(updated);
+          if (!silent) {
+            if (updated.lifecycleStatus === 'completed') {
+              setVerifyNotice(
+                `Delivery verified! Order ${updated.id} is delivered and ${updated.recipientPhone} is ready for new orders.`
+              );
+            } else {
+              setVerifyNotice(
+                `Live carrier status synced: ${updated.providerEta || updated.lifecycleStatus.replace('_', ' ')}.`
+              );
+            }
+          }
+        }
       } else if (!silent) {
         const fsList = await lookupOrdersInFirestore(activeOrder.id);
         if (fsList[0]) {
@@ -255,45 +271,16 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
       activeOrder.lifecycleStatus === 'refunded' ||
       activeOrder.lifecycleStatus === 'failed';
     if (isTerminal) return;
+
     handleRefresh(true);
-  }, [activeOrder?.id]);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      handleRefresh(true);
+    }, 15_000);
 
-  const handleConfirmOrderCompleted = async () => {
-    if (!activeOrder) return;
-    setIsCompletingOrder(true);
-    setVerifyNotice(null);
-    try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(activeOrder.id)}/confirm-completed`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const data = await res.json();
-      let updated: OrderRecord | null = res.ok && data?.order ? data.order : null;
-
-      if (!updated) {
-        updated = {
-          ...activeOrder,
-          fulfillmentStatus: 'delivered',
-          lifecycleStatus: 'completed',
-          providerEta: 'Completed by customer',
-          updatedAt: new Date().toISOString()
-        };
-      }
-
-      setActiveOrder(updated);
-      setMatchedOrders(prev => prev.map(o => (o.id === updated!.id ? updated! : o)));
-      saveToRecentOrders(updated);
-      await saveOrderToFirestore(updated).catch(() => {});
-      if (onOrderUpdated) onOrderUpdated(updated);
-      setVerifyNotice(
-        `Order ${updated.id} marked as completed! You can now place a new order for ${updated.recipientPhone} anytime.`
-      );
-    } catch {
-      setVerifyNotice('Could not mark order completed right now. Please check your connection and try again.');
-    } finally {
-      setIsCompletingOrder(false);
-    }
-  };
+    return () => window.clearInterval(intervalId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeOrder?.id, activeOrder?.lifecycleStatus]);
 
   const handleCopyOrderId = async (id: string) => {
     try {
@@ -499,7 +486,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                         }`}
                       >
                         {ord.lifecycleStatus === 'completed'
-                          ? 'Order Completed'
+                          ? 'Delivered'
                           : ord.lifecycleStatus === 'refunded'
                           ? 'Refunded'
                           : ord.lifecycleStatus === 'failed'
@@ -691,7 +678,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                 </div>
               )}
 
-            {/* Customer Confirmation Card */}
+            {/* Automatic Carrier Delivery Verification Card */}
             {activeOrder.paymentStatus === 'verified' &&
               activeOrder.lifecycleStatus !== 'completed' &&
               activeOrder.lifecycleStatus !== 'refunded' &&
@@ -700,20 +687,20 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                   <div className="text-xs text-slate-800 dark:text-slate-100 space-y-1">
                     <div className="font-bold flex items-center gap-1.5 text-sm">
                       <ShieldCheck className="w-4 h-4 bb-theme-text shrink-0" />
-                      <span>Order Placed — Confirm Once Received</span>
+                      <span>Automatic Carrier Verification Active</span>
                     </div>
                     <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                      To prevent duplicate orders, <strong className="font-mono">{activeOrder.recipientPhone}</strong> cannot place another bundle order until you confirm delivery by clicking <strong>Order Completed</strong>.
+                      Our system automatically checks live carrier delivery for <strong className="font-mono">{activeOrder.recipientPhone}</strong> and marks this order delivered once the bundle arrives — no manual confirmation needed.
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={handleConfirmOrderCompleted}
-                    disabled={isCompletingOrder}
+                    onClick={() => handleRefresh(false)}
+                    disabled={isRefreshing}
                     className="min-h-[42px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 shadow-sm transition-colors"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{isCompletingOrder ? 'Completing...' : 'Order Completed'}</span>
+                    <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                    <span>{isRefreshing ? 'Checking...' : 'Check Delivery Now'}</span>
                   </button>
                 </div>
               )}
@@ -731,7 +718,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                     <span>Manual Review in Progress</span>
                   </div>
                   <p>
-                    Payment was confirmed and your order was placed. Our desk is assisting with dispatch — once your data arrives, click Order Completed above.
+                    Payment was confirmed and your order was placed. Our desk is assisting with dispatch and carrier delivery is verified automatically.
                   </p>
                 </div>
               )}

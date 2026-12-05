@@ -19,15 +19,21 @@ import {
   MessageCircle,
   Scale,
   X,
-  Trophy
+  Trophy,
+  Share2,
+  Store
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { DataBundle, MobileNetwork, OrderRecord, PublicPromoSummary } from '../types';
-import { WHATSAPP_GROUP_URL, WHATSAPP_SUPPORT_URL } from '../lib/whatsapp';
 import { AppView } from './Navbar';
 import { SmartBundleFinder } from './SmartBundleFinder';
 import { BundleActivityAnalytics } from './BundleActivityAnalytics';
 import { DeliveryTruckTrack } from './DeliveryTruckTrack';
+import { WhatsAppRolloutLauncher } from './WhatsAppRolloutLauncher';
+import { ReferralProgramCard } from './ReferralProgramCard';
+import { SmoothNumber } from './SmoothNumber';
+import { useAuth } from '../context/AuthContext';
+import { fetchMyReferrals } from '../lib/referrals';
 
 interface MarketplaceCatalogueProps {
   products: DataBundle[];
@@ -42,6 +48,8 @@ interface MarketplaceCatalogueProps {
   onOpenBulkPurchase: () => void;
   onOpenContacts: () => void;
   onOpenChatAdmin?: () => void;
+  onOpenAuth?: () => void;
+  onOpenReferrals?: () => void;
   onNavigate: (view: AppView) => void;
   networkStatus: {
     mtnEnabled: boolean;
@@ -80,6 +88,8 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
   onOpenBulkPurchase,
   onOpenContacts,
   onOpenChatAdmin,
+  onOpenAuth,
+  onOpenReferrals,
   onNavigate,
   networkStatus,
   promosVisible = false,
@@ -91,12 +101,77 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
   onTrackOrder,
   onQuickBuyPhone
 }) => {
+  const { user, isAuthenticated } = useAuth();
   const [hubTab, setHubTab] = useState<HubTab>('bundles');
   const [filterValidity, setFilterValidity] = useState<'all' | 'non-expiry' | '30-days'>('all');
   const [sortBy, setSortBy] = useState<'default' | 'price-asc' | 'volume-desc' | 'value-asc'>('default');
   const [copiedPromoCode, setCopiedPromoCode] = useState<string | null>(null);
   const [compareBundleIds, setCompareBundleIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [myReferralCode, setMyReferralCode] = useState<string>('');
+  const [copiedShareBundleId, setCopiedShareBundleId] = useState<string | null>(null);
+  const [shareToast, setShareToast] = useState<{
+    bundleLabel: string;
+    shareUrl: string;
+    whatsappUrl: string;
+    hasReferral: boolean;
+  } | null>(null);
+  const [simWeeklyOrders, setSimWeeklyOrders] = useState<number>(25);
+  const [simMarkupGhs, setSimMarkupGhs] = useState<number>(1.5);
+
+  React.useEffect(() => {
+    let active = true;
+    if (!isAuthenticated || !user?.uid) {
+      setMyReferralCode('');
+      return;
+    }
+    fetchMyReferrals()
+      .then((res) => {
+        if (active && res?.referralCode) {
+          setMyReferralCode(res.referralCode);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, user?.uid]);
+
+  const handleShareBundle = (bundle: DataBundle) => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    params.set('bundle', bundle.id);
+    if (myReferralCode) {
+      params.set('ref', myReferralCode);
+    }
+    const shareUrl = `${window.location.origin}/?${params.toString()}`;
+    const bundleLabel = `${bundle.network} ${bundle.volumeGb} GB (GH₵ ${bundle.priceGhs.toFixed(2)})`;
+    const waMessage = myReferralCode
+      ? `Check out ${bundleLabel} on BundleBayGH — direct non-expiry data! Order here (${myReferralCode}): ${shareUrl}`
+      : `Check out ${bundleLabel} on BundleBayGH — direct non-expiry data! Order here: ${shareUrl}`;
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(shareUrl).catch(() => {});
+    }
+    setCopiedShareBundleId(bundle.id);
+    setTimeout(() => {
+      setCopiedShareBundleId((prev) => (prev === bundle.id ? null : prev));
+    }, 2200);
+
+    setShareToast({
+      bundleLabel,
+      shareUrl,
+      whatsappUrl,
+      hasReferral: Boolean(myReferralCode)
+    });
+    setTimeout(() => {
+      setShareToast((prev) => (prev?.shareUrl === shareUrl ? null : prev));
+    }, 5500);
+  };
+
+  const monthlyEstimatedProfitGhs = simWeeklyOrders * simMarkupGhs * 4;
+  const weeklyEstimatedProfitGhs = simWeeklyOrders * simMarkupGhs;
 
   const toggleCompareBundle = (bundleId: string) => {
     setCompareBundleIds((prev) => {
@@ -423,6 +498,33 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
             className="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border bb-card-border bb-card-border-hover text-slate-600 dark:text-slate-300 hover:text-[var(--bb-accent-text)] transition-colors cursor-pointer shrink-0"
           >
             <BellRing className="w-4 h-4" />
+          </motion.button>
+
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.94 }}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleShareBundle(bundle);
+            }}
+            aria-label={`Share direct link for ${bundle.network} ${bundle.volumeGb} GB`}
+            title={
+              myReferralCode
+                ? 'Copy shareable bundle + referral link'
+                : 'Copy direct bundle link to share'
+            }
+            className={`min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer shrink-0 ${
+              copiedShareBundleId === bundle.id
+                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
+                : 'bb-card-border bb-card-border-hover text-slate-600 dark:text-slate-300 hover:text-[var(--bb-accent-text)]'
+            }`}
+          >
+            {copiedShareBundleId === bundle.id ? (
+              <Check className="w-4 h-4" />
+            ) : (
+              <Share2 className="w-4 h-4" />
+            )}
           </motion.button>
         </div>
       </motion.div>
@@ -752,39 +854,102 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
                           <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-400">
-                          Instant restock updates &amp; direct support.
+                          Tap the WhatsApp button to open Group Link or Chat Admin.
                         </p>
                       </div>
-                      <div className="flex items-center gap-4 text-xs font-semibold">
-                        <a
-                          href={WHATSAPP_GROUP_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:underline"
+                      <div className="flex items-center justify-end">
+                        <WhatsAppRolloutLauncher
+                          variant="inline"
+                          onOpenChatAdmin={onOpenChatAdmin}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4. Refer & Earn GH₵ 1.00 Promo Strip */}
+                  <ReferralProgramCard
+                    variant="compact"
+                    onOpenFull={onOpenReferrals}
+                    onOpenAuth={onOpenAuth}
+                  />
+
+                  {/* 5. Interactive Reseller / Agent Storefront Profit Simulator */}
+                  <div className="rounded-3xl border bb-card-border bb-surface-card p-5 sm:p-6 shadow-sm">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                      <div className="lg:col-span-6 space-y-2.5">
+                        <div className="inline-flex items-center gap-2 text-xs font-bold bb-theme-text">
+                          <Store className="w-4 h-4 shrink-0" />
+                          <span>Reseller &amp; Campus Agent Program</span>
+                        </div>
+                        <h3 className="font-display text-lg sm:text-xl font-bold text-slate-950 dark:text-white tracking-tight">
+                          Launch Your Own Data Website in 60 Seconds
+                        </h3>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          Turn friends, classmates, and WhatsApp contacts into repeat customers. Set your own profit markup per GB and share a dedicated storefront link (<span className="font-mono">/agent/yourname</span>)—BundleBay handles delivery automatically.
+                        </p>
+
+                        <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <label className="block space-y-1.5">
+                            <span className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                              <span>Orders / Week</span>
+                              <span className="font-mono font-bold bb-theme-text tabular-nums">
+                                {simWeeklyOrders} orders
+                              </span>
+                            </span>
+                            <input
+                              type="range"
+                              min={5}
+                              max={120}
+                              step={5}
+                              value={simWeeklyOrders}
+                              onChange={(e) => setSimWeeklyOrders(Number(e.target.value))}
+                              className="w-full accent-[var(--bb-500)] cursor-pointer"
+                            />
+                          </label>
+
+                          <label className="block space-y-1.5">
+                            <span className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                              <span>Your Profit / Order</span>
+                              <span className="font-mono font-bold bb-theme-text tabular-nums">
+                                GH₵ {simMarkupGhs.toFixed(2)}
+                              </span>
+                            </span>
+                            <input
+                              type="range"
+                              min={0.5}
+                              max={4}
+                              step={0.5}
+                              value={simMarkupGhs}
+                              onChange={(e) => setSimMarkupGhs(Number(e.target.value))}
+                              className="w-full accent-[var(--bb-500)] cursor-pointer"
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-6 rounded-2xl border bb-card-border bb-surface-tint p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Estimated Monthly Profit
+                          </span>
+                          <div className="font-display text-3xl font-extrabold bb-theme-text">
+                            <SmoothNumber value={monthlyEstimatedProfitGhs} prefix="GH₵ " decimals={2} />
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                            <SmoothNumber value={weeklyEstimatedProfitGhs} prefix="GH₵ " decimals={2} /> / week at {simWeeklyOrders} sales
+                          </p>
+                        </div>
+
+                        <motion.button
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.97 }}
+                          type="button"
+                          onClick={() => onNavigate('agent-portal')}
+                          className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-xl bb-btn-cta text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          <span>Join Group</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                        {onOpenChatAdmin ? (
-                          <button
-                            type="button"
-                            onClick={onOpenChatAdmin}
-                            className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline cursor-pointer"
-                          >
-                            <span>Chat Admin</span>
-                            <ChevronRight className="w-3 h-3" />
-                          </button>
-                        ) : (
-                          <a
-                            href={WHATSAPP_SUPPORT_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:underline"
-                          >
-                            <span>Chat Admin</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
+                          <span>Launch Agent Site</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </motion.button>
                       </div>
                     </div>
                   </div>
@@ -1224,6 +1389,50 @@ export const MarketplaceCatalogue: React.FC<MarketplaceCatalogueProps> = ({
               </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Bundle Link Copied Toast (smooth spring feedback + 1-tap WhatsApp forward) */}
+      <AnimatePresence>
+        {shareToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            className="fixed bottom-16 left-4 right-16 sm:right-auto sm:left-6 lg:bottom-6 z-40 max-w-sm rounded-2xl border bb-card-border bb-surface-card shadow-2xl px-4 py-3 flex items-center justify-between gap-3 no-print"
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-950 dark:text-white flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span className="truncate">Link Copied · {shareToast.bundleLabel}</span>
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                {shareToast.hasReferral
+                  ? 'Your referral code is embedded automatically.'
+                  : 'Anyone who opens it jumps straight to checkout.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href={shareToast.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap"
+              >
+                <Share2 className="w-3 h-3" />
+                <span>WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setShareToast(null)}
+                aria-label="Dismiss copied link notice"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </section>

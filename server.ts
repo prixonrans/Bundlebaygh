@@ -44,7 +44,10 @@ import {
   GiftVoucherRecord,
   PersistedAiChatMessage,
   VerifiedNumberRecord,
-  DeferredVerificationState
+  DeferredVerificationState,
+  ReferralRecord,
+  ReferralSummary,
+  ReferralMaskedFriend
 } from './src/types';
 import {
   verifyMtnNumbersBulk,
@@ -200,6 +203,7 @@ for (const envKey of [
   'ADMIN_DEV_PASSWORD',
   'ADMIN_DEV_PRIVATE_KEY',
   'ORDER_CANCEL_CODE',
+  'ADMIN_PURCHASE_CODE',
   'SESSION_SECRET',
   'SUPER_ADMIN_EMAIL'
 ]) {
@@ -577,6 +581,97 @@ let adminUsers: UserAccount[] = [
 ];
 
 let adminInvitations: AdminInvitation[] = [];
+let superAdminPurchaseEmails: string[] = [];
+
+const adminPurchaseFailedAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function normalizeAdminPurchaseEmail(raw?: string | null): string {
+  const clean = String(raw || '').trim().toLowerCase();
+  if (!clean || clean.length > 150) return '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return '';
+  return clean;
+}
+
+function getPrimarySuperAdminEmail(): string {
+  return normalizeAdminPurchaseEmail(process.env.SUPER_ADMIN_EMAIL || 'coverup812@gmail.com') || 'coverup812@gmail.com';
+}
+
+function getAdminPurchaseCode(): string {
+  return cleanEnvSecret(process.env.ADMIN_PURCHASE_CODE);
+}
+
+function getAuthorizedSuperAdminPurchaseEmails(): {
+  primaryEmail: string;
+  activeSuperAdminEmails: string[];
+  assignedEmails: string[];
+  allEligibleEmails: string[];
+} {
+  const primaryEmail = getPrimarySuperAdminEmail();
+  const activeSet = new Set<string>();
+  for (const adm of adminUsers) {
+    if (adm.role === 'super_admin' && adm.status !== 'suspended') {
+      const norm = normalizeAdminPurchaseEmail(adm.email);
+      if (norm && norm !== 'admin@bundlebay.com.gh' && norm !== primaryEmail) {
+        activeSet.add(norm);
+      }
+    }
+  }
+  const assignedSet = new Set<string>();
+  for (const e of superAdminPurchaseEmails) {
+    const norm = normalizeAdminPurchaseEmail(e);
+    if (norm) assignedSet.add(norm);
+  }
+  const allSet = new Set<string>([primaryEmail, ...activeSet, ...assignedSet]);
+  return {
+    primaryEmail,
+    activeSuperAdminEmails: Array.from(activeSet),
+    assignedEmails: Array.from(assignedSet),
+    allEligibleEmails: Array.from(allSet)
+  };
+}
+
+function isEligibleForSuperAdminPurchase(email?: string | null): boolean {
+  const norm = normalizeAdminPurchaseEmail(email);
+  if (!norm) return false;
+  return getAuthorizedSuperAdminPurchaseEmails().allEligibleEmails.includes(norm);
+}
+
+function verifyAdminPurchaseCodeSecret(provided?: string | null): { valid: boolean; configured: boolean } {
+  const expected = getAdminPurchaseCode();
+  if (!expected) {
+    return { valid: false, configured: false };
+  }
+  const cleanProvided = cleanEnvSecret(provided);
+  if (!cleanProvided) {
+    return { valid: false, configured: true };
+  }
+  const valid = timingSafeHexEqual(hashSecret(cleanProvided), hashSecret(expected));
+  return { valid, configured: true };
+}
+
+function checkAdminPurchaseLockout(key: string): { locked: boolean; retryAfterMinutes?: number } {
+  const rec = adminPurchaseFailedAttempts.get(key);
+  if (!rec) return { locked: false };
+  if (Date.now() > rec.resetAt) {
+    adminPurchaseFailedAttempts.delete(key);
+    return { locked: false };
+  }
+  if (rec.count >= 6) {
+    return { locked: true, retryAfterMinutes: Math.max(1, Math.ceil((rec.resetAt - Date.now()) / 60000)) };
+  }
+  return { locked: false };
+}
+
+function recordAdminPurchaseFailure(key: string) {
+  const now = Date.now();
+  const existing = adminPurchaseFailedAttempts.get(key);
+  if (!existing || now > existing.resetAt) {
+    adminPurchaseFailedAttempts.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+  } else {
+    existing.count += 1;
+  }
+}
+
 let adminAuditLogs: AdminAuditLog[] = [
   {
     id: 'log_init_01',
@@ -764,6 +859,7 @@ const GIFT_VOUCHERS_FILE = path.resolve(DATA_DIR, '.gift_vouchers.json');
 const AI_CONVERSATIONS_FILE = path.resolve(DATA_DIR, '.ai_conversations.json');
 const ADMIN_AI_CONVERSATIONS_FILE = path.resolve(DATA_DIR, '.admin_ai_conversations.json');
 const VERIFIED_NUMBERS_FILE = path.resolve(DATA_DIR, '.verified_numbers.json');
+const REFERRALS_FILE = path.resolve(DATA_DIR, '.referrals.json');
 
 const WALLET_TOPUP_FEE_RATE = 0.04; // 4% Paystack processing fee on wallet top-ups
 
@@ -780,6 +876,7 @@ let giftVouchers: GiftVoucherRecord[] = [];
 let aiConversationsMap: Record<string, { id: string; userId?: string; userEmail?: string; agentSlug?: string; messages: PersistedAiChatMessage[]; updatedAt: string }> = {};
 let adminAiConversationsMap: Record<string, { id: string; adminEmail: string; messages: PersistedAiChatMessage[]; updatedAt: string }> = {};
 let verifiedNumbersMap: Record<string, VerifiedNumberRecord> = {};
+let referrals: ReferralRecord[] = [];
 
 const firestoreDb = initFirestoreAdmin(FIREBASE_PROJECT_ID, FIREBASE_DATABASE_ID);
 
@@ -1084,7 +1181,8 @@ async function hydrateAllStateFromFirestore(): Promise<void> {
       fsAiChats,
       fsAdminAiChats,
       fsVerifiedNums,
-      fsDeferredVers
+      fsDeferredVers,
+      fsReferrals
     ] = await Promise.all([
       fsGetCollection<OrderRecord>(firestoreDb, 'orders', 2000),
       fsGetCollection<TransactionRecord>(firestoreDb, 'transactions', 2000),
@@ -1096,7 +1194,7 @@ async function hydrateAllStateFromFirestore(): Promise<void> {
       fsGetCollection<SupportTicket>(firestoreDb, 'support_tickets', 1000),
       fsGetCollection<AppNotification>(firestoreDb, 'notifications', 1000),
       fsGetCollection<VerificationLogEntry>(firestoreDb, 'verification_logs', 500),
-      fsGetDoc<{ admins?: UserAccount[]; invitations?: AdminInvitation[] }>(firestoreDb, 'admin_team', 'team'),
+      fsGetDoc<{ admins?: UserAccount[]; invitations?: AdminInvitation[]; superAdminPurchaseEmails?: string[] }>(firestoreDb, 'admin_team', 'team'),
       fsGetCollection<AdminAuditLog>(firestoreDb, 'admin_audit_logs', 1000),
       fsGetCollection<PromoCodeRecord>(firestoreDb, 'promo_codes', 500),
       fsGetCollection<AdminAiRequestNotification>(firestoreDb, 'ai_admin_requests', 1000),
@@ -1106,7 +1204,8 @@ async function hydrateAllStateFromFirestore(): Promise<void> {
       fsGetCollection<any>(firestoreDb, 'ai_conversations', 1000),
       fsGetCollection<any>(firestoreDb, 'admin_ai_conversations', 200),
       fsGetCollection<VerifiedNumberRecord>(firestoreDb, 'verified_numbers', 2000),
-      fsGetCollection<{ orderId: string; deferredVerification: DeferredVerificationState; flaggedForReview?: boolean; flaggedReason?: string }>(firestoreDb, 'deferred_verifications', 1000)
+      fsGetCollection<{ orderId: string; deferredVerification: DeferredVerificationState; flaggedForReview?: boolean; flaggedReason?: string }>(firestoreDb, 'deferred_verifications', 1000),
+      fsGetCollection<ReferralRecord>(firestoreDb, 'referrals', 2000)
     ]);
 
     let loadedCollections = 0;
@@ -1256,7 +1355,19 @@ async function hydrateAllStateFromFirestore(): Promise<void> {
         const resInv = mergeByKey(adminInvitations, fsTeam.invitations, i => i.id, i => new Date(i.createdAt || 0).getTime());
         adminInvitations = resInv.merged;
       }
-      writeJsonAtomic(ADMIN_TEAM_FILE, { admins: adminUsers, invitations: adminInvitations });
+      if (Array.isArray(fsTeam.superAdminPurchaseEmails)) {
+        const mergedEmails = new Set<string>(superAdminPurchaseEmails);
+        for (const raw of fsTeam.superAdminPurchaseEmails) {
+          const norm = normalizeAdminPurchaseEmail(raw);
+          if (norm) mergedEmails.add(norm);
+        }
+        superAdminPurchaseEmails = Array.from(mergedEmails);
+      }
+      writeJsonAtomic(ADMIN_TEAM_FILE, {
+        admins: adminUsers,
+        invitations: adminInvitations,
+        superAdminPurchaseEmails
+      });
     }
 
     if (fsAudit !== null) {
@@ -1358,6 +1469,16 @@ async function hydrateAllStateFromFirestore(): Promise<void> {
       }
     }
 
+    if (fsReferrals !== null) {
+      loadedCollections++;
+      const res = mergeByKey(referrals, fsReferrals, r => r.id, r => new Date(r.updatedAt || r.createdAt || 0).getTime());
+      referrals = res.merged;
+      writeJsonAtomic(REFERRALS_FILE, referrals);
+      if (res.unsyncedLocal.length > 0) {
+        void fsBatchUpsert(firestoreDb, 'referrals', res.unsyncedLocal.map(r => ({ id: r.id, data: r })));
+      }
+    }
+
     seedVerifiedNumbersFromHistory();
     resumePendingDeferredVerifications();
 
@@ -1417,6 +1538,7 @@ function sanitizeOrderForCustomer(order: OrderRecord): OrderRecord {
   delete clean.supplierRefunded;
   delete clean.correlationId;
   delete clean.providerTransactionRef;
+  delete clean.referralCreditDeducted;
   if (clean.verificationResult?.apiStatus === 'deferred_background') {
     clean.verificationResult = {
       ...clean.verificationResult,
@@ -1660,11 +1782,34 @@ registerVerifiedNumberPersistHook((records) => {
   saveVerifiedNumbersRegistry(records);
 });
 
+function markNumberVerifiedFromOrder(rawPhone: string, network: string) {
+  const norm = normalizeGhanaPhoneNumber(rawPhone || '');
+  if (!norm || network !== 'MTN' || !/^0[235][0-9]{8}$/.test(norm)) return;
+  const nowIso = new Date().toISOString();
+  const existing = verifiedNumbersMap[norm];
+  const rec: VerifiedNumberRecord = {
+    normalizedNumber: norm,
+    network: 'MTN',
+    accepted: true,
+    source: existing?.source || 'order_verified',
+    verifiedAt: existing?.verifiedAt || nowIso,
+    expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+    lastUsedAt: nowIso,
+    hitCount: (existing?.hitCount || 0) + 1
+  };
+  verifiedNumbersMap[norm] = rec;
+  seedVerifiedNumbersStore([rec]);
+  if (!SERVER_TEST_MODE) {
+    saveVerifiedNumbersRegistry([rec]);
+  }
+}
+
 function saveAdminTeam() {
   try {
     writeJsonAtomic(ADMIN_TEAM_FILE, {
       admins: adminUsers,
-      invitations: adminInvitations
+      invitations: adminInvitations,
+      superAdminPurchaseEmails
     });
   } catch (e) {
     console.warn('[BundleBay] Failed to persist admin team:', e);
@@ -1673,6 +1818,7 @@ function saveAdminTeam() {
     await fsSetDoc(firestoreDb, 'admin_team', 'team', {
       admins: adminUsers,
       invitations: adminInvitations,
+      superAdminPurchaseEmails,
       updatedAt: new Date().toISOString()
     });
   });
@@ -1861,6 +2007,210 @@ function createAiAdminRequest(params: {
   return item;
 }
 
+function saveReferrals() {
+  try {
+    writeJsonAtomic(REFERRALS_FILE, referrals.slice(0, 2000));
+  } catch (e) {
+    console.warn('[BundleBay] Failed to persist referrals:', e);
+  }
+  scheduleFirestoreCollectionSync('referrals', async () => {
+    await fsBatchUpsert(
+      firestoreDb,
+      'referrals',
+      referrals.slice(0, 1000).map(r => ({ id: r.id, data: r }))
+    );
+  });
+}
+
+function normalizeReferralCode(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, 20);
+}
+
+function generateUniqueReferralCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 25; attempt++) {
+    let suffix = '';
+    for (let i = 0; i < 6; i++) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const candidate = `BB-${suffix}`;
+    if (!customers.some(c => (c.referralCode || '').toUpperCase() === candidate)) {
+      return candidate;
+    }
+  }
+  return `BB-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+}
+
+function ensureCustomerReferralCode(customer: CustomerRecord): string {
+  if (customer.referralCode && /^BB-[A-Z0-9]{4,12}$/.test(customer.referralCode)) {
+    return customer.referralCode;
+  }
+  customer.referralCode = generateUniqueReferralCode();
+  if (typeof customer.referralCreditsGhs !== 'number') customer.referralCreditsGhs = 0;
+  if (typeof customer.referralQualifiedCount !== 'number') customer.referralQualifiedCount = 0;
+  if (typeof customer.referralCycleProgress !== 'number') customer.referralCycleProgress = 0;
+  if (typeof customer.referralTotalEarnedGhs !== 'number') customer.referralTotalEarnedGhs = 0;
+  if (!SERVER_TEST_MODE) {
+    saveCustomers();
+    void persistDocToFirestore('customers', customer.uid, customer);
+  }
+  return customer.referralCode;
+}
+
+function maskReferralFriendName(r: ReferralRecord): string {
+  const rawName = String(r.referredDisplayName || '').trim();
+  if (rawName && !rawName.includes('@')) {
+    const parts = rawName.split(/\s+/);
+    if (parts.length > 1) return `${parts[0]} ${parts[1][0]}.`;
+    return parts[0].length > 3 ? `${parts[0].slice(0, 3)}***` : `${parts[0]}*`;
+  }
+  const email = String(r.referredEmail || '').trim();
+  if (email.includes('@')) {
+    const [local, dom] = email.split('@');
+    return `${local.slice(0, 2)}***@${dom}`;
+  }
+  return 'Invited Friend';
+}
+
+function hasCustomerPlacedVerifiedOrder(customer: CustomerRecord): boolean {
+  const cleanEmail = (customer.email || '').toLowerCase();
+  return orders.some(
+    o =>
+      o.paymentStatus === 'verified' &&
+      ((customer.uid && o.userId === customer.uid) || (cleanEmail && o.userEmail?.toLowerCase() === cleanEmail))
+  );
+}
+
+function buildReferralSummaryForCustomer(customer: CustomerRecord, reqOrigin?: string): ReferralSummary {
+  const referralCode = ensureCustomerReferralCode(customer);
+  const baseOrigin =
+    reqOrigin ||
+    (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL.replace(/\/+$/, '') : 'https://bundlebaygh.com');
+  const shareUrl = `${baseOrigin}/?ref=${encodeURIComponent(referralCode)}`;
+  const myRefs = referrals.filter(r => r.referrerUid === customer.uid);
+  const maskedRefs: ReferralMaskedFriend[] = myRefs
+    .slice(0, 50)
+    .map(r => ({
+      id: r.id,
+      displayName: maskReferralFriendName(r),
+      status: r.status,
+      createdAt: r.createdAt,
+      qualifiedAt: r.qualifiedAt
+    }));
+
+  return {
+    referralCode,
+    shareUrl,
+    creditsGhs: Number((customer.referralCreditsGhs || 0).toFixed(2)),
+    cycleProgress: Math.max(0, Math.min(4, Number(customer.referralCycleProgress || 0))),
+    cycleTarget: 5,
+    totalQualifiedFriends: Number(customer.referralQualifiedCount || myRefs.filter(r => r.status === 'qualified').length),
+    totalInvitedFriends: myRefs.length,
+    totalEarnedGhs: Number((customer.referralTotalEarnedGhs || 0).toFixed(2)),
+    referredByCode: customer.referredByCode,
+    hasPlacedFirstOrder: hasCustomerPlacedVerifiedOrder(customer),
+    referrals: maskedRefs
+  };
+}
+
+function attributeReferralForCustomer(
+  customer: CustomerRecord,
+  rawCode: string,
+  options?: { phoneHint?: string; skipPersist?: boolean }
+): { ok: boolean; error?: string; referral?: ReferralRecord } {
+  const cleanCode = normalizeReferralCode(rawCode);
+  if (!cleanCode) {
+    return { ok: false, error: 'Please enter a valid referral code.' };
+  }
+
+  const referrer = customers.find(c => (c.referralCode || '').toUpperCase() === cleanCode);
+  if (!referrer) {
+    return { ok: false, error: 'Referral code not found. Double-check the code with your friend.' };
+  }
+
+  // Strict self-referral prevention across UID, email, and normalized phone
+  const custEmail = (customer.email || '').trim().toLowerCase();
+  const refEmail = (referrer.email || '').trim().toLowerCase();
+  const custPhone = normalizeGhanaPhoneNumber(options?.phoneHint || customer.phone || '');
+  const refPhone = normalizeGhanaPhoneNumber(referrer.phone || '');
+
+  if (
+    referrer.uid === customer.uid ||
+    (custEmail && refEmail && custEmail === refEmail) ||
+    (/^0[235][0-9]{8}$/.test(custPhone) && /^0[235][0-9]{8}$/.test(refPhone) && custPhone === refPhone)
+  ) {
+    return { ok: false, error: 'You cannot apply your own referral code.' };
+  }
+
+  if (customer.referredByUid) {
+    if (customer.referredByUid === referrer.uid) {
+      const existingSame = referrals.find(r => r.referredUid === customer.uid && r.referrerUid === referrer.uid);
+      return { ok: true, referral: existingSame };
+    }
+    return { ok: false, error: 'A referral code is already linked to your account.' };
+  }
+
+  if (hasCustomerPlacedVerifiedOrder(customer)) {
+    return { ok: false, error: 'Referral codes can only be applied before your first paid order.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  const newRef: ReferralRecord = {
+    id: `REF-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+    referrerUid: referrer.uid,
+    referrerCode: referrer.referralCode || cleanCode,
+    referredUid: customer.uid,
+    referredEmail: customer.email,
+    referredDisplayName: customer.displayName,
+    referredPhone: /^0[235][0-9]{8}$/.test(custPhone) ? custPhone : undefined,
+    status: 'joined',
+    createdAt: nowIso,
+    updatedAt: nowIso
+  };
+
+  referrals.unshift(newRef);
+  customer.referredByUid = referrer.uid;
+  customer.referredByCode = referrer.referralCode || cleanCode;
+
+  if (!options?.skipPersist && !SERVER_TEST_MODE) {
+    saveReferrals();
+    saveCustomers();
+    void Promise.all([
+      persistDocToFirestore('referrals', newRef.id, newRef),
+      persistDocToFirestore('customers', customer.uid, customer)
+    ]);
+  }
+
+  return { ok: true, referral: newRef };
+}
+
+function notifyAdminOfUnverifiedMtnOrder(order: OrderRecord, reasonText?: string, skipPersist = false) {
+  const alreadyNotified = aiAdminRequests.some(
+    r => r.relatedOrderId === order.id && r.title.startsWith('Unverified MTN Order')
+  );
+  if (alreadyNotified) return;
+
+  const cleanReason = reasonText || order.unverifiedMtnReason || 'Number not verified under MTN Up2U';
+  createAiAdminRequest({
+    category: 'order_issue',
+    priority: 'high',
+    title: `Unverified MTN Order (${order.recipientPhone})`,
+    summary: `Order ${order.id} (${order.bundleName}, GH₵ ${Number(order.priceGhs).toFixed(2)}) was placed for unverified MTN number ${order.recipientPhone}. Early delivery is not guaranteed — admin review/handling needed. Details: ${cleanReason}.`,
+    customerMessage: `Customer placed unverified MTN order ${order.id} for ${order.recipientPhone} after delivery-delay notice.`,
+    customerName: order.customerName,
+    customerEmail: order.userEmail,
+    customerPhone: order.recipientPhone,
+    relatedOrderId: order.id,
+    agentId: order.agentId,
+    agentSlug: order.agentSlug,
+    skipPersist
+  });
+}
+
 function evaluatePromoCode(rawCode: string, basePriceGhs: number): {
   valid: boolean;
   promo?: PromoCodeRecord;
@@ -2025,6 +2375,15 @@ try {
     if (Array.isArray(parsed?.invitations)) {
       adminInvitations = parsed.invitations;
     }
+    if (Array.isArray(parsed?.superAdminPurchaseEmails)) {
+      superAdminPurchaseEmails = Array.from(
+        new Set(
+          parsed.superAdminPurchaseEmails
+            .map((e: any) => normalizeAdminPurchaseEmail(e))
+            .filter(Boolean)
+        )
+      );
+    }
   }
   if (fs.existsSync(ADMIN_AUDIT_FILE)) {
     const parsed = JSON.parse(fs.readFileSync(ADMIN_AUDIT_FILE, 'utf-8'));
@@ -2061,6 +2420,10 @@ try {
   if (fs.existsSync(VERIFIED_NUMBERS_FILE)) {
     const parsed = JSON.parse(fs.readFileSync(VERIFIED_NUMBERS_FILE, 'utf-8'));
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) verifiedNumbersMap = parsed;
+  }
+  if (fs.existsSync(REFERRALS_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(REFERRALS_FILE, 'utf-8'));
+    if (Array.isArray(parsed)) referrals = parsed;
   }
   seedVerifiedNumbersFromHistory();
   setTimeout(() => resumePendingDeferredVerifications(), 1200).unref?.();
@@ -3101,6 +3464,30 @@ function findOrProvisionVerifiedCustomer(params: { uid: string; email: string; d
   return created;
 }
 
+async function resolveVerifiedFirebaseUser(req: Request): Promise<VerifiedFirebaseUser | null> {
+  const authHeader = String(req.headers.authorization || '');
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (bearer) {
+    const verifiedUser = await verifyFirebaseIdToken(bearer);
+    if (verifiedUser) return verifiedUser;
+  }
+
+  if (SERVER_TEST_MODE) {
+    const testEmail = String(req.headers['x-user-email'] || '').trim().toLowerCase();
+    const testUid = String(req.headers['x-user-id'] || '').trim();
+    if (testEmail) {
+      return {
+        uid: testUid || `test_${testEmail}`,
+        email: testEmail,
+        emailVerified: true,
+        name: String(req.headers['x-user-name'] || '').trim() || undefined
+      };
+    }
+  }
+
+  return null;
+}
+
 async function resolveAuthenticatedCustomer(req: Request): Promise<CustomerRecord | null> {
   const authHeader = String(req.headers.authorization || '');
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -3303,16 +3690,24 @@ async function verifyWalletTopUpByReference(
 
 // Get signed-in customer's live wallet balance & ledger
 app.get('/api/wallet/me', async (req: Request, res: Response) => {
+  const verifiedFbUser = await resolveVerifiedFirebaseUser(req);
   const customer = await resolveAuthenticatedCustomer(req);
   if (!customer) {
     return res.status(401).json({ error: 'Sign in to your account to view your wallet balance.' });
   }
+  const canUseAdminPurchase = Boolean(
+    verifiedFbUser?.email && isEligibleForSuperAdminPurchase(verifiedFbUser.email)
+  );
   const customerTxns = getCustomerWalletTransactions(customer).slice(0, 60);
   res.json({
     walletBalanceGhs: Number((customer.walletBalanceGhs || 0).toFixed(2)),
     feeRate: WALLET_TOPUP_FEE_RATE,
     customer,
-    transactions: customerTxns
+    transactions: customerTxns,
+    canUseAdminPurchase,
+    ...(canUseAdminPurchase
+      ? { adminPurchaseCodeConfigured: Boolean(getAdminPurchaseCode()) }
+      : {})
   });
 });
 
@@ -3787,8 +4182,22 @@ app.post('/api/vouchers/:id/revoke', async (req: Request, res: Response) => {
 
 // Create initial order awaiting payment (or instant Wallet purchase)
 app.post('/api/orders/create', async (req: Request, res: Response) => {
-  const { bundleId, recipientPhone, userEmail, userId, verificationResult, promoCode, paymentMethod, agentSlug } = req.body;
+  const {
+    bundleId,
+    recipientPhone,
+    userEmail,
+    userId,
+    verificationResult,
+    promoCode,
+    paymentMethod,
+    agentSlug,
+    acknowledgeUnverifiedMtn,
+    useReferralCredit,
+    referralCode,
+    adminPurchaseCode
+  } = req.body;
   const isWalletPayment = paymentMethod === 'wallet';
+  const isAdminCodePayment = paymentMethod === 'admin_code';
 
   if (systemConfig.maintenanceMode && !isTestRequest(req)) {
     return res.status(503).json({
@@ -3875,12 +4284,13 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
 
   const normalizedNumber = normalizeGhanaPhoneNumber(phoneCheck.formattedNumber);
 
-  // Prevent duplicate orders for the same number until customer confirms "Order Completed" in Track Order
+  // Prevent duplicate orders for the same number while an active verified order is still delivering
+  // Automatically checks live DataSika delivery status first so delivered orders unlock immediately
   if (!isTestRequest(req)) {
     const activeOrder = await findUncompletedOrderForPhone(normalizedNumber);
     if (activeOrder) {
       return res.status(400).json({
-        error: `Order ${activeOrder.id} is already placed for ${normalizedNumber}. Once you receive your data, go to Track Order and click "Order Completed" before buying another bundle for this number to prevent duplicate orders.`
+        error: `Order ${activeOrder.id} is still delivering to ${normalizedNumber} (${activeOrder.bundleName}). BundleBay checks carrier delivery status automatically — you can place another bundle as soon as this order finishes delivering.`
       });
     }
   }
@@ -3888,6 +4298,9 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
   // Section 2: For MTN bundles, verify recipient eligibility via DataSika (with stored 90-day registry check)
   // After 13s or busy/rate-limited gateway in live mode, proceed seamlessly and continue verification in background
   let finalVerification = verificationResult;
+  let isUnverifiedMtnOrder = false;
+  let unverifiedMtnReason: string | undefined;
+
   if (product.network === 'MTN') {
     const isTest = isTestRequest(req);
     if (!finalVerification) {
@@ -3936,9 +4349,15 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
     }
 
     if (!finalVerification.accepted) {
-      return res.status(400).json({
-        error: finalVerification.reason || 'The beneficiary phone number is not allowed for MTN Up2U.'
-      });
+      if (!isTest && acknowledgeUnverifiedMtn) {
+        isUnverifiedMtnOrder = true;
+        unverifiedMtnReason = finalVerification.reason || 'Number is not yet verified under MTN Up2U.';
+      } else {
+        return res.status(400).json({
+          requiresUnverifiedConfirmation: true,
+          error: finalVerification.reason || 'The beneficiary phone number is not verified under MTN Up2U.'
+        });
+      }
     }
 
     if (
@@ -3966,7 +4385,60 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
   }
 
   let walletCustomer: CustomerRecord | null = null;
-  if (isWalletPayment) {
+  let adminPurchaseFbUser: VerifiedFirebaseUser | null = null;
+
+  if (isAdminCodePayment) {
+    if (!apiStatusCheckForWalletOrder(req)) {
+      return res.status(400).json({
+        error: 'API Gateway Not Linked: Live carrier dispatch credentials are not configured on this server.'
+      });
+    }
+    adminPurchaseFbUser = await resolveVerifiedFirebaseUser(req);
+    if (!adminPurchaseFbUser || !adminPurchaseFbUser.email) {
+      return res.status(401).json({ error: 'Please sign in with an authorized Super Admin account to use Admin Purchase Code.' });
+    }
+    if (!isEligibleForSuperAdminPurchase(adminPurchaseFbUser.email)) {
+      logAdminAction(
+        adminPurchaseFbUser.email,
+        'customer',
+        'UNAUTHORIZED_ADMIN_PURCHASE_ATTEMPT',
+        { uid: adminPurchaseFbUser.uid, recipientPhone: phoneCheck.formattedNumber, bundleId: product.id },
+        adminPurchaseFbUser.email,
+        'Non-super-admin account attempted to use admin_code checkout'
+      );
+      return res.status(403).json({
+        error: 'Access denied: Only Super Admin and assigned Super Admin emails may use the Admin Purchase Code.'
+      });
+    }
+
+    const lockoutKey = `${adminPurchaseFbUser.email}:${req.ip || 'unknown'}`;
+    const lockout = checkAdminPurchaseLockout(lockoutKey);
+    if (lockout.locked) {
+      return res.status(429).json({
+        error: `Too many invalid Admin Purchase Code attempts. Please wait ${lockout.retryAfterMinutes} minute(s) before trying again.`
+      });
+    }
+
+    const codeCheck = verifyAdminPurchaseCodeSecret(adminPurchaseCode);
+    if (!codeCheck.configured) {
+      return res.status(503).json({
+        error: 'Super Admin Purchase Code is not configured on the server yet. Set ADMIN_PURCHASE_CODE in your environment variables (.env).'
+      });
+    }
+    if (!codeCheck.valid) {
+      recordAdminPurchaseFailure(lockoutKey);
+      logAdminAction(
+        adminPurchaseFbUser.email,
+        'super_admin',
+        'ADMIN_PURCHASE_CODE_INVALID',
+        { uid: adminPurchaseFbUser.uid, recipientPhone: phoneCheck.formattedNumber, bundleId: product.id },
+        adminPurchaseFbUser.email,
+        'Invalid Admin Purchase Code entered during customer checkout'
+      );
+      return res.status(403).json({ error: 'Invalid Super Admin purchase code.' });
+    }
+    adminPurchaseFailedAttempts.delete(lockoutKey);
+  } else if (isWalletPayment) {
     if (!apiStatusCheckForWalletOrder(req)) {
       return res.status(400).json({
         error: 'API Gateway Not Linked: Live carrier dispatch credentials are not configured on this server.'
@@ -3978,8 +4450,18 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
     }
   }
 
+  const authCustomer = walletCustomer || (await resolveAuthenticatedCustomer(req));
+  if (referralCode && authCustomer && !authCustomer.referredByUid) {
+    attributeReferralForCustomer(authCustomer, String(referralCode), {
+      phoneHint: normalizedNumber,
+      skipPersist: isTestRequest(req)
+    });
+  }
+
   const orderId = generateOrderId(matchedAgent ? 'ORD' : 'BB');
-  const paymentReference = isWalletPayment
+  const paymentReference = isAdminCodePayment
+    ? `${matchedAgent ? 'AG_ADMCODE' : 'BB_ADMCODE'}_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+    : isWalletPayment
     ? `${matchedAgent ? 'AG_WALLET' : 'BB_WALLET'}_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`
     : `${matchedAgent ? 'AG_PST' : 'BB_PST'}_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
   const idempotencyKey = crypto.randomUUID();
@@ -3993,16 +4475,35 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
   let originalPriceGhs: number | undefined;
   let appliedPromoCode: string | undefined;
   let discountGhs: number | undefined;
+  let referralCreditUsedGhs = 0;
 
-  if (promoCode && String(promoCode).trim()) {
-    const evalResult = evaluatePromoCode(String(promoCode), unitPriceWithAgent);
-    if (!evalResult.valid) {
-      return res.status(400).json({ error: evalResult.error || 'Invalid promo code.' });
-    }
+  if (isAdminCodePayment) {
     originalPriceGhs = unitPriceWithAgent;
-    finalPriceGhs = evalResult.finalPriceGhs;
-    discountGhs = evalResult.discountGhs;
-    appliedPromoCode = evalResult.promo!.code;
+    finalPriceGhs = 0;
+    discountGhs = unitPriceWithAgent;
+  } else {
+    if (promoCode && String(promoCode).trim()) {
+      const evalResult = evaluatePromoCode(String(promoCode), unitPriceWithAgent);
+      if (!evalResult.valid) {
+        return res.status(400).json({ error: evalResult.error || 'Invalid promo code.' });
+      }
+      originalPriceGhs = unitPriceWithAgent;
+      finalPriceGhs = evalResult.finalPriceGhs;
+      discountGhs = evalResult.discountGhs;
+      appliedPromoCode = evalResult.promo!.code;
+    }
+
+    if (useReferralCredit && authCustomer) {
+      const availRef = Number((authCustomer.referralCreditsGhs || 0).toFixed(2));
+      if (availRef > 0 && finalPriceGhs > 0) {
+        referralCreditUsedGhs = Number(Math.min(availRef, finalPriceGhs).toFixed(2));
+        if (referralCreditUsedGhs > 0) {
+          originalPriceGhs = originalPriceGhs ?? unitPriceWithAgent;
+          finalPriceGhs = Number(Math.max(0, finalPriceGhs - referralCreditUsedGhs).toFixed(2));
+          discountGhs = Number(((discountGhs || 0) + referralCreditUsedGhs).toFixed(2));
+        }
+      }
+    }
   }
 
   if (isWalletPayment && walletCustomer) {
@@ -4016,9 +4517,15 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
   }
 
   // Full ETAs: 1-4 hours for MTN, ~10 mins for Telecel, 5 mins for AT
-  const exactEta = product.network === 'MTN' ? '1-4 hours' : (product.network === 'Telecel' ? '~10 mins' : '5 mins');
-  const effectiveUserId = walletCustomer?.uid || registeredAgentCustomer?.uid || userId || undefined;
-  const effectiveUserEmail = walletCustomer?.email || registeredAgentCustomer?.email || userEmail || undefined;
+  const exactEta = isUnverifiedMtnOrder
+    ? 'Extended (Admin Queue)'
+    : product.network === 'MTN'
+    ? '1-4 hours'
+    : product.network === 'Telecel'
+    ? '~10 mins'
+    : '5 mins';
+  const effectiveUserId = authCustomer?.uid || registeredAgentCustomer?.uid || userId || undefined;
+  const effectiveUserEmail = authCustomer?.email || registeredAgentCustomer?.email || userEmail || undefined;
 
   const newOrder: OrderRecord = {
     id: orderId,
@@ -4037,6 +4544,15 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
     originalPriceGhs,
     promoCode: appliedPromoCode,
     discountGhs,
+    ...(referralCreditUsedGhs > 0 ? { referralCreditUsedGhs } : {}),
+    ...(isUnverifiedMtnOrder
+      ? {
+          isUnverifiedMtnOrder: true,
+          unverifiedMtnReason,
+          flaggedForReview: true,
+          flaggedReason: `Unverified MTN Up2U order submitted after delivery notice (${unverifiedMtnReason || 'unverified'})`
+        }
+      : {}),
     paymentStatus: 'unpaid',
     fulfillmentStatus: 'pending',
     lifecycleStatus: 'awaiting_payment',
@@ -4057,13 +4573,16 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
   orders.unshift(newOrder);
   if (!isTestRequest(req)) {
     saveOrders();
-    await persistDocToFirestore('orders', newOrder.id, newOrder);
+    await persistDocToFirestore('orders', newOrder.id, sanitizeOrderForCustomer(newOrder));
+    if (isUnverifiedMtnOrder) {
+      notifyAdminOfUnverifiedMtnOrder(newOrder, unverifiedMtnReason);
+    }
   }
 
   // Record / update customer in admin customer directory
   const fallbackGuestEmail = matchedAgent ? `${phoneCheck.formattedNumber}@guest.${matchedAgent.slug}.store.gh` : `${phoneCheck.formattedNumber}@guest.bundlebay.gh`;
   const customerEmail = effectiveUserEmail || fallbackGuestEmail;
-  let existingCustomer = walletCustomer || customers.find(c => 
+  let existingCustomer = authCustomer || customers.find(c => 
     (effectiveUserId && c.uid === effectiveUserId) ||
     (c.email.toLowerCase() === customerEmail.toLowerCase()) ||
     (c.phone && c.phone.replace(/[\s\-()]/g, '') === cleanPhone)
@@ -4089,6 +4608,30 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
   }
   if (!isTestRequest(req)) {
     saveCustomers();
+  }
+
+  if (isAdminCodePayment && adminPurchaseFbUser) {
+    if (!isTestRequest(req)) {
+      logAdminAction(
+        adminPurchaseFbUser.email,
+        'super_admin',
+        'ADMIN_CODE_ORDER_PLACED',
+        {
+          orderId: newOrder.id,
+          bundleId: product.id,
+          bundleName: product.name,
+          recipientPhone: phoneCheck.formattedNumber,
+          regularPriceGhs: unitPriceWithAgent
+        },
+        newOrder.id,
+        'Super Admin customer-login purchase using ADMIN_PURCHASE_CODE'
+      );
+    }
+    const fulfilled = await fulfillVerifiedOrder(newOrder, 'Admin Purchase Code', isTestRequest(req));
+    return res.status(201).json({
+      order: sanitizeOrderForCustomer(fulfilled),
+      paidWithAdminCode: true
+    });
   }
 
   if (isWalletPayment && walletCustomer) {
@@ -4131,7 +4674,22 @@ app.post('/api/orders/create', async (req: Request, res: Response) => {
     return res.status(201).json({
       order: sanitizeOrderForCustomer(fulfilled),
       paidWithWallet: true,
-      walletBalanceGhs: afterBal
+      walletBalanceGhs: afterBal,
+      referralCreditsRemainingGhs: Number((walletCustomer.referralCreditsGhs || 0).toFixed(2))
+    });
+  }
+
+  if (finalPriceGhs === 0 && referralCreditUsedGhs > 0 && authCustomer) {
+    if (!apiStatusCheckForWalletOrder(req)) {
+      return res.status(400).json({
+        error: 'API Gateway Not Linked: Live carrier dispatch credentials are not configured on this server.'
+      });
+    }
+    const fulfilled = await fulfillVerifiedOrder(newOrder, 'Referral Credit', isTestRequest(req));
+    return res.status(201).json({
+      order: sanitizeOrderForCustomer(fulfilled),
+      paidWithReferralCredit: true,
+      referralCreditsRemainingGhs: Number((authCustomer.referralCreditsGhs || 0).toFixed(2))
     });
   }
 
@@ -4327,14 +4885,23 @@ app.post('/api/bulk-orders/verify', async (req: Request, res: Response) => {
           }
 
           const cleanReason = isCheckUnavailable
-            ? 'MTN eligibility gateway is temporarily busy for this number. Please retry.'
-            : (match.reason || 'Number is not eligible for MTN Up2U bundles.');
+            ? 'MTN eligibility gateway is temporarily busy for this number.'
+            : (match.reason || 'Number is not yet verified under MTN Up2U.');
 
-          row.valid = false;
-          row.mtnVerified = false;
-          row.mtnApiStatus = isCheckUnavailable ? 'unavailable' : 'rejected';
-          row.mtnReason = cleanReason;
-          row.error = cleanReason;
+          if (!isCheckUnavailable && !isTest) {
+            row.valid = true;
+            row.mtnVerified = false;
+            row.mtnUnverifiedNotice = true;
+            row.mtnApiStatus = 'rejected';
+            row.mtnReason = cleanReason;
+            row.error = undefined;
+          } else {
+            row.valid = false;
+            row.mtnVerified = false;
+            row.mtnApiStatus = isCheckUnavailable ? 'unavailable' : 'rejected';
+            row.mtnReason = cleanReason;
+            row.error = cleanReason;
+          }
 
           pushVerificationLog({
             phone: row.normalizedPhone,
@@ -4395,7 +4962,7 @@ app.post('/api/bulk-orders/verify', async (req: Request, res: Response) => {
       const activeOrder = await findUncompletedOrderForPhone(row.normalizedPhone);
       if (activeOrder) {
         row.valid = false;
-        row.error = `Order ${activeOrder.id} is already placed for ${row.normalizedPhone}. Go to Track Order and click "Order Completed" first to prevent duplicate orders.`;
+        row.error = `Order ${activeOrder.id} is still delivering to ${row.normalizedPhone}. BundleBay verifies delivery automatically — wait for it to finish before buying again for this number.`;
       }
     }
     await Promise.all(
@@ -4428,8 +4995,20 @@ app.post('/api/bulk-orders/verify', async (req: Request, res: Response) => {
 
 // Create multiple grouped orders under one Paystack checkout (or Wallet checkout) & batch dispatch
 app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
-  const { rawText, items, userEmail, userId, promoCode, paymentMethod } = req.body || {};
+  const {
+    rawText,
+    items,
+    userEmail,
+    userId,
+    promoCode,
+    paymentMethod,
+    acknowledgeUnverifiedMtn,
+    useReferralCredit,
+    referralCode,
+    adminPurchaseCode
+  } = req.body || {};
   const isWalletPayment = paymentMethod === 'wallet';
+  const isAdminCodePayment = paymentMethod === 'admin_code';
   const isTest = isTestRequest(req);
 
   if (systemConfig.maintenanceMode && !isTest) {
@@ -4469,13 +5048,13 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
     });
   }
 
-  // Prevent duplicate orders for any recipient with an uncompleted placed order
+  // Prevent duplicate orders for any recipient with an actively delivering order (verifies live carrier status first)
   if (!isTest) {
     for (const row of rows) {
       const activeOrder = await findUncompletedOrderForPhone(row.normalizedPhone);
       if (activeOrder) {
         return res.status(400).json({
-          error: `Row ${row.rowIndex} (${row.normalizedPhone}): Order ${activeOrder.id} is already placed. Once data is received, go to Track Order and click "Order Completed" before buying again for this number.`
+          error: `Row ${row.rowIndex} (${row.normalizedPhone}): Order ${activeOrder.id} is still delivering. BundleBay verifies delivery automatically and unlocks this number once delivered.`
         });
       }
     }
@@ -4545,11 +5124,22 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
             deferredBackground: true
           });
         } else {
-          verificationMap.set(key, r);
-          if (!r.accepted) {
-            return res.status(400).json({
-              error: `Recipient ${key} is not eligible for MTN Up2U: ${r.reason || 'Number rejected by carrier gateway.'}`
+          if (!r.accepted && !isTest && acknowledgeUnverifiedMtn) {
+            verificationMap.set(key, {
+              ...r,
+              normalized: key,
+              accepted: false,
+              unverifiedAllowed: true,
+              reason: r.reason || 'Not verified under MTN Up2U.'
             });
+          } else {
+            verificationMap.set(key, r);
+            if (!r.accepted) {
+              return res.status(400).json({
+                requiresUnverifiedConfirmation: true,
+                error: `Recipient ${key} is not yet verified under MTN Up2U: ${r.reason || 'Number not verified by carrier gateway.'}`
+              });
+            }
           }
         }
       }
@@ -4574,29 +5164,61 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
     }
   }
 
-  // Server-side price calculation & pro-rated promo distribution
-  const rawTotalGhs = Number(rows.reduce((sum, r) => sum + r.bundle!.priceGhs, 0).toFixed(2));
-  let finalTotalGhs = rawTotalGhs;
-  let discountGhs = 0;
-  let appliedPromoCode: string | undefined;
-
-  if (promoCode && String(promoCode).trim()) {
-    const evalResult = evaluatePromoCode(String(promoCode), rawTotalGhs);
-    if (!evalResult.valid) {
-      return res.status(400).json({ error: evalResult.error || 'Invalid promo code.' });
-    }
-    finalTotalGhs = evalResult.finalPriceGhs;
-    discountGhs = evalResult.discountGhs;
-    appliedPromoCode = evalResult.promo!.code;
-  }
-
-  // Distribute discount in integer pesewas so sum(order.priceGhs) equals finalTotalGhs cleanly
-  const totalDiscountPesewas = Math.round(discountGhs * 100);
-  const rawTotalPesewas = Math.round(rawTotalGhs * 100);
-  let remainingDiscountPesewas = totalDiscountPesewas;
-
   let walletCustomer: CustomerRecord | null = null;
-  if (isWalletPayment) {
+  let adminPurchaseFbUser: VerifiedFirebaseUser | null = null;
+
+  if (isAdminCodePayment) {
+    if (!apiStatusCheckForWalletOrder(req)) {
+      return res.status(400).json({
+        error: 'API Gateway Not Linked: Live carrier dispatch credentials are not configured on this server.'
+      });
+    }
+    adminPurchaseFbUser = await resolveVerifiedFirebaseUser(req);
+    if (!adminPurchaseFbUser || !adminPurchaseFbUser.email) {
+      return res.status(401).json({ error: 'Please sign in with an authorized Super Admin account to use Admin Purchase Code.' });
+    }
+    if (!isEligibleForSuperAdminPurchase(adminPurchaseFbUser.email)) {
+      logAdminAction(
+        adminPurchaseFbUser.email,
+        'customer',
+        'UNAUTHORIZED_ADMIN_BULK_PURCHASE_ATTEMPT',
+        { uid: adminPurchaseFbUser.uid, itemCount: rows.length },
+        adminPurchaseFbUser.email,
+        'Non-super-admin account attempted to use admin_code bulk checkout'
+      );
+      return res.status(403).json({
+        error: 'Access denied: Only Super Admin and assigned Super Admin emails may use the Admin Purchase Code.'
+      });
+    }
+
+    const lockoutKey = `${adminPurchaseFbUser.email}:${req.ip || 'unknown'}`;
+    const lockout = checkAdminPurchaseLockout(lockoutKey);
+    if (lockout.locked) {
+      return res.status(429).json({
+        error: `Too many invalid Admin Purchase Code attempts. Please wait ${lockout.retryAfterMinutes} minute(s) before trying again.`
+      });
+    }
+
+    const codeCheck = verifyAdminPurchaseCodeSecret(adminPurchaseCode);
+    if (!codeCheck.configured) {
+      return res.status(503).json({
+        error: 'Super Admin Purchase Code is not configured on the server yet. Set ADMIN_PURCHASE_CODE in your environment variables (.env).'
+      });
+    }
+    if (!codeCheck.valid) {
+      recordAdminPurchaseFailure(lockoutKey);
+      logAdminAction(
+        adminPurchaseFbUser.email,
+        'super_admin',
+        'ADMIN_PURCHASE_CODE_INVALID',
+        { uid: adminPurchaseFbUser.uid, itemCount: rows.length, bulkCheckout: true },
+        adminPurchaseFbUser.email,
+        'Invalid Admin Purchase Code entered during bulk checkout'
+      );
+      return res.status(403).json({ error: 'Invalid Super Admin purchase code.' });
+    }
+    adminPurchaseFailedAttempts.delete(lockoutKey);
+  } else if (isWalletPayment) {
     if (!apiStatusCheckForWalletOrder(req)) {
       return res.status(400).json({
         error: 'API Gateway Not Linked: Live carrier dispatch credentials are not configured on this server.'
@@ -4608,19 +5230,68 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
     }
   }
 
+  const authCustomer = walletCustomer || (await resolveAuthenticatedCustomer(req));
+  if (referralCode && authCustomer && !authCustomer.referredByUid) {
+    attributeReferralForCustomer(authCustomer, String(referralCode), {
+      phoneHint: rows[0]?.normalizedPhone,
+      skipPersist: isTest
+    });
+  }
+
+  // Server-side price calculation & pro-rated promo + referral credit distribution
+  const rawTotalGhs = Number(rows.reduce((sum, r) => sum + r.bundle!.priceGhs, 0).toFixed(2));
+  let finalTotalGhs = isAdminCodePayment ? 0 : rawTotalGhs;
+  let discountGhs = isAdminCodePayment ? rawTotalGhs : 0;
+  let appliedPromoCode: string | undefined;
+  let appliedReferralCreditGhs = 0;
+
+  if (!isAdminCodePayment) {
+    if (promoCode && String(promoCode).trim()) {
+      const evalResult = evaluatePromoCode(String(promoCode), rawTotalGhs);
+      if (!evalResult.valid) {
+        return res.status(400).json({ error: evalResult.error || 'Invalid promo code.' });
+      }
+      finalTotalGhs = evalResult.finalPriceGhs;
+      discountGhs = evalResult.discountGhs;
+      appliedPromoCode = evalResult.promo!.code;
+    }
+
+    if (useReferralCredit && authCustomer) {
+      const availRef = Number((authCustomer.referralCreditsGhs || 0).toFixed(2));
+      if (availRef > 0 && finalTotalGhs > 0) {
+        appliedReferralCreditGhs = Number(Math.min(availRef, finalTotalGhs).toFixed(2));
+        if (appliedReferralCreditGhs > 0) {
+          finalTotalGhs = Number(Math.max(0, finalTotalGhs - appliedReferralCreditGhs).toFixed(2));
+          discountGhs = Number((discountGhs + appliedReferralCreditGhs).toFixed(2));
+        }
+      }
+    }
+  }
+
+  const promoDiscountPesewas = isAdminCodePayment ? 0 : Math.round((discountGhs - appliedReferralCreditGhs) * 100);
+  const referralCreditPesewas = isAdminCodePayment ? 0 : Math.round(appliedReferralCreditGhs * 100);
+  const totalDiscountPesewas = isAdminCodePayment ? Math.round(rawTotalGhs * 100) : Math.round(discountGhs * 100);
+  const rawTotalPesewas = Math.round(rawTotalGhs * 100);
+  let remainingDiscountPesewas = totalDiscountPesewas;
+  let remainingReferralPesewas = referralCreditPesewas;
+
   const bulkBatchId = `BB-BULK-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 5).toUpperCase()}`;
-  const paymentReference = isWalletPayment
+  const paymentReference = isAdminCodePayment
+    ? `BB_ADMCODE_BULK_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+    : isWalletPayment
     ? `BB_WALLET_BULK_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`
     : `BB_PST_BULK_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
   const nowIso = new Date().toISOString();
-  const effectiveUserId = walletCustomer?.uid || userId || undefined;
-  const effectiveUserEmail = walletCustomer?.email || userEmail || undefined;
+  const effectiveUserId = authCustomer?.uid || userId || undefined;
+  const effectiveUserEmail = authCustomer?.email || userEmail || undefined;
 
   const createdOrders: OrderRecord[] = rows.map((row, idx) => {
     const product = row.bundle!;
     const itemPesewas = Math.round(product.priceGhs * 100);
     let itemDiscountPesewas = 0;
-    if (totalDiscountPesewas > 0 && rawTotalPesewas > 0) {
+    if (isAdminCodePayment) {
+      itemDiscountPesewas = itemPesewas;
+    } else if (totalDiscountPesewas > 0 && rawTotalPesewas > 0) {
       if (idx === rows.length - 1) {
         itemDiscountPesewas = remainingDiscountPesewas;
       } else {
@@ -4632,19 +5303,46 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
       }
     }
 
-    const itemFinalPriceGhs = Number(Math.max(0.01, (itemPesewas - itemDiscountPesewas) / 100).toFixed(2));
+    let itemReferralPesewas = 0;
+    if (!isAdminCodePayment && referralCreditPesewas > 0 && rawTotalPesewas > 0) {
+      if (idx === rows.length - 1) {
+        itemReferralPesewas = remainingReferralPesewas;
+      } else {
+        itemReferralPesewas = Math.min(
+          remainingReferralPesewas,
+          itemDiscountPesewas,
+          Math.floor((itemPesewas / rawTotalPesewas) * referralCreditPesewas)
+        );
+        remainingReferralPesewas -= itemReferralPesewas;
+      }
+    }
+
+    const itemFinalPriceGhs = isAdminCodePayment
+      ? 0
+      : Number(Math.max(0, (itemPesewas - itemDiscountPesewas) / 100).toFixed(2));
     const mtnMatch = row.network === 'MTN' ? verificationMap.get(row.normalizedPhone) : undefined;
+    const isRowUnverified = Boolean(mtnMatch?.unverifiedAllowed);
     const verificationResult = mtnMatch
       ? {
-          accepted: true,
+          accepted: isRowUnverified ? false : true,
           normalized: mtnMatch.normalized || row.normalizedPhone,
-          reason: null,
+          reason: isRowUnverified ? (mtnMatch.reason || 'Not verified under MTN Up2U') : null,
           verifiedAt: nowIso,
-          apiStatus: (mtnMatch.deferredBackground ? 'deferred_background' : 'success') as 'deferred_background' | 'success'
+          apiStatus: (isRowUnverified
+            ? 'rejected'
+            : mtnMatch.deferredBackground
+            ? 'deferred_background'
+            : 'success') as string
         }
       : undefined;
 
-    const exactEta = product.network === 'MTN' ? '1-4 hours' : (product.network === 'Telecel' ? '~10 mins' : '5 mins');
+    const exactEta = isRowUnverified
+      ? 'Extended (Admin Queue)'
+      : product.network === 'MTN'
+      ? '1-4 hours'
+      : product.network === 'Telecel'
+      ? '~10 mins'
+      : '5 mins';
 
     let uniqueOrderId = generateOrderId();
     while (orders.some(existing => existing.id === uniqueOrderId)) {
@@ -4666,9 +5364,18 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
       verificationResult,
       verificationTimestamp: verificationResult ? nowIso : undefined,
       priceGhs: itemFinalPriceGhs,
-      originalPriceGhs: appliedPromoCode ? product.priceGhs : undefined,
+      originalPriceGhs: (isAdminCodePayment || appliedPromoCode || promoDiscountPesewas > 0 || itemReferralPesewas > 0) ? product.priceGhs : undefined,
       promoCode: appliedPromoCode,
-      discountGhs: appliedPromoCode ? Number((itemDiscountPesewas / 100).toFixed(2)) : undefined,
+      discountGhs: itemDiscountPesewas > 0 ? Number((itemDiscountPesewas / 100).toFixed(2)) : undefined,
+      ...(itemReferralPesewas > 0 ? { referralCreditUsedGhs: Number((itemReferralPesewas / 100).toFixed(2)) } : {}),
+      ...(isRowUnverified
+        ? {
+            isUnverifiedMtnOrder: true,
+            unverifiedMtnReason: mtnMatch?.reason || 'Not verified under MTN Up2U',
+            flaggedForReview: true,
+            flaggedReason: `Unverified MTN Up2U order in bulk batch ${bulkBatchId} (${mtnMatch?.reason || 'unverified'})`
+          }
+        : {}),
       paymentStatus: 'unpaid',
       fulfillmentStatus: 'pending',
       lifecycleStatus: 'awaiting_payment',
@@ -4676,13 +5383,15 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
       createdAt: nowIso,
       updatedAt: nowIso,
       providerEta: exactEta,
-      notes: `Bulk batch ${bulkBatchId} (${idx + 1}/${rows.length})`
+      notes: isAdminCodePayment
+        ? `Bulk batch ${bulkBatchId} (${idx + 1}/${rows.length}) · Authorized via Admin Purchase Code`
+        : `Bulk batch ${bulkBatchId} (${idx + 1}/${rows.length})`
     };
 
     return order;
   });
 
-  // Recompute exact sum across createdOrders in case minimum floor adjusted by 1 pesewa
+  // Recompute exact sum across createdOrders in case rounding shifted by 1 pesewa
   const actualPayableGhs = Number(createdOrders.reduce((s, o) => s + o.priceGhs, 0).toFixed(2));
 
   if (isWalletPayment && walletCustomer) {
@@ -4699,12 +5408,19 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
   for (let i = createdOrders.length - 1; i >= 0; i--) {
     orders.unshift(createdOrders[i]);
   }
-  if (!isTest) saveOrders();
+  if (!isTest) {
+    saveOrders();
+    for (const ord of createdOrders) {
+      if (ord.isUnverifiedMtnOrder) {
+        notifyAdminOfUnverifiedMtnOrder(ord, ord.unverifiedMtnReason);
+      }
+    }
+  }
 
   // Record / update customer entry
   const primaryPhone = createdOrders[0].recipientPhone;
   const customerEmail = effectiveUserEmail || `${primaryPhone}@guest.bundlebay.gh`;
-  const existingCustomer = walletCustomer || customers.find(c =>
+  const existingCustomer = authCustomer || customers.find(c =>
     (effectiveUserId && c.uid === effectiveUserId) ||
     (c.email.toLowerCase() === customerEmail.toLowerCase()) ||
     (c.phone && c.phone.replace(/[\s\-()]/g, '') === primaryPhone)
@@ -4729,6 +5445,40 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
     });
   }
   if (!isTest) saveCustomers();
+
+  if (isAdminCodePayment && adminPurchaseFbUser) {
+    if (!isTest) {
+      logAdminAction(
+        adminPurchaseFbUser.email,
+        'super_admin',
+        'ADMIN_CODE_BULK_ORDER_PLACED',
+        {
+          batchId: bulkBatchId,
+          itemCount: createdOrders.length,
+          regularTotalGhs: rawTotalGhs
+        },
+        bulkBatchId,
+        'Super Admin customer-login bulk purchase using ADMIN_PURCHASE_CODE'
+      );
+    }
+
+    const updatedOrders: OrderRecord[] = [];
+    for (const ord of createdOrders) {
+      const updated = await fulfillVerifiedOrder(ord, 'Admin Purchase Code', isTest);
+      updatedOrders.push(sanitizeOrderForCustomer(updated));
+    }
+
+    return res.status(201).json({
+      batchId: bulkBatchId,
+      paymentReference,
+      orders: updatedOrders,
+      itemCount: updatedOrders.length,
+      totalAmountGhs: 0,
+      originalTotalGhs: rawTotalGhs,
+      discountGhs: rawTotalGhs,
+      paidWithAdminCode: true
+    });
+  }
 
   if (isWalletPayment && walletCustomer) {
     const beforeBal = Number((walletCustomer.walletBalanceGhs || 0).toFixed(2));
@@ -4772,7 +5522,33 @@ app.post('/api/bulk-orders/create', async (req: Request, res: Response) => {
       discountGhs: Number((rawTotalGhs - actualPayableGhs).toFixed(2)),
       promoCode: appliedPromoCode,
       paidWithWallet: true,
-      walletBalanceGhs: afterBal
+      walletBalanceGhs: afterBal,
+      referralCreditsRemainingGhs: Number((walletCustomer.referralCreditsGhs || 0).toFixed(2))
+    });
+  }
+
+  if (actualPayableGhs === 0 && appliedReferralCreditGhs > 0 && authCustomer) {
+    if (!apiStatusCheckForWalletOrder(req)) {
+      return res.status(400).json({
+        error: 'API Gateway Not Linked: Live carrier dispatch credentials are not configured on this server.'
+      });
+    }
+    const updatedOrders: OrderRecord[] = [];
+    for (const ord of createdOrders) {
+      const updated = await fulfillVerifiedOrder(ord, 'Referral Credit', isTest);
+      updatedOrders.push(sanitizeOrderForCustomer(updated));
+    }
+    return res.status(201).json({
+      batchId: bulkBatchId,
+      paymentReference,
+      orders: updatedOrders,
+      itemCount: updatedOrders.length,
+      totalAmountGhs: 0,
+      originalTotalGhs: rawTotalGhs,
+      discountGhs: rawTotalGhs,
+      promoCode: appliedPromoCode,
+      paidWithReferralCredit: true,
+      referralCreditsRemainingGhs: Number((authCustomer.referralCreditsGhs || 0).toFixed(2))
     });
   }
 
@@ -4898,7 +5674,7 @@ async function dispatchOrderToCarrier(order: OrderRecord, isTest: boolean): Prom
             : (order.network === 'Telecel' ? '~10 mins' : '5 mins');
         order.notes = purchaseRes.heldForReview
           ? `Order placed and paid (Ref: ${purchaseRes.orderReference || 'Confirmed'}). Undergoing standard carrier dispatch validation.`
-          : `Order placed (Ref: ${purchaseRes.orderReference || 'Confirmed'}). Once you receive your data, go to Track Order and click "Order Completed" before placing another order for ${order.recipientPhone}.`;
+          : `Order placed (Ref: ${purchaseRes.orderReference || 'Confirmed'}). Delivery status is verified automatically with the carrier for ${order.recipientPhone}.`;
       } else if (purchaseRes.status === 'DELIVERED') {
         order.fulfillmentStatus = 'delivered';
         order.lifecycleStatus = 'completed';
@@ -5094,6 +5870,9 @@ async function runBackgroundMtnVerificationAndPlacement(orderId: string): Promis
       finalOrder.flaggedReason = sawExplicitReject
         ? `MTN Up2U background checks could not verify eligibility (${finalOrder.deferredVerification.attempts} attempts: ${lastError}). Order placed for admin handling.`
         : `MTN Up2U verification timed out after ~2 mins (${finalOrder.deferredVerification.attempts} attempts). Order placed automatically for admin review.`;
+      finalOrder.isUnverifiedMtnOrder = true;
+      finalOrder.unverifiedMtnReason = lastError;
+      notifyAdminOfUnverifiedMtnOrder(finalOrder, finalOrder.flaggedReason);
 
       while (fulfillmentLocks.has(finalOrder.id)) {
         await new Promise(resolve => setTimeout(resolve, 150));
@@ -5175,6 +5954,58 @@ async function fulfillVerifiedOrder(order: OrderRecord, paymentMethod: string, i
       );
       if (customer) {
         customer.totalSpentGhs = Number(((customer.totalSpentGhs || 0) + order.priceGhs).toFixed(2));
+
+        // Idempotent atomic referral credit deduction after verified payment
+        if (order.referralCreditUsedGhs && order.referralCreditUsedGhs > 0 && !order.referralCreditDeducted) {
+          const curCredit = Number((customer.referralCreditsGhs || 0).toFixed(2));
+          customer.referralCreditsGhs = Number(Math.max(0, curCredit - order.referralCreditUsedGhs).toFixed(2));
+          order.referralCreditDeducted = true;
+        }
+
+        // Qualify customer's referral on their first verified order & issue GH₵ 1.00 every 5 friends
+        const pendingRef = referrals.find(r => r.referredUid === customer.uid && r.status !== 'qualified');
+        if (pendingRef) {
+          const referrer = customers.find(c => c.uid === pendingRef.referrerUid);
+          if (referrer && referrer.uid !== customer.uid) {
+            const refNow = new Date().toISOString();
+            pendingRef.status = 'qualified';
+            pendingRef.firstOrderId = order.id;
+            pendingRef.qualifiedAt = refNow;
+            pendingRef.updatedAt = refNow;
+
+            referrer.referralQualifiedCount = (referrer.referralQualifiedCount || 0) + 1;
+            referrer.referralCycleProgress = (referrer.referralCycleProgress || 0) + 1;
+
+            let unlockedBonus = 0;
+            while (referrer.referralCycleProgress >= 5) {
+              referrer.referralCycleProgress -= 5;
+              referrer.referralCreditsGhs = Number(((referrer.referralCreditsGhs || 0) + 1.0).toFixed(2));
+              referrer.referralTotalEarnedGhs = Number(((referrer.referralTotalEarnedGhs || 0) + 1.0).toFixed(2));
+              unlockedBonus += 1.0;
+            }
+
+            if (unlockedBonus > 0 && !isTest) {
+              pushNotification({
+                userId: referrer.uid,
+                userEmail: referrer.email,
+                type: 'wallet',
+                title: `Referral Reward Unlocked: +GH₵ ${unlockedBonus.toFixed(2)} Credit!`,
+                message: `5 of your referred friends completed orders! GH₵ ${unlockedBonus.toFixed(2)} checkout credit is ready in your account (never expires).`,
+                linkView: 'profile',
+                referenceId: pendingRef.id
+              });
+            }
+
+            if (!isTest) {
+              saveReferrals();
+              await Promise.all([
+                persistDocToFirestore('referrals', pendingRef.id, pendingRef),
+                persistDocToFirestore('customers', referrer.uid, referrer)
+              ]);
+            }
+          }
+        }
+
         if (!isTest) {
           saveCustomers();
           await persistDocToFirestore('customers', customer.uid, customer);
@@ -5218,6 +6049,10 @@ async function fulfillVerifiedOrder(order: OrderRecord, paymentMethod: string, i
           usedPromo.usedCount = (usedPromo.usedCount || 0) + 1;
           if (!isTest) savePromoCodes();
         }
+      }
+
+      if (order.isUnverifiedMtnOrder && !isTest) {
+        notifyAdminOfUnverifiedMtnOrder(order, order.unverifiedMtnReason);
       }
     }
 
@@ -5446,6 +6281,7 @@ app.post('/api/paystack/webhook', async (req: Request, res: Response) => {
 
 // DataSika v2 webhook listener for instant push delivery & refund updates (keeps legacy alias path safely)
 app.post(['/api/datasika/webhook', '/api/datamart/webhook'], async (req: Request, res: Response) => {
+  await ensureHydrated();
   const payload = req.body || {};
   const inner =
     (payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data) && payload.data) ||
@@ -5463,6 +6299,7 @@ app.post(['/api/datasika/webhook', '/api/datamart/webhook'], async (req: Request
       payload.reference ||
       ''
   ).trim();
+  const eventHint = String(payload.event || inner?.event || '').trim().toUpperCase();
   const rawState = String(
     inner?.status ||
       inner?.deliveryStatus ||
@@ -5471,7 +6308,13 @@ app.post(['/api/datasika/webhook', '/api/datamart/webhook'], async (req: Request
       inner?.order_status ||
       inner?.fulfillmentStatus ||
       payload.status ||
-      ''
+      (eventHint.includes('DELIVERED') || eventHint.includes('COMPLETED')
+        ? 'DELIVERED'
+        : eventHint.includes('REFUNDED')
+        ? 'REFUNDED'
+        : eventHint.includes('FAILED')
+        ? 'FAILED'
+        : '')
   )
     .trim()
     .toUpperCase();
@@ -5500,15 +6343,19 @@ app.post(['/api/datasika/webhook', '/api/datamart/webhook'], async (req: Request
         ord.supplierCostGhs = Number(amountCharged.toFixed(2));
       }
       if (['DELIVERED', 'COMPLETED', 'COMPLETE', 'SUCCESSFUL', 'FULFILLED', 'SENT', 'DONE'].includes(rawState)) {
-        const wasDelivered = ord.fulfillmentStatus === 'delivered';
+        const wasDelivered = ord.fulfillmentStatus === 'delivered' && ord.lifecycleStatus === 'completed';
         ord.fulfillmentStatus = 'delivered';
         ord.lifecycleStatus = 'completed';
         ord.heldForReview = false;
         ord.providerEta = 'Delivered';
-        ord.notes = `Delivered to ${ord.recipientPhone} on ${ord.network} network`;
+        ord.notes = `Delivered to ${ord.recipientPhone} on ${ord.network} network (verified by carrier)`;
         ord.updatedAt = new Date().toISOString();
+        markNumberVerifiedFromOrder(ord.normalizedNumber || ord.recipientPhone, ord.network);
         saveOrders();
-        await syncOrderToFirestoreRest(ord);
+        await Promise.all([
+          syncOrderToFirestoreRest(ord),
+          persistDocToFirestore('orders', ord.id, sanitizeOrderForCustomer(ord))
+        ]);
         if (!wasDelivered && (ord.userId || ord.userEmail)) {
           pushNotification({
             userId: ord.userId || ord.userEmail || '',
@@ -5528,18 +6375,27 @@ app.post(['/api/datasika/webhook', '/api/datamart/webhook'], async (req: Request
         ord.notes = 'Carrier fulfillment reversed — awaiting admin resolution';
         ord.updatedAt = new Date().toISOString();
         saveOrders();
-        await syncOrderToFirestoreRest(ord);
+        await Promise.all([
+          syncOrderToFirestoreRest(ord),
+          persistDocToFirestore('orders', ord.id, sanitizeOrderForCustomer(ord))
+        ]);
       } else if (['FAILED', 'FAIL', 'REJECTED', 'CANCELLED', 'CANCELED', 'ERROR', 'REVERSED'].includes(rawState)) {
         ord.fulfillmentStatus = 'failed';
         ord.lifecycleStatus = 'failed';
         ord.heldForReview = false;
         ord.updatedAt = new Date().toISOString();
         saveOrders();
-        await syncOrderToFirestoreRest(ord);
+        await Promise.all([
+          syncOrderToFirestoreRest(ord),
+          persistDocToFirestore('orders', ord.id, sanitizeOrderForCustomer(ord))
+        ]);
       } else if (heldForReview) {
         ord.updatedAt = new Date().toISOString();
         saveOrders();
-        await syncOrderToFirestoreRest(ord);
+        await Promise.all([
+          syncOrderToFirestoreRest(ord),
+          persistDocToFirestore('orders', ord.id, sanitizeOrderForCustomer(ord))
+        ]);
       }
     }
   }
@@ -5555,6 +6411,26 @@ function upsertOrderInMemory(order: OrderRecord): OrderRecord {
   }
   orders[idx] = { ...orders[idx], ...order };
   return orders[idx];
+}
+
+const PROVIDER_SYNC_COOLDOWN_MS = 12_000;
+const AUTO_POLL_TICK_MS = 15_000;
+const AUTO_POLL_MAX_ORDER_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const lastProviderSyncAtMs = new Map<string, number>();
+const inFlightOrderSyncs = new Map<
+  string,
+  Promise<{ order: OrderRecord; providerTracked: boolean; providerStatus?: string; raw?: any }>
+>();
+let providerStatusRateLimitUntilMs = 0;
+let autoDeliveryPollerTimer: ReturnType<typeof setInterval> | null = null;
+let autoDeliverySweepInProgress = false;
+
+function getPollIntervalForOrderAgeMs(ageMs: number): number {
+  if (ageMs < 5 * 60 * 1000) return 20_000;
+  if (ageMs < 30 * 60 * 1000) return 45_000;
+  if (ageMs < 6 * 60 * 60 * 1000) return 120_000;
+  if (ageMs < 48 * 60 * 60 * 1000) return 600_000;
+  return 1_800_000;
 }
 
 async function findUncompletedOrderForPhone(normalizedPhone: string): Promise<OrderRecord | null> {
@@ -5582,14 +6458,34 @@ async function findUncompletedOrderForPhone(normalizedPhone: string): Promise<Or
     // Fallback to in-memory list
   }
 
-  const blocking = Array.from(byId.values()).find(
+  const activeCandidates = Array.from(byId.values()).filter(
     o =>
       o.paymentStatus === 'verified' &&
       o.lifecycleStatus !== 'completed' &&
       o.lifecycleStatus !== 'refunded' &&
-      o.lifecycleStatus !== 'failed'
+      o.lifecycleStatus !== 'failed' &&
+      o.fulfillmentStatus !== 'delivered'
   );
-  return blocking || null;
+
+  // Immediately check live DataSika delivery status for any active candidate with a carrier reference
+  for (const candidate of activeCandidates) {
+    if (candidate.providerOrderReference) {
+      const canonical = orders.find(o => o.id.toUpperCase() === candidate.id.toUpperCase()) || upsertOrderInMemory(candidate);
+      await syncOrderWithProvider(canonical, false, true);
+      if (
+        canonical.fulfillmentStatus !== 'delivered' &&
+        canonical.lifecycleStatus !== 'completed' &&
+        canonical.lifecycleStatus !== 'refunded' &&
+        canonical.lifecycleStatus !== 'failed'
+      ) {
+        return canonical;
+      }
+    } else {
+      return candidate;
+    }
+  }
+
+  return null;
 }
 
 async function syncOrderWithProvider(
@@ -5597,110 +6493,223 @@ async function syncOrderWithProvider(
   isTest: boolean,
   forceLiveSync = false
 ): Promise<{ order: OrderRecord; providerTracked: boolean; providerStatus?: string; raw?: any }> {
-  // Public storefront polling avoids unnecessary upstream API hits unless in test mode or explicitly synced by Admin
-  if (!isTest && !forceLiveSync) {
-    return { order, providerTracked: false, providerStatus: order.providerFulfillmentStatus };
-  }
-
   const isAlreadyTerminal =
     order.fulfillmentStatus === 'delivered' ||
     order.lifecycleStatus === 'completed' ||
-    order.lifecycleStatus === 'refunded';
+    order.lifecycleStatus === 'refunded' ||
+    order.lifecycleStatus === 'failed';
 
   if (isAlreadyTerminal || !order.providerOrderReference) {
     return { order, providerTracked: false, providerStatus: order.providerFulfillmentStatus };
   }
 
-  // Poll provider for active processing, pending, or manual_review orders with a providerOrderReference
-  if (!forceLiveSync && !['processing', 'pending', 'manual_review'].includes(order.fulfillmentStatus)) {
+  // Only poll paid/active carrier-dispatched orders unless explicitly forced
+  if (
+    !forceLiveSync &&
+    (order.paymentStatus !== 'verified' ||
+      !['processing', 'pending', 'manual_review'].includes(order.fulfillmentStatus))
+  ) {
     return { order, providerTracked: false, providerStatus: order.providerFulfillmentStatus };
   }
 
-  try {
-    const statusRes = await trackDataSikaOrderStatus(order.providerOrderReference, isTest, {
-      alternateReferences: order.providerAltReferences,
-      phoneNumber: order.normalizedNumber || order.recipientPhone,
-      network: order.network,
-      capacityGb: Number(String(order.bundleSize || '').replace(/[^\d.]/g, '')) || undefined,
-      createdAt: order.createdAt
-    });
-    if (!statusRes.success) {
-      return { order, providerTracked: false, raw: statusRes.rawResponse };
+  const key = order.id.toUpperCase();
+  if (!isTest) {
+    const nowMs = Date.now();
+    if (nowMs < providerStatusRateLimitUntilMs) {
+      return { order, providerTracked: false, providerStatus: order.providerFulfillmentStatus };
     }
-
-    const prevStatus = order.fulfillmentStatus;
-    const prevProvider = order.providerFulfillmentStatus;
-    const nextProviderStatus = statusRes.heldForReview ? 'HOLD' : statusRes.status;
-    let changed = prevProvider !== nextProviderStatus || Boolean(order.heldForReview) !== Boolean(statusRes.heldForReview);
-    if (statusRes.orderReference && statusRes.orderReference !== order.providerOrderReference) {
-      order.providerOrderReference = statusRes.orderReference;
-      changed = true;
+    const pendingSync = inFlightOrderSyncs.get(key);
+    if (pendingSync) {
+      return pendingSync;
     }
-    order.providerFulfillmentStatus = nextProviderStatus;
-    order.heldForReview = Boolean(statusRes.heldForReview);
-    if (statusRes.supplierReference) {
-      order.providerTransactionRef = statusRes.supplierReference;
-      changed = true;
+    const lastSyncMs = lastProviderSyncAtMs.get(key) || 0;
+    if (!forceLiveSync && nowMs - lastSyncMs < PROVIDER_SYNC_COOLDOWN_MS) {
+      return { order, providerTracked: true, providerStatus: order.providerFulfillmentStatus };
     }
-    if (typeof statusRes.amountCharged === 'number' && statusRes.amountCharged > 0) {
-      order.supplierCostGhs = statusRes.amountCharged;
-      changed = true;
-    }
-
-    if (statusRes.status === 'DELIVERED') {
-      order.fulfillmentStatus = 'delivered';
-      order.lifecycleStatus = 'completed';
-      order.heldForReview = false;
-      order.providerEta = 'Delivered';
-      order.notes = `Delivered to ${order.recipientPhone} on ${order.network} network`;
-      order.updatedAt = new Date().toISOString();
-      changed = true;
-      if (prevStatus !== 'delivered' && !isTest) {
-        if (order.userId || order.userEmail) {
-          pushNotification({
-            userId: order.userId || order.userEmail || '',
-            userEmail: order.userEmail || '',
-            type: 'order_update',
-            title: `Order Delivered (${order.id})`,
-            message: `${order.bundleName} has been delivered to ${order.recipientPhone}.`,
-            linkView: 'tracking',
-            referenceId: order.id
-          });
-        }
-      }
-    } else if (statusRes.status === 'REFUNDED' || statusRes.supplierRefunded) {
-      order.fulfillmentStatus = 'failed';
-      order.lifecycleStatus = 'failed';
-      order.heldForReview = false;
-      order.supplierRefunded = true;
-      order.notes = 'Carrier fulfillment reversed — awaiting admin resolution';
-      order.updatedAt = new Date().toISOString();
-      changed = true;
-    } else if (statusRes.status === 'FAILED') {
-      order.fulfillmentStatus = 'failed';
-      order.lifecycleStatus = 'failed';
-      order.heldForReview = false;
-      order.notes = sanitizeGatewayText(statusRes.error) || 'Carrier rejected transaction';
-      order.updatedAt = new Date().toISOString();
-      changed = true;
-    }
-
-    if (changed && !isTest) {
-      upsertOrderInMemory(order);
-      saveOrders();
-      await syncOrderToFirestoreRest(order);
-    }
-
-    return {
-      order,
-      providerTracked: true,
-      providerStatus: nextProviderStatus,
-      raw: statusRes.rawResponse
-    };
-  } catch (e) {
-    console.error('Order tracking sync error:', e);
-    return { order, providerTracked: false };
   }
+
+  const runSync = async (): Promise<{
+    order: OrderRecord;
+    providerTracked: boolean;
+    providerStatus?: string;
+    raw?: any;
+  }> => {
+    try {
+      const statusRes = await trackDataSikaOrderStatus(order.providerOrderReference!, isTest, {
+        alternateReferences: order.providerAltReferences,
+        phoneNumber: order.normalizedNumber || order.recipientPhone,
+        network: order.network,
+        capacityGb: Number(String(order.bundleSize || '').replace(/[^\d.]/g, '')) || undefined,
+        createdAt: order.createdAt
+      });
+
+      if (!isTest) {
+        lastProviderSyncAtMs.set(key, Date.now());
+      }
+
+      if (statusRes.rateLimited) {
+        providerStatusRateLimitUntilMs = Date.now() + Math.max(5, statusRes.retryAfterSec || 15) * 1000;
+        return { order, providerTracked: false, raw: statusRes.rawResponse };
+      }
+
+      if (!statusRes.success) {
+        return { order, providerTracked: false, raw: statusRes.rawResponse };
+      }
+
+      const prevStatus = order.fulfillmentStatus;
+      const prevProvider = order.providerFulfillmentStatus;
+      const nextProviderStatus = statusRes.heldForReview ? 'HOLD' : statusRes.status;
+      let changed =
+        prevProvider !== nextProviderStatus ||
+        Boolean(order.heldForReview) !== Boolean(statusRes.heldForReview);
+
+      if (statusRes.orderReference && statusRes.orderReference !== order.providerOrderReference) {
+        order.providerOrderReference = statusRes.orderReference;
+        changed = true;
+      }
+      order.providerFulfillmentStatus = nextProviderStatus;
+      order.heldForReview = Boolean(statusRes.heldForReview);
+      if (statusRes.supplierReference && statusRes.supplierReference !== order.providerTransactionRef) {
+        order.providerTransactionRef = statusRes.supplierReference;
+        changed = true;
+      }
+      if (
+        typeof statusRes.amountCharged === 'number' &&
+        statusRes.amountCharged > 0 &&
+        order.supplierCostGhs !== statusRes.amountCharged
+      ) {
+        order.supplierCostGhs = statusRes.amountCharged;
+        changed = true;
+      }
+
+      if (statusRes.status === 'DELIVERED') {
+        order.fulfillmentStatus = 'delivered';
+        order.lifecycleStatus = 'completed';
+        order.heldForReview = false;
+        order.providerEta = 'Delivered';
+        order.notes = `Delivered to ${order.recipientPhone} on ${order.network} network (automatically verified by carrier)`;
+        order.updatedAt = new Date().toISOString();
+        changed = true;
+        if (!isTest) {
+          markNumberVerifiedFromOrder(order.normalizedNumber || order.recipientPhone, order.network);
+        }
+        if (prevStatus !== 'delivered' && !isTest) {
+          if (order.userId || order.userEmail) {
+            pushNotification({
+              userId: order.userId || order.userEmail || '',
+              userEmail: order.userEmail || '',
+              type: 'order_update',
+              title: `Order Delivered (${order.id})`,
+              message: `${order.bundleName} has been delivered to ${order.recipientPhone}.`,
+              linkView: 'tracking',
+              referenceId: order.id
+            });
+          }
+        }
+      } else if (statusRes.status === 'REFUNDED' || statusRes.supplierRefunded) {
+        order.fulfillmentStatus = 'failed';
+        order.lifecycleStatus = 'failed';
+        order.heldForReview = false;
+        order.supplierRefunded = true;
+        order.notes = 'Carrier fulfillment reversed — awaiting admin resolution';
+        order.updatedAt = new Date().toISOString();
+        changed = true;
+      } else if (statusRes.status === 'FAILED') {
+        order.fulfillmentStatus = 'failed';
+        order.lifecycleStatus = 'failed';
+        order.heldForReview = false;
+        order.notes = sanitizeGatewayText(statusRes.error) || 'Carrier rejected transaction';
+        order.updatedAt = new Date().toISOString();
+        changed = true;
+      }
+
+      if (changed && !isTest) {
+        upsertOrderInMemory(order);
+        saveOrders();
+        await Promise.all([
+          syncOrderToFirestoreRest(order),
+          persistDocToFirestore('orders', order.id, sanitizeOrderForCustomer(order))
+        ]);
+      }
+
+      return {
+        order,
+        providerTracked: true,
+        providerStatus: nextProviderStatus,
+        raw: statusRes.rawResponse
+      };
+    } catch (e) {
+      console.error('Order tracking sync error:', e);
+      return { order, providerTracked: false };
+    }
+  };
+
+  if (isTest) {
+    return runSync();
+  }
+
+  const syncPromise = runSync().finally(() => {
+    inFlightOrderSyncs.delete(key);
+  });
+  inFlightOrderSyncs.set(key, syncPromise);
+  return syncPromise;
+}
+
+async function runAutoDeliveryVerificationSweep(): Promise<void> {
+  if (IS_SERVERLESS || SERVER_TEST_MODE || autoDeliverySweepInProgress || !isDataSikaConfigured()) {
+    return;
+  }
+  const nowMs = Date.now();
+  if (nowMs < providerStatusRateLimitUntilMs) return;
+
+  autoDeliverySweepInProgress = true;
+  try {
+    const dueOrders = orders
+      .filter(ord => {
+        if (
+          ord.paymentStatus !== 'verified' ||
+          !ord.providerOrderReference ||
+          ord.fulfillmentStatus === 'delivered' ||
+          ord.lifecycleStatus === 'completed' ||
+          ord.lifecycleStatus === 'refunded' ||
+          ord.lifecycleStatus === 'failed'
+        ) {
+          return false;
+        }
+        const createdMs = new Date(ord.createdAt).getTime();
+        const ageMs = Number.isFinite(createdMs) ? Math.max(0, nowMs - createdMs) : 0;
+        if (ageMs > AUTO_POLL_MAX_ORDER_AGE_MS) return false;
+        const requiredIntervalMs = getPollIntervalForOrderAgeMs(ageMs);
+        const lastSync = lastProviderSyncAtMs.get(ord.id.toUpperCase()) || 0;
+        return nowMs - lastSync >= requiredIntervalMs;
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 6);
+
+    for (const ord of dueOrders) {
+      if (Date.now() < providerStatusRateLimitUntilMs) break;
+      await syncOrderWithProvider(ord, false, true);
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+  } catch (err) {
+    console.warn('[BundleBay Auto-Verify] Delivery sweep error:', err);
+  } finally {
+    autoDeliverySweepInProgress = false;
+  }
+}
+
+function startAutoDeliveryVerificationLoop(): void {
+  if (IS_SERVERLESS || SERVER_TEST_MODE || autoDeliveryPollerTimer) return;
+  autoDeliveryPollerTimer = setInterval(() => {
+    void runAutoDeliveryVerificationSweep();
+  }, AUTO_POLL_TICK_MS);
+  if (typeof autoDeliveryPollerTimer.unref === 'function') {
+    autoDeliveryPollerTimer.unref();
+  }
+  // Initial background check 6 seconds after startup
+  setTimeout(() => {
+    void runAutoDeliveryVerificationSweep();
+  }, 6000).unref();
 }
 
 // ==========================================
@@ -5829,7 +6838,16 @@ app.get('/api/orders/lookup/search', async (req: Request, res: Response) => {
 
   // Synchronize active orders with carrier provider before returning
   const isTest = isTestRequest(req);
-  await Promise.all(matched.slice(0, 10).map(ord => syncOrderWithProvider(ord, isTest)));
+  const activeToSync = matched
+    .filter(
+      ord =>
+        ord.paymentStatus === 'verified' &&
+        Boolean(ord.providerOrderReference) &&
+        ord.fulfillmentStatus !== 'delivered' &&
+        !['completed', 'refunded', 'failed'].includes(ord.lifecycleStatus)
+    )
+    .slice(0, 6);
+  await Promise.all(activeToSync.map(ord => syncOrderWithProvider(ord, isTest)));
 
   // Return public sanitized orders list
   const sanitized = matched.map(o => ({
@@ -5898,17 +6916,17 @@ app.post('/api/orders/:id/track', async (req: Request, res: Response) => {
   }
 
   order.providerOrderReference = targetRef;
-  const syncRes = await syncOrderWithProvider(order, isTest, canOverrideRef);
+  const syncRes = await syncOrderWithProvider(order, isTest, true);
 
   res.json({
-    order: syncRes.order,
+    order: canOverrideRef ? syncRes.order : sanitizeOrderForCustomer(syncRes.order),
     providerTracked: syncRes.providerTracked,
     providerStatus: syncRes.providerStatus,
-    raw: syncRes.raw
+    ...(canOverrideRef ? { raw: syncRes.raw } : {})
   });
 });
 
-// Customer confirms they have received their bundle ("Order Completed") to unlock subsequent orders for that number
+// Carrier-backed delivery check (manual public completion removed; admins/test mode can still finalize manually)
 app.post('/api/orders/:id/confirm-completed', async (req: Request, res: Response) => {
   const { id } = req.params;
   let order = orders.find(o => o.id.toUpperCase() === String(id || '').toUpperCase());
@@ -5922,7 +6940,7 @@ app.post('/api/orders/:id/confirm-completed', async (req: Request, res: Response
   }
 
   if (order.paymentStatus !== 'verified') {
-    return res.status(400).json({ error: 'Only paid and verified orders can be marked as completed.' });
+    return res.status(400).json({ error: 'Only paid and verified orders can be verified for delivery.' });
   }
 
   if (order.lifecycleStatus === 'refunded' || order.lifecycleStatus === 'failed') {
@@ -5930,21 +6948,52 @@ app.post('/api/orders/:id/confirm-completed', async (req: Request, res: Response
   }
 
   if (order.lifecycleStatus === 'completed') {
-    return res.json({ success: true, alreadyCompleted: true, order });
+    return res.json({ success: true, alreadyCompleted: true, order: sanitizeOrderForCustomer(order) });
+  }
+
+  const isTest = isTestRequest(req);
+  const verifiedAdmin = !isTest ? await authenticateAdminRequest(req) : null;
+
+  // First query live DataSika carrier status automatically
+  if (order.providerOrderReference) {
+    const syncRes = await syncOrderWithProvider(order, isTest, true);
+    if (syncRes.order.lifecycleStatus === 'completed') {
+      return res.json({ success: true, autoVerified: true, order: sanitizeOrderForCustomer(syncRes.order) });
+    }
+    if (!isTest && !verifiedAdmin) {
+      return res.status(409).json({
+        success: false,
+        autoVerified: false,
+        order: sanitizeOrderForCustomer(syncRes.order),
+        error: 'Carrier delivery is still in progress. BundleBay verifies and completes orders automatically once delivered.'
+      });
+    }
+  } else if (!isTest && !verifiedAdmin) {
+    return res.status(403).json({
+      success: false,
+      error: 'Awaiting carrier dispatch verification. Delivery status updates automatically.'
+    });
   }
 
   const nowIso = new Date().toISOString();
   order.fulfillmentStatus = 'delivered';
   order.lifecycleStatus = 'completed';
-  order.providerEta = 'Completed by customer';
-  order.notes = `Customer confirmed data bundle received via Track Order on ${new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.`;
+  order.providerEta = 'Delivered';
+  order.notes = verifiedAdmin
+    ? `Marked delivered by administrator (${verifiedAdmin.email}) on ${new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.`
+    : `Confirmed delivered in test mode.`;
   order.updatedAt = nowIso;
 
   upsertOrderInMemory(order);
-  saveOrders();
-  await syncOrderToFirestoreRest(order);
+  if (!isTest) {
+    saveOrders();
+    await Promise.all([
+      syncOrderToFirestoreRest(order),
+      persistDocToFirestore('orders', order.id, sanitizeOrderForCustomer(order))
+    ]);
+  }
 
-  res.json({ success: true, order });
+  res.json({ success: true, order: sanitizeOrderForCustomer(order) });
 });
 
 // Idempotent Purchase Retry (Section 5) - restricted to Administrators or test suite
@@ -6066,7 +7115,16 @@ app.get('/api/customer/orders', async (req: Request, res: Response) => {
         (qOrderIds.length > 0 && qOrderIds.includes(o.id.toUpperCase()))
       )
     );
-    await Promise.all(filtered.slice(0, 10).map(ord => syncOrderWithProvider(ord, isTest)));
+    const activeFiltered = filtered
+      .filter(
+        ord =>
+          ord.paymentStatus === 'verified' &&
+          Boolean(ord.providerOrderReference) &&
+          ord.fulfillmentStatus !== 'delivered' &&
+          !['completed', 'refunded', 'failed'].includes(ord.lifecycleStatus)
+      )
+      .slice(0, 8);
+    await Promise.all(activeFiltered.map(ord => syncOrderWithProvider(ord, isTest)));
     return res.json(filtered.map(sanitizeOrderForCustomer));
   }
 
@@ -6093,7 +7151,16 @@ app.get('/api/customer/orders', async (req: Request, res: Response) => {
   }
 
   const matchedGuests = orders.filter(o => !o.hiddenFromCustomer && qOrderIds.includes(o.id.toUpperCase()));
-  await Promise.all(matchedGuests.slice(0, 10).map(ord => syncOrderWithProvider(ord, isTest)));
+  const activeGuests = matchedGuests
+    .filter(
+      ord =>
+        ord.paymentStatus === 'verified' &&
+        Boolean(ord.providerOrderReference) &&
+        ord.fulfillmentStatus !== 'delivered' &&
+        !['completed', 'refunded', 'failed'].includes(ord.lifecycleStatus)
+    )
+    .slice(0, 8);
+  await Promise.all(activeGuests.map(ord => syncOrderWithProvider(ord, isTest)));
 
   const guestFiltered = matchedGuests.map(o => ({
     id: o.id,
@@ -7067,6 +8134,15 @@ app.post('/api/support/ai-chat', async (req: Request, res: Response) => {
           found: false,
           message: 'No matching order was found in live storefront records. Verify the BB-XXXX-XXXX-XXX ID or 10-digit Ghanaian number.'
         };
+      }
+
+      if (
+        found.paymentStatus === 'verified' &&
+        found.providerOrderReference &&
+        found.fulfillmentStatus !== 'delivered' &&
+        !['completed', 'refunded', 'failed'].includes(found.lifecycleStatus)
+      ) {
+        await syncOrderWithProvider(found, false);
       }
 
       matchedOrder = found;
@@ -11028,9 +12104,83 @@ app.post('/api/customers/sync', async (req: Request, res: Response) => {
   };
 
   customers.unshift(newCustomer);
+  ensureCustomerReferralCode(newCustomer);
   saveCustomers();
   await persistDocToFirestore('customers', newCustomer.uid, newCustomer);
   res.json({ success: true, customer: newCustomer });
+});
+
+// ==========================================
+// CUSTOMER REFERRAL REWARDS PROGRAM (5 QUALIFIED = GH₵ 1.00 CREDIT)
+// ==========================================
+
+app.get('/api/referrals/me', async (req: Request, res: Response) => {
+  const customer = await resolveAuthenticatedCustomer(req);
+  if (!customer) {
+    return res.status(401).json({ error: 'Please sign in to access your referral dashboard and credits.' });
+  }
+  const reqOrigin =
+    (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL.replace(/\/+$/, '') : '') ||
+    (req.get('host') ? `${req.protocol}://${req.get('host')}` : '');
+  res.json(buildReferralSummaryForCustomer(customer, reqOrigin));
+});
+
+app.post('/api/referrals/attribute', async (req: Request, res: Response) => {
+  const customer = await resolveAuthenticatedCustomer(req);
+  if (!customer) {
+    return res.status(401).json({ error: 'Please sign in before applying a referral code.' });
+  }
+  const { referralCode, phone } = req.body || {};
+  const result = attributeReferralForCustomer(customer, String(referralCode || ''), {
+    phoneHint: phone ? String(phone) : undefined,
+    skipPersist: isTestRequest(req)
+  });
+  if (!result.ok) {
+    return res.status(400).json({ error: result.error || 'Could not apply referral code.' });
+  }
+  const reqOrigin =
+    (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL' ? process.env.APP_URL.replace(/\/+$/, '') : '') ||
+    (req.get('host') ? `${req.protocol}://${req.get('host')}` : '');
+  res.json({
+    success: true,
+    summary: buildReferralSummaryForCustomer(customer, reqOrigin)
+  });
+});
+
+app.get('/api/admin/referrals', verifyAdmin, (_req: Request, res: Response) => {
+  const qualifiedReferrals = referrals.filter(r => r.status === 'qualified').length;
+  const pendingReferrals = referrals.filter(r => r.status !== 'qualified').length;
+  const activeCreditsHeldGhs = Number(
+    customers.reduce((sum, c) => sum + Number(c.referralCreditsGhs || 0), 0).toFixed(2)
+  );
+  const totalCreditsIssuedGhs = Number(
+    customers.reduce((sum, c) => sum + Number(c.referralTotalEarnedGhs || 0), 0).toFixed(2)
+  );
+
+  const topReferrers = customers
+    .filter(c => (c.referralQualifiedCount || 0) > 0 || (c.referralCreditsGhs || 0) > 0 || (c.referralCycleProgress || 0) > 0)
+    .sort((a, b) => (b.referralQualifiedCount || 0) - (a.referralQualifiedCount || 0))
+    .slice(0, 20)
+    .map(c => ({
+      uid: c.uid,
+      displayName: c.displayName,
+      email: c.email,
+      referralCode: c.referralCode || '',
+      qualifiedCount: c.referralQualifiedCount || 0,
+      cycleProgress: c.referralCycleProgress || 0,
+      creditsGhs: Number((c.referralCreditsGhs || 0).toFixed(2)),
+      totalEarnedGhs: Number((c.referralTotalEarnedGhs || 0).toFixed(2))
+    }));
+
+  res.json({
+    totalReferrals: referrals.length,
+    qualifiedReferrals,
+    pendingReferrals,
+    totalCreditsIssuedGhs,
+    activeCreditsHeldGhs,
+    topReferrers,
+    recentReferrals: referrals.slice(0, 50)
+  });
 });
 
 // ==========================================
@@ -11248,17 +12398,29 @@ app.get('/api/agent-sites/public/:slug/orders', async (req: Request, res: Respon
     return res.status(401).json({ error: 'Sign in required.' });
   }
   const cEmail = customer.email.toLowerCase();
-  const list = orders
+  const matchedSiteOrders = orders
     .filter(
       o =>
         (o.agentSlug === agent.slug || o.agentId === agent.id) &&
         (o.userId === customer.uid || (o.userEmail && o.userEmail.toLowerCase() === cEmail))
     )
-    .slice(0, 100)
-    .map(({ agentMarkupGhs: _markup, ...rest }) => ({
-      ...rest,
-      notes: rest.notes ? sanitizeGatewayText(rest.notes).replace(/BundleBay(GH)?/gi, agent.storeName) : undefined
-    }));
+    .slice(0, 100);
+
+  const activeSiteOrders = matchedSiteOrders
+    .filter(
+      ord =>
+        ord.paymentStatus === 'verified' &&
+        Boolean(ord.providerOrderReference) &&
+        ord.fulfillmentStatus !== 'delivered' &&
+        !['completed', 'refunded', 'failed'].includes(ord.lifecycleStatus)
+    )
+    .slice(0, 6);
+  await Promise.all(activeSiteOrders.map(ord => syncOrderWithProvider(ord, isTestRequest(req))));
+
+  const list = matchedSiteOrders.map(({ agentMarkupGhs: _markup, ...rest }) => ({
+    ...rest,
+    notes: rest.notes ? sanitizeGatewayText(rest.notes).replace(/BundleBay(GH)?/gi, agent.storeName) : undefined
+  }));
   res.json({ orders: list });
 });
 
@@ -11968,12 +13130,114 @@ app.post('/api/admin/invite', verifyAdmin, (req: Request, res: Response) => {
   res.json({ success: true, invitation });
 });
 
-// List admin team & invitations (Admin only)
-app.get('/api/admin/team', verifyAdmin, (_req: Request, res: Response) => {
+// List admin team & invitations (Admin only; Super Admin Purchase allowlist restricted strictly to super_admin)
+app.get('/api/admin/team', verifyAdmin, (req: Request, res: Response) => {
+  const verifiedAdmin = (req as any).verifiedAdmin as UserAccount;
+  const purchaseCfg = verifiedAdmin.role === 'super_admin'
+    ? (() => {
+        const authList = getAuthorizedSuperAdminPurchaseEmails();
+        return {
+          adminPurchaseCodeConfigured: Boolean(getAdminPurchaseCode()),
+          primarySuperAdminEmail: authList.primaryEmail,
+          activeSuperAdminEmails: authList.activeSuperAdminEmails,
+          assignedEmails: authList.assignedEmails
+        };
+      })()
+    : undefined;
+
   res.json({
     admins: adminUsers,
     invitations: adminInvitations,
-    auditLogs: adminAuditLogs.slice(0, 50)
+    auditLogs: adminAuditLogs.slice(0, 50),
+    ...(purchaseCfg ? { superAdminPurchaseConfig: purchaseCfg } : {})
+  });
+});
+
+// Assign an email for Super Admin Purchase Code customer-login checkout (Super Admin only)
+app.post('/api/admin/team/super-admin-purchase-emails', verifyAdmin, (req: Request, res: Response) => {
+  const verifiedAdmin = (req as any).verifiedAdmin as UserAccount;
+  if (verifiedAdmin.role !== 'super_admin') {
+    return res.status(403).json({ error: 'Only Super Administrators can assign Super Admin purchase emails.' });
+  }
+
+  const email = normalizeAdminPurchaseEmail(req.body?.email);
+  if (!email) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+
+  const authList = getAuthorizedSuperAdminPurchaseEmails();
+  if (email === authList.primaryEmail) {
+    return res.status(400).json({ error: `${email} is already the Primary Super Admin.` });
+  }
+  if (authList.activeSuperAdminEmails.includes(email)) {
+    return res.status(400).json({ error: `${email} already has active super_admin privileges.` });
+  }
+  if (superAdminPurchaseEmails.some(e => e.toLowerCase() === email)) {
+    return res.status(400).json({ error: `${email} is already assigned for Super Admin Purchase Code access.` });
+  }
+
+  superAdminPurchaseEmails.push(email);
+  saveAdminTeam();
+
+  logAdminAction(
+    verifiedAdmin.email,
+    'super_admin',
+    'SUPER_ADMIN_PURCHASE_EMAIL_ADDED',
+    { assignedEmail: email },
+    email,
+    'Granted Super Admin Purchase Code checkout eligibility in customer login'
+  );
+
+  const updated = getAuthorizedSuperAdminPurchaseEmails();
+  res.json({
+    success: true,
+    superAdminPurchaseConfig: {
+      adminPurchaseCodeConfigured: Boolean(getAdminPurchaseCode()),
+      primarySuperAdminEmail: updated.primaryEmail,
+      activeSuperAdminEmails: updated.activeSuperAdminEmails,
+      assignedEmails: updated.assignedEmails
+    }
+  });
+});
+
+// Revoke an assigned Super Admin purchase email (Super Admin only)
+app.delete('/api/admin/team/super-admin-purchase-emails', verifyAdmin, (req: Request, res: Response) => {
+  const verifiedAdmin = (req as any).verifiedAdmin as UserAccount;
+  if (verifiedAdmin.role !== 'super_admin') {
+    return res.status(403).json({ error: 'Only Super Administrators can revoke Super Admin purchase emails.' });
+  }
+
+  const email = normalizeAdminPurchaseEmail(String(req.query.email || req.body?.email || ''));
+  if (!email) {
+    return res.status(400).json({ error: 'Valid email address is required.' });
+  }
+
+  const beforeLen = superAdminPurchaseEmails.length;
+  superAdminPurchaseEmails = superAdminPurchaseEmails.filter(e => e.toLowerCase() !== email);
+  if (superAdminPurchaseEmails.length === beforeLen) {
+    return res.status(404).json({ error: `${email} was not found in assigned Super Admin purchase emails.` });
+  }
+
+  saveAdminTeam();
+
+  logAdminAction(
+    verifiedAdmin.email,
+    'super_admin',
+    'SUPER_ADMIN_PURCHASE_EMAIL_REMOVED',
+    { removedEmail: email },
+    email,
+    'Revoked Super Admin Purchase Code checkout eligibility in customer login'
+  );
+
+  const updated = getAuthorizedSuperAdminPurchaseEmails();
+  res.json({
+    success: true,
+    superAdminPurchaseConfig: {
+      adminPurchaseCodeConfigured: Boolean(getAdminPurchaseCode()),
+      primarySuperAdminEmail: updated.primaryEmail,
+      activeSuperAdminEmails: updated.activeSuperAdminEmails,
+      assignedEmails: updated.assignedEmails
+    }
   });
 });
 
@@ -12929,14 +14193,20 @@ async function startServer() {
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`[BundleBay] Backend running on port ${PORT} (${isProd ? 'production' : 'development'})`);
-    // Hydrate complete Firestore persistent state & sync orders
-    void ensureHydrated();
+    // Hydrate complete Firestore persistent state & sync orders, then start automatic carrier delivery verification
+    void ensureHydrated().then(() => {
+      startAutoDeliveryVerificationLoop();
+    });
     scheduleOrdersFirestoreSync();
   });
 
   // Graceful shutdown for Cloud Run / container hosts (SIGTERM/SIGINT)
   const shutdown = (signal: string) => {
     console.log(`[BundleBay] Received ${signal}, flushing persistent state...`);
+    if (autoDeliveryPollerTimer) {
+      clearInterval(autoDeliveryPollerTimer);
+      autoDeliveryPollerTimer = null;
+    }
     saveOrders();
     saveTransactions();
     saveCustomers();

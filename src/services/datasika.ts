@@ -81,6 +81,8 @@ export interface DataSikaOrderStatusResponse {
   supplierReference?: string;
   amountCharged?: number;
   orderReference?: string;
+  rateLimited?: boolean;
+  retryAfterSec?: number;
   error?: string;
   rawResponse?: any;
 }
@@ -1199,6 +1201,19 @@ export async function trackDataSikaOrderStatus(
       clearTimeout(timeoutId);
 
       const json = await response.json().catch(() => ({}));
+      if (response.status === 429) {
+        const retryHeader = Number(response.headers.get('retry-after') || 0);
+        const retryBody = Number(json?.retry_after || 0);
+        const retryAfterSec = Math.max(5, retryBody || retryHeader || 15);
+        return {
+          success: false,
+          status: 'PROCESSING',
+          rateLimited: true,
+          retryAfterSec,
+          error: 'Carrier status rate limit reached; backing off briefly.',
+          rawResponse: json
+        };
+      }
       if (!response.ok) {
         lastError = sanitizeGatewayText(json?.message || json?.error) || `HTTP ${response.status}`;
         continue;

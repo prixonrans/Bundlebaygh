@@ -39,7 +39,7 @@ export type OrderLifecycleStatus =
 
 export type OrderPaymentStatus = 'pending' | 'unpaid' | 'processing' | 'verified' | 'failed' | 'refunded';
 export type OrderFulfillmentStatus = 'pending' | 'processing' | 'delivered' | 'failed' | 'manual_review';
-export type PaymentChannel = 'Mobile Money' | 'Card' | 'Paystack' | 'BundleBay Wallet' | 'Sandbox Simulator' | string;
+export type PaymentChannel = 'Mobile Money' | 'Card' | 'Paystack' | 'BundleBay Wallet' | 'Admin Purchase Code' | 'Sandbox Simulator' | string;
 
 export interface DeferredVerificationState {
   status: 'pending' | 'verified' | 'timed_out_placed' | 'ineligible_placed';
@@ -66,6 +66,43 @@ export interface OrderVerificationMetadata {
   rateLimited?: boolean;
 }
 
+export interface ReferralRecord {
+  id: string;
+  referrerUid: string;
+  referrerCode: string;
+  referredUid: string;
+  referredEmail?: string;
+  referredDisplayName?: string;
+  referredPhone?: string;
+  status: 'joined' | 'qualified';
+  firstOrderId?: string;
+  qualifiedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReferralMaskedFriend {
+  id: string;
+  displayName: string;
+  status: 'joined' | 'qualified';
+  createdAt: string;
+  qualifiedAt?: string;
+}
+
+export interface ReferralSummary {
+  referralCode: string;
+  shareUrl: string;
+  creditsGhs: number;
+  cycleProgress: number;
+  cycleTarget: number;
+  totalQualifiedFriends: number;
+  totalInvitedFriends: number;
+  totalEarnedGhs: number;
+  referredByCode?: string;
+  hasPlacedFirstOrder: boolean;
+  referrals: ReferralMaskedFriend[];
+}
+
 export interface OrderRecord {
   id: string;
   userId?: string;
@@ -89,6 +126,10 @@ export interface OrderRecord {
   originalPriceGhs?: number;
   discountGhs?: number;
   promoCode?: string;
+  referralCreditUsedGhs?: number;
+  referralCreditDeducted?: boolean;
+  isUnverifiedMtnOrder?: boolean;
+  unverifiedMtnReason?: string;
   bulkBatchId?: string;
   paymentReference: string;
   paymentChannel?: PaymentChannel;
@@ -309,6 +350,13 @@ export interface CustomerRecord {
   walletBalanceGhs?: number;
   totalToppedUpGhs?: number;
   walletUpdatedAt?: string;
+  referralCode?: string;
+  referredByUid?: string;
+  referredByCode?: string;
+  referralCreditsGhs?: number;
+  referralQualifiedCount?: number;
+  referralCycleProgress?: number;
+  referralTotalEarnedGhs?: number;
   registeredAgentId?: string;
   registeredAgentSlug?: string;
   registeredAgentName?: string;
